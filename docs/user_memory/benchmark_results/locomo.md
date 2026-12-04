@@ -17,8 +17,10 @@ adversarial questions and covers 1,540 questions.
 ## Reproduced Results
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
-[cachly](../cachly.md#result-provenance) and [ThreadAtlas](../threadatlas.md#result-provenance) rows are contributor-run.
+[cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance) and
+[CPersona](../cpersona.md#result-provenance) rows are contributor-run.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
+CPersona requested its judge by alias; the exact snapshot was not recorded per call.
 See [run notes and limitations](../results.md#contributor-run-notes) before
 comparing these rows.
 
@@ -42,6 +44,7 @@ comparing these rows.
 | Maasv | local/self-hosted | 91.80 | 82.98 | 85.98 | 71.88 | 87.73 | 1,551 |
 | cachly | local/self-hosted | 95.01 | 87.94 | 86.29 | 76.04 | 90.71 | 6,673 |
 | ThreadAtlas | local/self-hosted | 93.22 | 85.11 | 86.29 | 70.83 | 88.90 | 6,213 |
+| CPersona | local/self-hosted | 88.70 | 78.01 | 83.18 | 63.54 | 84.03 | 4,441 |
 
 ## Published Reference Results
 
@@ -61,7 +64,6 @@ budgets. They are not directly comparable to the reproduced results above.
 | MemoryLake | 96.79 | 91.84 | 91.28 | 85.42 | 94.03 | - | [MemoryLake benchmark](https://www.memorylake.ai/products/compare/benchmarks) |
 | Backboard.io | 89.36 | 75.00 | 91.90 | 91.20 | 90.00 | - | [Backboard LoCoMo repo](https://github.com/Backboard-io/Backboard-Locomo-Benchmark) |
 | past.dev | 95.01 | 93.26 | 93.46 | 75.00 | 93.12 | - | [past.dev benchmarks](https://past.dev/benchmarks) (community-corrected answer keys) |
-| CPersona (pro) | 88.70 | 78.01 | 83.18 | 63.54 | 84.03 | 4,441 | [CPersona run records](https://github.com/Cloto-dev/cpersona-omnimemeval-2.6.11) (this harness at `0b1ea8d`; the 1,540-question non-adversarial subset, categories 1–4; answers `gpt-4.1-mini-2025-04-14`, judge `gpt-4o-mini`) |
 | CPersona (lite) | 73.84 | 51.06 | 72.59 | 54.17 | 68.18 | 1,485 | [CPersona run records](https://github.com/Cloto-dev/cpersona-omnimemeval-2.6.11) (this harness at `0b1ea8d`; the 1,540-question non-adversarial subset, categories 1–4; answers `gpt-4.1-mini-2025-04-14`, judge `gpt-4o-mini`) |
 | Hojo MemoryEngine | 92.98 | 81.91 | 85.36 | 72.92 | 88.12 | - | [Hojo evaluation details: 1,540-question non-adversarial subset](../hojo_reference_results.md#locomo) |
 | Alibaba Cloud Tablestore Memory Storage | 93.58 | 80.50 | 86.92 | 68.75 | 88.25 | 2,929 | [Contributor run and score records](../tablestore_reference/README.md#locomo) (1,540 non-adversarial questions, structured memory only, `qwen3.8-max` Reader and Judge) |
