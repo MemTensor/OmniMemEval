@@ -131,7 +131,7 @@ steps are described under [What differs from a clean run](#what-differs-from-a-c
 
 The CPersona rows under **Reproduced Results** linked from the [results overview](./results.md) were
 produced by the CPersona project (Cloto-dev) on 2026-10-19. Each cell is one full run in `pro` mode.
-The same runs are listed under **Published Reference Results** with their `lite` counterparts.
+The `lite` runs remain under **Published Reference Results**.
 
 | | |
 |---|---|
