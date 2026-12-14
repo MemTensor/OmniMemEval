@@ -79,6 +79,34 @@ Pre-registered beside the default, for a reading size close to other entries:
 | 100K | 74.60 ± 33.63 (CI 71.44 to 77.47) | 8,123 | `recall_v193_b8k_beam100k` |
 | 10M | 59.64 ± 39.27 (CI 55.14 to 64.37) | 8,138 | `recall_v193_b8k_beam10m` |
 
+### BEAM 1M
+
+Pre-registered separately, before any answer or judge call
+([`PREREG-NEXT-193.md`](https://github.com/excellent-so/omnimemeval-results/blob/main/PREREG-NEXT-193.md)).
+The BEAM table has no 1M column, so this result is reported here only.
+Records: release
+[`beam1m-lme-20261213`](https://github.com/excellent-so/omnimemeval-results/releases/tag/beam1m-lme-20261213).
+
+| Item | Value |
+| --- | --- |
+| Dataset | BEAM 1M from `prepare_beam.py --scale 1m`: 35 conversations, 700 questions; never used in development |
+| Coverage | 700 of 700 questions searched, answered and judged; 0 failed, 0 skipped |
+| Score | Nugget score 74.86 ± 31.21; 95% bootstrap CI over conversations 72.84 to 76.89 |
+| Context tokens | 17,585,382 answer prompt tokens over 700 calls (25,122 per question) |
+| Version | `excellent_v193_beam1m` |
+
+### LongMemEval-S
+
+| Item | Value |
+| --- | --- |
+| Dataset | `longmemeval_s_cleaned.json` from `prepare_longmemeval.py`, 500 questions |
+| Coverage | 500 of 500 questions searched, answered and judged; 0 failed, 0 skipped; denominator 500 |
+| Score | 83.80 (419 / 500); 95% bootstrap CI 80.40 to 87.00 |
+| Context tokens | 12,623,675 answer prompt tokens over 500 calls (25,247 per question) |
+| Command | `run_lme_eval.sh --lib recall --env .env.recall --version excellent_v193_lme --workers 2`: steps 1 to 2, then `--from-step 3` |
+| Resume | The judge step crashed at start because the run environment lacked the harness's NLP-metric packages (`transformers` and others in `requirements_user_memory.txt`); they were installed and the run resumed with `--from-step 4`. All 500 answers were already saved and unchanged |
+| Version | `excellent_v193_lme` |
+
 ### Disclosures
 
 - Excellent 1.9.3's retrieval was developed with BEAM conversations from these
@@ -89,8 +117,9 @@ Pre-registered beside the default, for a reading size close to other entries:
   10M held out 65.35, n=80). Code rules forbade question text, ids, names,
   dates or topics; changes that fit only one data set were reverted before
   release.
-- Ranking was also developed on LongMemEval-S (399 of its 500 questions) and,
-  in earlier cycles, on LoCoMo.
+- Ranking was developed on LongMemEval-S (399 of its 500 questions; the
+  result above covers all 500) and, in earlier cycles, on LoCoMo. LoCoMo was
+  not run for this submission.
 - An earlier pre-registered run on 1.8.4 stopped after 41 of 400 answers with
   no judge call, so no score was seen; it is superseded.
 - Closed source, macOS on Apple silicon only: reproducing needs a Mac and the
