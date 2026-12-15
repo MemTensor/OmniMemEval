@@ -25,7 +25,7 @@
 
 模型标识、后端部署说明和指标定义见
 [评测设置](./results.md#evaluation-setup)，各后端的整体分数见
-[结果汇总](./results.md#result-summary)。横线 `-` 表示当前快照未收录可比的完整复现结果，
+[结果汇总](./results.md#result-summary)。横线 `-` 表示当前快照未收录完整复现结果，
 不表示零分。
 
 ## 指标与结果入口
