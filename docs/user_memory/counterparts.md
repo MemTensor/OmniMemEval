@@ -1,0 +1,357 @@
+# Counterparts
+
+The `counterparts` adapter runs [Counterparts](https://www.npmjs.com/package/counterparts), a memory
+layer for AI assistants, in process through a small bun bridge, with one local store per harness user.
+Counterparts does not index raw turns. In normal use the assistant it serves writes the memories; here
+a sealed Claude call plays that assistant. At `add`, that writer reads each session once and writes
+memories (each dated, with its status and source session) through the product's own write path. Every
+memory is embedded by the package's local static embedding model (`potion-base-8M`). `search` is the
+product's own `recall` tool in `facts` mode, called in process with no generative model.
+
+The writer is a generative model that reads every session during the run. The reported rows used
+`claude-opus-5-5`, not the recommended memory-service model: see [Writer model](#writer-model).
+Questions about the adapter or the runs: open an issue on the
+[bridge repository](https://github.com/mlapeter/counterparts-omnimemeval/issues).
+
+## How it answers the harness
+
+- `add(messages, user_id, speakers=None, session_key=None, chat_time=None)`: one call is one session.
+  The client passes the turns (speaker, text and, for LoCoMo, the shared photo's `blip_caption`), the
+  two speakers, the session key and the session time to `bun src/bridge.ts add --dir <state>/<user>`.
+  The bridge has the writer read the session and deposits what it writes. A session key already
+  written is skipped, so a resumed ingestion never writes a session twice.
+- `search(query, user_id, top_k)`: `bun src/bridge.ts search`. The bridge copies the user's store
+  (recall keeps bookkeeping, so one search never changes the next), sets the clock to the day after the
+  latest session, and calls `recall`. It returns the tool's rendered text: one numbered entry per memory
+  with its dates, status and the memory itself, read 10 entries a page until `top_k` entries are in,
+  followed by the titles of further matches that the tool lists.
+- `delete(user_id)`: removes that user's store directory and nothing else.
+- User ids name store directories. Only ids of lowercase letters, digits, `_`, `.` and `-`, starting
+  with a letter or digit and not ending with `.`, are accepted (the harness puts `--version` into each user id,
+  so use a lowercase `--version`), each as its own directory name. Any other id is refused before
+  the bridge runs, so no two accepted ids can share a store, even on a case-insensitive filesystem.
+- LoCoMo: each session is stored once, as one conversation between the two speakers, in the speaker-A
+  store of its conversation, and searched with `shared_conv_search`.
+- BEAM (`COUNTERPARTS_WRITER=beam`): one store per conversation. Each BEAM session (a batch of
+  user/assistant turns, dated by its `time_anchor`) is one `add` under its own session key, read by the
+  bridge's BEAM writer (one user with an assistant) as one day, in parts of 24,000 characters.
+- HaluMem (`COUNTERPARTS_WRITER=beam`, with the person lines): one store per user. Each session is one
+  `add` under its own session key and time, read by the same writer (the persona with an assistant) as one
+  day, in parts of 24,000 characters.
+- BEAM and HaluMem searches go through `generic_text_search` (`search_helpers.py`). LongMemEval and PersonaMem v2 are not
+  wired for this adapter; no rows are reported for them.
+
+## Writer model
+
+The [recommended memory-service model](./results.md#evaluation-setup) is `gpt-4.1-mini-2025-04-14`.
+Counterparts has no extraction model of its own: the writer is the assistant the memory serves, in our
+users' case a Claude model. The reported runs used `claude-opus-5-5`, requested through Claude Code's
+print mode (`claude -p`, signed in to a Claude subscription), sealed: no tools, no settings or hooks, no MCP
+servers, no session persistence. The bridge also sets `MAX_THINKING_TOKENS=0`, but Claude Opus 5.5 does not
+run with thinking disabled: a check by the run author on 2026-12-15 with the two Claude Code versions the runs used showed
+`claude -p` still spending thinking tokens with that setting. So the writer ran with thinking on, at Claude
+Code's default effort; the bridge neither set nor recorded effort or thinking tokens. The bridge gives the writer a
+benchmark-specific instruction (LoCoMo's two friends; BEAM's and HaluMem's one user with an assistant); on
+BEAM and HaluMem a second "settle" call per part links an updated fact to the one it replaces. The prompts
+are in the bridge's source and pinned by SHA (under [Result provenance](#result-provenance)); the bridge
+refuses to run if they no longer match. These rows are therefore not directly comparable with rows written
+by the recommended model.
+
+The bridge's `api` transport (`COUNTERPARTS_WRITER_TRANSPORT=api`, `ANTHROPIC_API_KEY`) sends the same
+system prompt and message to the Anthropic Messages API, `max_tokens` 16000, with no `thinking` or effort
+field (the API's defaults for the model), for anyone reproducing the runs without a Claude subscription. At
+the three run tags it sent `thinking: {type: "disabled"}`, which `claude-opus-5-5` rejects; the bridge's
+default branch fixes that in a commit after the tags (`95ddb0e`; branch head [`8c41690`](https://github.com/mlapeter/counterparts-omnimemeval/tree/8c4169007371cd16d2cf16b231f00b87cc760445)), and the [adapter smoke](#adapter-smoke)
+passed on it with `claude-opus-5-5` on 2026-12-15. The reported runs used `claude-p`; the two transports
+are not claimed to give identical writes.
+
+## Setup
+
+1. Install [bun](https://bun.sh) (the runs used bun 1.3.10) and, for the `claude-p` transport,
+   [Claude Code](https://docs.anthropic.com/en/docs/claude-code) signed in to a Claude subscription
+   (the runs used Claude Code 2.1.345, and likely 2.1.346 for the later HaluMem calls; see [Result provenance](#result-provenance)).
+   The `api` transport uses `ANTHROPIC_API_KEY` instead.
+2. Check out the bridge at the tag of the run you are reproducing and install its locked dependencies
+   (npm `counterparts` 0.4.8):
+
+   ```bash
+   git clone https://github.com/mlapeter/counterparts-omnimemeval
+   cd counterparts-omnimemeval && git checkout <tag> && bun install --frozen-lockfile
+   ```
+
+   Each tag is the bridge exactly as one reported run used it: `om17-locomo`, `om19-beam-100k`,
+   `om21-halumem-medium`. Reproduce a run on its own tag.
+3. For HaluMem, build the owner-names map (each user's name from the dataset's persona) with the bridge's
+   script; see [Person lines](#person-lines-halumem).
+4. Copy the template and fill in the bridge and store paths, uncommenting the block of the benchmark you
+   run:
+
+   ```bash
+   cp env_examples/.env.counterparts .env.counterparts
+   ```
+
+| Setting | LoCoMo run | BEAM 100K run | HaluMem run | Default |
+|---|---|---|---|---|
+| `COUNTERPARTS_WRITER` | `locomo` (default) | `beam` | `beam` | `locomo` |
+| `COUNTERPARTS_WRITER_MODEL` | `claude-opus-5-5` | `claude-opus-5-5` | `claude-opus-5-5` | `claude-haiku-5-5` |
+| `COUNTERPARTS_WRITER_TRANSPORT` | `claude-p` | `claude-p` | `claude-p` | `claude-p` |
+| `COUNTERPARTS_LIVE_WRITES` | off | `on` | `on` | off |
+| `COUNTERPARTS_PERSON_LINES` | off | off | `on` | off |
+| `COUNTERPARTS_OWNER_NAMES` | unset | unset | the map | unset |
+| `COUNTERPARTS_KEEP_EMPTY_PAGE` | off | off | `on` | off |
+| `COUNTERPARTS_TIMEOUT` | 900 | 21600 | 21600 | 900 |
+| `COUNTERPARTS_REQUIRE_EXPLICIT_DIR` | unset | `1` | `1` | unset |
+| `TOPK` | 20 | 20 | 20 | 20 |
+
+`COUNTERPARTS_LIVE_WRITES=on` gives the writer two things a live Counterparts session has: a due date
+(`eventDate`) on a memory of something planned, and a second writer call per part (the "settle" pass) that
+sees each new memory beside its nearest stored neighbours and may mark an older memory as replaced by a
+newer one through the product's own `settleContradiction`, only between memories shown together.
+
+| Live writes | BEAM 100K run | HaluMem run |
+|---|---:|---:|
+| Parts written | 603 | 1,441 |
+| Settle passes (failed, skipped) | 602 (0, 1) | 1,441 (0, 0) |
+| Settles proposed / applied | 410 / 134 | 763 / 285 |
+| Proposed settles refused: pair not shown together | 271 | 478 |
+| Proposed settles refused by the product (`pending-date`) | 5 | 0 |
+| Memories with a due date | 450 | 9 |
+
+### Person lines (HaluMem)
+
+HaluMem's sessions are one user talking with an assistant, and the user is a named persona. In a live
+session the assistant knows whose memory it is writing, and is not told to play its own words down.
+`COUNTERPARTS_PERSON_LINES=on` changes the writer prompt (pin `5771d091642d`) in three ways: the writer is
+told the user's name; the benchmark sentence "The user's own facts come first" is dropped; and the line that
+told it to keep what it said itself brief is replaced by one to keep what it said that mattered (a named
+recommendation, a number, a time or quantity, an instruction), marked as its own, with "occasionally"
+removed from the list of what to keep. These changes came from reading earlier HaluMem misses. The name
+comes from a map of user id to name (`COUNTERPARTS_OWNER_NAMES`) built from the persona's `Name:`
+line only; no other persona field and no question, answer or evidence is read. The bridge records the map's
+SHA in each store and refuses a store written with another map. The map is not distributed (HaluMem is
+CC BY-NC-ND 4.0); the bridge's `scripts/halumem-owner-names.ts` (default branch, [`8c41690`](https://github.com/mlapeter/counterparts-omnimemeval/tree/8c4169007371cd16d2cf16b231f00b87cc760445)) builds it from the
+harness's `data/halumem/HaluMem-Medium.jsonl` and checks it byte for byte against the map the run read
+(SHA-256 `5c8d8052a64544a3e6716c84e4224af06f3be93db1ee290d0de1381107b4e83e`); on 2026-12-15 its output was
+identical. See the bridge README for the command.
+
+`COUNTERPARTS_KEEP_EMPTY_PAGE=on`: when `recall` finds nothing in a question's time window, its page
+says so in words ("nothing in that window"). With the switch on, that page is returned to the harness
+instead of an empty result, as a live session would read it. On counterparts 0.4.8 such a recall already
+falls back to results outside the window, so the switch rarely applies (not measured).
+
+## Offline adapter tests
+
+```bash
+python -m unittest scripts/tests/unit/test_counterparts_client.py
+```
+
+The bridge is replaced by a small Python stand-in with the same three commands, so the tests need
+neither bun nor a writer.
+
+## Adapter smoke
+
+With the bridge checked out (any tag for `claude-p`; the default branch for the `api` transport with
+`claude-opus-5-5`), from the harness root, this writes one session for each of two
+users, checks that a search of one never returns the other's memory, deletes one through the harness's
+`delete_user_data` and checks the other is intact. It calls the writer (four short writer calls) but
+neither the answer nor the judge model. `COUNTERPARTS_STATE_DIR` must be under the bridge's `runs/` or
+the system temp directory: the bridge refuses any other store location.
+
+```bash
+COUNTERPARTS_BRIDGE=<bridge> COUNTERPARTS_STATE_DIR=<bridge>/runs/smoke \
+COUNTERPARTS_WRITER_MODEL=claude-opus-5-5 COUNTERPARTS_WRITER_TRANSPORT=claude-p python - <<'PY'
+import sys; sys.path.insert(0, "scripts")
+from client_factory.registry import create_client
+from utils.streaming import delete_user_data
+
+c = create_client("counterparts")
+sp = ("Caroline", "Melanie")
+c.add([{"role": "user", "name": "Caroline", "content": "Caroline: I adopted a grey cat named Pumpernickel last week."},
+       {"role": "assistant", "name": "Melanie", "content": "Melanie: Aw, what a great name!"}],
+      "smoke-a", speakers=sp, session_key="session_1", chat_time="2023-05-08T13:56:00+00:00")
+c.add([{"role": "user", "name": "Caroline", "content": "Caroline: I'm running the Kyoto marathon this October."},
+       {"role": "assistant", "name": "Melanie", "content": "Melanie: Good luck with the training!"}],
+      "smoke-b", speakers=sp, session_key="session_1", chat_time="2023-07-01T07:00:00+00:00")
+a = c.search("What is Caroline's cat's name?", "smoke-a", 20)
+b = c.search("Where is Caroline running a marathon?", "smoke-b", 20)
+assert "Pumpernickel" in a and "Kyoto" not in a
+assert "Kyoto" in b and "Pumpernickel" not in b
+assert delete_user_data("counterparts", c, "smoke-a") == (True, None)
+assert "Kyoto" in c.search("Where is Caroline running a marathon?", "smoke-b", 20)
+c.delete("smoke-b")
+print("add=2 search=3 delete=2 OK")
+PY
+```
+
+Run on 2026-12-11 on a fresh clone of the bridge at tag `om17-locomo` (`bun install --frozen-lockfile`,
+counterparts 0.4.8, bun 1.3.10), Python 3.12.16, writer `claude-opus-5-5` via `claude -p`: it passed, and
+after the first delete only `smoke-b`'s store remained.
+Run again on 2026-12-15 on a fresh clone of the bridge's default branch (the same tree as
+[`8c41690`](https://github.com/mlapeter/counterparts-omnimemeval/tree/8c4169007371cd16d2cf16b231f00b87cc760445)) with `COUNTERPARTS_WRITER_TRANSPORT=api` and `claude-opus-5-5`, Python 3.12.16: it
+passed (its output is in the run records, `smoke/`).
+
+## Runs
+
+```bash
+./scripts/run_locomo_eval.sh  --lib counterparts --env .env.counterparts --version my_run --workers 2 --save-model-input 1
+./scripts/run_beam_eval.sh    --lib counterparts --env .env.counterparts --version my_run --scale 100k --workers 2 --save-model-input 1
+./scripts/run_halumem_eval.sh --lib counterparts --env .env.counterparts --version my_run --variant medium --workers 1 --save-model-input 1
+```
+
+with the BEAM or HaluMem block of the template uncommented for those runs. All other options were the
+scripts' defaults; each run's `experiment_config.sh` is in the records.
+
+## Result provenance
+
+The Counterparts rows under **Reproduced Results** linked from the [results overview](./results.md) were
+produced by Mike LaPeter (Counterparts): LoCoMo and BEAM 100K on 2026-12-10, HaluMem Medium on 2026-12-11.
+Each cell is one full run with a fresh ingestion. Each run was declared in our run log before it started,
+with the rule that its number is the submitted row whatever it is; no run was repeated.
+
+| | |
+|---|---|
+| Harness | OmniMemEval at commit [`f231d8c`](https://github.com/MemTensor/OmniMemEval/tree/f231d8c815a165b8be730cc11976e3c9b08710f2), with the adapter's harness entries applied as one patch: [`omnimemeval-counterparts-f231.patch`](https://github.com/mlapeter/counterparts-omnimemeval/blob/8c4169007371cd16d2cf16b231f00b87cc760445/harness/omnimemeval-counterparts-f231.patch), SHA-256 `00b7e2a0d6bd0a34f4fb9695837a594c60ee2c5d83bab9baa5395bd6dac41f08`. Every run's `experiment_config.sh` records `git_commit=f231d8c`, `git_dirty=9`: the patch's nine files. See [Harness commit and adapter](#harness-commit-and-adapter) |
+| Backend | npm `counterparts` 0.4.8 (integrity `sha512-p2+5Fz6F…`, as published), through the bridge [counterparts-omnimemeval](https://github.com/mlapeter/counterparts-omnimemeval) at tag `om17-locomo` (LoCoMo, [`4521e7f`](https://github.com/mlapeter/counterparts-omnimemeval/tree/4521e7f61759768d1dfccc829e6ad9756f9d259a)), `om19-beam-100k` (BEAM, [`3e2e77d`](https://github.com/mlapeter/counterparts-omnimemeval/tree/3e2e77d5c9d86fba583c88999c23dd10d8a9707d)) and `om21-halumem-medium` (HaluMem, [`10c9fcc`](https://github.com/mlapeter/counterparts-omnimemeval/tree/10c9fcc38483dcbddf77d4b79afedba4ef349f26)) |
+| Memory writing | `claude-opus-5-5` requested through `claude -p` (Claude Code 2.1.345; Claude Code 2.1.346 was installed at 12:58 MST during the HaluMem ingestion, so later HaluMem calls likely used it). Thinking on at Claude Code's default effort (`MAX_THINKING_TOKENS=0` is set but not honored by this model; see [Writer model](#writer-model)). Neither the CLI version, the effort, the thinking tokens nor the model id each call returned was recorded per call; each store's `meta.json` records the requested model, the transport and the prompt SHA. Every session was read during the run by `add()`; no store was built beforehand |
+| Writer prompts | LoCoMo `82aefc278898`; BEAM `07033ca143fd`; HaluMem `5771d091642d` (BEAM's with the person lines); settle pass `f007fa7df96d`; HaluMem owner-names map `5c8d8052a645` (first 12 hex of SHA-256, as the bridge pins them) |
+| Search | `recall` in `facts` mode, `TOPK=20`, no generative model, as under [How it answers the harness](#how-it-answers-the-harness) |
+| Answer and judge | LoCoMo and BEAM: requested through OpenRouter as `openai/gpt-4.1-mini` (undated alias) and `openai/gpt-4o-mini-2024-07-18`; the answer-token receipts record the requested ids. OpenRouter does not confirm the dated answer-model revision or equivalence to direct OpenAI calls; this does not establish that a different model was used. HaluMem: `gpt-4.1-mini-2025-04-14` and `gpt-4o-mini-2024-07-18` through the OpenAI API. The harness's own prompts and metrics; `LLM_WORKERS=10`, `NUM_RUNS=1` |
+| Embeddings | the package's local static embedding model `potion-base-8M` |
+| Deployment | local, in-process, one store per user under `COUNTERPARTS_STATE_DIR` |
+| Machine | one Apple silicon laptop (macOS), Python 3.13.3, bun 1.3.10 |
+| Data | LoCoMo `locomo10.json` (SHA-256 `79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4`), the 1,540 questions of categories 1–4; BEAM 100K `beam_100k.json` (`613b85b9e5eca98b88de25bedb7490f1dbf61ae4c361d544452feea19bfa18a3`), 20 conversations, 400 questions; HaluMem `HaluMem-Medium.jsonl` (`486fbc130a5c8781a2af27ffa508a1d7855245137aa449c193ac4d29c45634e7`), 20 users, 3,467 questions. Prepared by the harness's scripts; answer keys unmodified |
+
+| Benchmark | Started (MST) | `--workers` | Stores | `add()` calls | Writer calls | Questions | Score | Answer prompt tokens / calls | Context Tokens |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| LoCoMo | 12-10 17:03 | 2 | 10 | 272 | 272 | 1,540 | 1,401 right, 90.97 | 5,956,679 / 1,540 | 3,868 |
+| BEAM 100K | 12-10 17:58 | 2 | 20 | 90 | 603 + 602 settle | 400 | nugget 75.93 +/- 33.63 | 1,785,203 / 400 | 4,463 |
+| HaluMem Medium | 12-11 07:53, resumed 09:10 | 1 | 20 | 1,387 | 1,441 + 1,441 settle | 3,467 | 3,009 right, 86.79 | 11,602,933 / 3,467 | 3,347 |
+
+Writer calls count parts written and settle passes; retries, if any, were not recorded. Stores hold 1,611 memories
+(LoCoMo), 3,834 (BEAM) and 9,941 (HaluMem).
+
+LoCoMo categories: Single-Hop 796/841 (94.65), Multi-Hop 247/282 (87.59), Temporal 286/321 (89.10),
+Open-Domain 72/96 (75.00). HaluMem: Basic Fact Recall 603/746 (80.83), Memory Boundary 783/828 (94.57),
+Memory Conflict 699/769 (90.90), Generalization & Application 630/746 (84.45), Multi-hop Inference 164/198
+(82.83), Dynamic Update 130/180 (72.22).
+
+The [run records](https://github.com/mlapeter/counterparts-omnimemeval/releases/tag/omnimemeval-runs-2026-12)
+(archive SHA-256 `ac6d071b1db5b918f2a673d2361c66cb986523f0b36e2a133ba541116aa58a7e`) hold, for each run, the harness's own output files (per-question search
+results, responses with model input, judged answers, grades, stage status files, answer-token receipts,
+`experiment_config.sh`, the run log and report), each store's `meta.json` (writer, transport, prompt SHAs,
+token counts, live-write counts), the settings with credentials and local paths removed, the run-log entries
+that declared each run (see the records' README on their times), the launch scripts, the harness's Python
+packages, a `SHA256SUMS` of every file, and `recompute.py`, which recomputes
+from those files the scores, categories, coverage, answer tokens and Context Tokens, the requested model
+ids, and the store counts above (stores, sessions, memories, parts, settle passes and settles, due dates,
+writer model, transport, package version and prompt SHAs). It does not recompute dates, times or the
+Claude Code versions. Public records support artifact arithmetic and answer/judge replay; a
+complete rerun also needs a Claude subscription or Anthropic API access for the writer.
+
+- **Coverage.** Every item's recorded status is `success` at the search, answer and eval stages; no item
+  failed, timed out or was skipped. Ingestion stored all 272 LoCoMo sessions, all 90 BEAM batches and all
+  1,387 HaluMem sessions. The denominators are all 1,540, 400 and 3,467 questions.
+- **Context Tokens** is answer prompt tokens divided by answer calls, none estimated, as each run's
+  `exp_report.md` prints it. The `context_tokens` in `grades.json` is a different count, of the retrieved
+  context alone (HaluMem 3,121); for LoCoMo it is larger (6,814) because it counts the two identical speaker
+  contexts before the response stage merges them.
+- **Repetitions.** One run per benchmark. No run is combined with another.
+
+### Harness commit and adapter
+
+`main` has one commit after `f231d8c`, a documentation change (`a019814`); no harness code differs. The
+adapter in this PR differs from the patch the runs used in four ways that do not change what is stored or
+searched for these ids: user ids are now validated instead of mapped (every id in the three runs was
+already its own directory name, so the store paths are unchanged); `counterparts` is listed among the
+libraries that receive `chat_time`, the behavior the runs got through the harness's fallback for an
+unlisted library; the LongMemEval support the runs' patch also carried is left out of this PR; and with it
+the search dispatch is now `generic_text_search` instead of a wrapper that also passed LongMemEval's
+question date, which for LoCoMo, BEAM and HaluMem sent the same request (the query only). An offline check
+ran each benchmark's own ingestion and search code through both versions against a stand-in bridge that
+records every request (argv, working directory, environment and stdin), for every session and question of
+the three runs (LoCoMo 272 adds and 1,540 searches, BEAM 100K 90 and 400, HaluMem 1,387 and 3,467), with
+the runs' settings: the requests were identical, the harness's search output files were identical, and the
+replayed store names, session order and questions per store equal the reported runs'. Changing one
+`chat_time`, one setting or `--top-k` in a single request was flagged in each case. The check's scripts and
+results are in the [run records](https://github.com/mlapeter/counterparts-omnimemeval/releases/tag/omnimemeval-runs-2026-12).
+
+| Run | Harness as run | Bridge as run | Adapter as submitted |
+|---|---|---|---|
+| LoCoMo, 2026-12-10 | `f231d8c` + patch | `om17-locomo` | this PR |
+| BEAM 100K, 2026-12-10 | `f231d8c` + patch | `om19-beam-100k` | this PR |
+| HaluMem Medium, 2026-12-11 | `f231d8c` + patch | `om21-halumem-medium` | this PR |
+
+### What differs from a clean run
+
+1. **BEAM plan markers.** BEAM user turns carry plan markers (`->-> b,t`); the bridge removes them
+   before the writer reads a turn.
+2. **One day per batch.** The bridge writes each BEAM batch as one lived day (its `time_anchor`), each
+   user/assistant pair stamped a minute after the last, from 09:00.
+3. **Live writes (BEAM, HaluMem).** See [Setup](#setup): due dates and the settle pass are a live session's
+   behavior, worded for one user with an assistant. The settle pass is an extra writer call per part.
+4. **Person lines (HaluMem).** The writer is told the user's name, and two benchmark-specific instructions
+   about its own words are changed; see [Person lines](#person-lines-halumem).
+5. **Photo captions (LoCoMo).** A shared photo's `blip_caption` is passed to the writer with its turn.
+6. **Interruptions** (observed by the run author; not in the harness's records). BEAM: the laptop slept for
+   about 18 minutes during ingestion; the two batches in flight
+   finished after it woke, and every batch was recorded as stored once. HaluMem: the run was stopped at
+   07:57 MST, 4 minutes into ingestion, after 9 of 1,387 sessions, to check how the rows would be classified
+   (later asked in [#30](https://github.com/MemTensor/OmniMemEval/issues/30)), and resumed at 09:10 on the
+   same stores; a session already written is skipped by its key, so every session was written once. During
+   the stop the answer and judge settings were changed from OpenRouter to the OpenAI API with dated ids;
+   no search, answer or judge step had run.
+7. **Bridge test.** One of the bridge's own fixture tests (B3) expects a recall over an empty time
+   window to return nothing. Counterparts 0.4.8 changed that product behavior: such a recall now falls
+   back to results outside the window. The runs used 0.4.8's behavior; the fixture still describes
+   0.4.7's.
+
+### Development on these questions
+
+Counterparts was developed with these benchmarks. LoCoMo, BEAM and HaluMem have no development split,
+and every reported number is on questions that earlier runs had seen. After runs, missed questions were
+read and sorted by cause; product changes released in 0.4.5 through 0.4.8 (among them time-window reading
+and whole memories in recall) and the bridge's live writes and person lines came from those reads. These
+scores are therefore not independent held-out estimates.
+
+Earlier runs in this harness ("answer-only" re-runs search, answer and judge on an earlier run's stores;
+the writer is Claude Haiku 5.5 through 0.4.3, Claude Opus 5.5 from 0.4.7):
+
+**LoCoMo** (1,540 questions unless noted)
+
+| Date | Kind | Package / build | Writer | Score |
+|---|---|---|---|---:|
+| 12-01 | pilot, conversation 26 only (152 q) | 0.4.2 | Haiku | 91.45 |
+| 12-01 | full | 0.4.3 | Haiku | 87.66 |
+| 12-01 | answer-only on those stores: rerun; two unreleased recall builds | 0.4.3; PR builds | Haiku | 87.60; 88.38, 88.51 |
+| 12-10 | full | 0.4.7 | Opus | 90.45 |
+| 12-10 | answer-only on those stores: rerun; unreleased builds (x2 each) | 0.4.7; master builds | Opus | 90.19; 90.26, 90.39; 91.75, 91.36 |
+| 12-10 | **reported row**, full | 0.4.8 | Opus | **90.97** |
+
+**BEAM 100K** (400 questions)
+
+| Date | Kind | Package / build | Writer | Nugget |
+|---|---|---|---|---:|
+| 12-01 | full | 0.4.3 | Haiku | 71.62 |
+| 12-03 | answer-only on those stores: rerun; 0.4.5 | 0.4.3; 0.4.5 | Haiku | 71.22; 72.26 |
+| 12-10 | full, live writes | 0.4.7 | Opus | 73.44 |
+| 12-10 | answer-only on those stores: rerun; unreleased build (x2) | 0.4.7; master build | Opus | 72.07; 73.82, 74.82 |
+| 12-10 | **reported row**, full, live writes | 0.4.8 | Opus | **75.93** |
+
+**HaluMem Medium** (3,467 questions)
+
+| Date | Kind | Package / build | Writer | Score |
+|---|---|---|---|---:|
+| 12-01 | full | 0.4.3 | Haiku | 78.02 |
+| 12-02 | answer-only on those stores, unreleased recall build | PR build | Haiku | 81.66 |
+| 12-10 | full, live writes and person lines | 0.4.7 | Opus | 85.46 |
+| 12-11 | answer-only on those stores (x2 each) | 0.4.7; 0.4.8 | Opus | 85.72, 85.46; 86.44, 86.70 |
+| 12-11 | **reported row**, full, live writes and person lines | 0.4.8 | Opus | **86.79** |
+
+Each reported row is the first full run on the released package it names; it was declared before it ran
+and is not the best of several. One-conversation and one-user smoke runs, used only to check a setup, are
+not listed. BEAM 1M and 10M runs, on other data, are not listed.
+
+One re-evaluation of the reported runs bears on their answer path: on 2026-12-14 the answer and judge stages
+of the LoCoMo and BEAM runs were replayed on their own search results through the OpenAI API with the dated
+models (LoCoMo 92.08, BEAM 77.29). It was not used for any row; the submitted rows stay the registered
+OpenRouter runs. Its records are available on request.

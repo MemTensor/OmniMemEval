@@ -215,6 +215,21 @@ def ingest_session(client, session, frame, metadata):
         client.add(speaker_a_messages, speaker_a_user_id,
                    session_key=f"{speaker_a_user_id}:{session_key}")
 
+    # ── Counterparts: one store per conversation, each session once ──────
+    # The writer reads the whole session as one conversation between the two
+    # speakers, with the session time and each shared photo's description
+    # (blip_caption), the way it reads LoCoMo outside this harness.
+    elif frame == "counterparts":
+        messages = [{
+            "role": "user" if chat.get("speaker") == metadata["speaker_a"] else "assistant",
+            "name": chat.get("speaker"),
+            "content": chat.get("text"),
+            **({"image_caption": chat["blip_caption"]} if chat.get("blip_caption") else {}),
+        } for chat in session if chat.get("speaker") in (metadata["speaker_a"], metadata["speaker_b"])]
+        client.add(messages, speaker_a_user_id,
+                    speakers=(metadata["speaker_a"], metadata["speaker_b"]),
+                    session_key=session_key, chat_time=iso_date)
+
     # ── Default: dual-speaker with inject_time ───────────────────────────
     else:
         inject_time(speaker_a_messages, dt, frame)

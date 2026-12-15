@@ -19,8 +19,11 @@ covered, 0.5 for partially covered, and 0.0 for incorrect or missing evidence.
 ## Reproduced Results
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
-[cachly](../cachly.md#result-provenance) and [ThreadAtlas](../threadatlas.md#result-provenance) rows are contributor-run.
+[cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance) and
+[Counterparts](../counterparts.md#result-provenance) rows are contributor-run.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
+Counterparts has no writer model of its own; its memories were written by `claude-opus-5-5` (the deployment's assistant), not the recommended `gpt-4.1-mini-2025-04-14`.
+Counterparts requested its answer and judge models through OpenRouter, the answer as the undated `openai/gpt-4.1-mini`; its dated revision is unconfirmed.
 See [run notes and limitations](../results.md#contributor-run-notes) before
 comparing these rows.
 
@@ -41,6 +44,7 @@ comparing these rows.
 | Maasv | local/self-hosted | 76.38 +/- 32.50 | 8,526 | 65.09 +/- 38.85 | 8,656 |
 | cachly | local/self-hosted | 73.04 +/- 34.94 | 5,189 | - | - |
 | ThreadAtlas | local/self-hosted | 73.12 +/- 34.41 | 5,664 | - | - |
+| Counterparts | local/self-hosted | 75.93 +/- 33.63 | 4,463 | - | - |
 
 The LCM-X 10M cell is a single contributor run (200 questions, 2026-10-22); the
 +/- figure is the per-question standard deviation printed by the harness. See
@@ -53,6 +57,11 @@ cachly's four earlier BEAM 100K runs (70.28 to 72.52) are listed in
 The ThreadAtlas 100K cell is a single contributor run (400 questions,
 2026-11-16); the +/- figure is the per-question standard deviation printed by
 the harness. See [ThreadAtlas result provenance](../threadatlas.md#result-provenance).
+
+The Counterparts 100K cell is a single contributor run (400 questions,
+2026-12-10); the +/- figure is the per-question standard deviation printed by
+the harness. Earlier BEAM 100K runs are listed in
+[Counterparts development runs](../counterparts.md#development-on-these-questions).
 
 ## Published Reference Results
 

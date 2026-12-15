@@ -39,6 +39,7 @@ _LIB_CLIENT_REGISTRY = {
     "threadatlas": ("threadatlas_client", "ThreadAtlasClient"),
     "cachly":      ("cachly_client",      "CachlyClient"),
     "cpersona":    ("cpersona_client",    "CpersonaClient"),
+    "counterparts": ("counterparts_client", "CounterpartsClient"),
 }
 
 SUPPORTED_LIBS = list(_LIB_CLIENT_REGISTRY.keys())
