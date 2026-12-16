@@ -87,6 +87,7 @@ the reproduced OmniMemEval scores.
 | cachly | 90.71 | 89.60 | 73.04 | - | - | - |
 | ThreadAtlas | 88.90 | 87.00 | 73.12 | - | 36.92 | 83.82 |
 | CPersona | 84.03 | 89.60 | - | - | - | - |
+| Excellent | - | 83.80 | 75.88 | 62.87 | - | - |
 
 ### Contributor-run notes
 
@@ -99,6 +100,7 @@ run history are maintained in the linked backend documentation.
 | [Maasv](./maasv.md#result-provenance) / Maasv team | Direct OpenAI dated models; self-hosted, closed-source backend. Public records support artifact arithmetic and answer/judge replay. |
 | [cachly](./cachly.md#result-provenance) / Heinrich Neb | Direct OpenAI dated models; private reranker and disclosed benchmark-driven tuning. LongMemEval replaces an earlier run affected by a time-zone fault. |
 | [ThreadAtlas](./threadatlas.md#result-provenance) / Justin Hoffman | Baseline memory reading uses the dated model, with every session read during the run. LoCoMo uses the latest of three full runs, not their maximum. Earlier reference runs used different memory-reading settings. |
+| [Excellent](./excellent.md#result-provenance) / Excellent team | Direct OpenAI dated models; local, closed-source engine with no generative model. Pre-registered runs; BEAM retrieval was developed on the same BEAM sets, with 12 conversations held out from 2026-12-10 and reported separately; ranking was developed on 399 of the 500 LongMemEval-S questions. LongMemEval-S judging resumed after a missing-package crash, with answers unchanged. A BEAM 1M run (no table column) is in the backend doc. Public records support artifact arithmetic and answer/judge replay. An 8,000-token-budget arm is reported in the backend doc. |
 | [CPersona](./cpersona.md#result-provenance) / CPersona project (Cloto-dev) | Direct OpenAI models; the judge used the `gpt-4o-mini` alias, observed resolving to the dated model on the run day, without per-call snapshot records. Self-hosted, no generative model in the backend. Run on harness `0b1ea8d` with this adapter as a patch; LongMemEval reused calibration from an earlier store of the same data, and all 500 questions were used for development or release checks. |
 
 A dash (`-`) means that a reproduced result is not included in this snapshot.

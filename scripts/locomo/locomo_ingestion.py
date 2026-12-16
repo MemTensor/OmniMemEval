@@ -215,6 +215,14 @@ def ingest_session(client, session, frame, metadata):
         client.add(speaker_a_messages, speaker_a_user_id,
                    session_key=f"{speaker_a_user_id}:{session_key}")
 
+    # ── Excellent: one store per conversation, each session stored once ────
+    # The speaker-A view carries both speakers' turns. The session key names
+    # the session's log file, so it must be unique within the store.
+    elif frame == "excellent":
+        inject_time(speaker_a_messages, dt, frame)
+        client.add(speaker_a_messages, speaker_a_user_id,
+                   session_key=f"{speaker_a_user_id}:{session_key}")
+
     # ── Default: dual-speaker with inject_time ───────────────────────────
     else:
         inject_time(speaker_a_messages, dt, frame)
