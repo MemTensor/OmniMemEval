@@ -120,21 +120,35 @@ upstream dataset licenses listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES
 Follow the benchmark links from the
 [results overview](docs/user_memory/results.md) and add rows to the relevant
 benchmark page's Published Reference Results section, with a direct source
-link. These are externally reported results and may use different data,
-models, prompts, or budgets. State such differences next to the result or in
-the linked methodology. For the LoCoMo four-category table, identify the
+link. These are externally reported results whose full evaluation workflow
+cannot currently be reproduced through this repository's adapter and pipeline.
+They may use different data, models, prompts, or budgets; state such differences
+next to the result or in the linked methodology. A model difference alone does
+not determine the result category. For the LoCoMo four-category table, identify the
 non-adversarial subset; report any full-set score separately.
 
-An adapter contribution and a new shared-baseline run are not prerequisites
-for submitting published reference results.
+An adapter contribution is not a prerequisite for submitting published
+reference results.
 
 ### Reproduced Results
 
-Use an available/reviewable OmniMemEval adapter and the shared pipeline,
-dataset scope, prompts, metrics, and baseline answer/judge settings documented
-in [Evaluation Setup](docs/user_memory/results.md#evaluation-setup).
+Use an available/reviewable OmniMemEval adapter and this repository's benchmark
+pipeline. The full evaluation workflow must be runnable with the documented
+configuration, including any memory-writing or consolidation calls made by the
+adapter. Document the dataset scope, prompts, model settings, dependencies and
+commands, and provide the artifacts needed to verify the reported scores.
 PersonaMem v2 uses option matching rather than an LLM judge. Backend-specific
 settings must be disclosed, including modes that generate answers directly.
+
+The models in [Evaluation Setup](docs/user_memory/results.md#evaluation-setup)
+are recommended for comparisons under matching conditions. A run using a
+different memory-writing, answer or judge model can still qualify as Reproduced
+Results if it is reproducible through this repository. Label model and other
+configuration differences alongside the results; sharing a pipeline does not
+make every row directly comparable. An additional run with the recommended
+memory-writing model is optional, not a condition for inclusion. For hosted
+services, record internal model details where known and mark them as undisclosed
+when unknown; do not assume they match the recommended models.
 
 Contributor-run results are eligible for review when these conditions and the
 artifact requirements are met. Identify who ran them. The review should record

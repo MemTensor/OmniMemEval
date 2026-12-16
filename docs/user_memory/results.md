@@ -9,9 +9,10 @@ The linked benchmark pages contain the detailed numeric tables; the Chinese
 page provides translated explanations and links to those tables.
 
 This document provides a public result snapshot for OmniMemEval's current
-benchmark pipelines. The reproduced scores were generated under one evaluation
-harness so that memory backends are compared with the same data, prompts,
-answer model, judge model, and metric logic within each benchmark.
+benchmark pipelines. Reproduced Results have a full evaluation workflow that
+can be run through this repository's adapter and benchmark pipeline with the
+documented configuration. The shared harness does not imply that every row uses
+identical models or backend settings.
 
 These results are intended to make comparison and reproduction easier. For each
 backend, the adapter and run configuration were prepared according to the
@@ -22,17 +23,29 @@ documented setup or default parameters are welcome.
 
 ## Evaluation Setup
 
-The baseline requested evaluation configuration is below. Contributor-run
-endpoint and model-resolution limitations are disclosed alongside their rows.
+The recommended common evaluation configuration is below. Run-specific model,
+deployment and endpoint settings, including model-resolution limitations, are
+disclosed alongside the results and in the linked backend documentation.
 
-| Component | Configuration |
+| Component | Recommended configuration |
 | --- | --- |
 | Benchmarks | LoCoMo, LongMemEval, BEAM, PersonaMem v2, HaluMem |
-| Memory service model | `gpt-4.1-mini-2025-04-14` where the backend requires a model setting |
+| Memory service model | `gpt-4.1-mini-2025-04-14` for configurable memory writing or processing |
 | Answer model | `gpt-4.1-mini-2025-04-14` |
 | Judge model | `gpt-4o-mini-2024-07-18` |
 | Primary metric | LLM-as-a-judge accuracy for LoCoMo, LongMemEval, and HaluMem; nugget score for BEAM; rule-matching accuracy for PersonaMem v2 |
 | Efficiency metric | Average answer-stage context tokens |
+
+Reproducibility through this repository determines the result category; model
+configuration affects comparability. Different memory-writing, answer or judge
+models do not by themselves make a run a Published Reference Result. Disclose
+the full workflow and settings, and label differences alongside the results.
+An additional run using the recommended memory-writing model is optional and
+can support comparison with other runs under matching evaluation conditions.
+See the [result submission requirements](../../CONTRIBUTING.md#submitting-benchmark-results).
+
+For hosted services, document internal models where known and mark unknown
+models as undisclosed. Do not assume the service uses the recommended models.
 
 The reported `Context Tokens` value is the average number of tokens sent to the
 answer model per question, including the answer prompt and the retrieved context
@@ -44,7 +57,9 @@ service deployment because the managed cloud service was unavailable,
 insufficient for the full run, or not the recommended evaluation route at the
 time of testing.
 
-Published reference scores are included only as external context. They may use
+Published Reference Results come from external reports whose full workflow
+cannot currently be reproduced through this repository's adapter and pipeline.
+They are included as external context and may use
 different models, prompts, retrieval settings, context budgets, data versions,
 or judge implementations, and should not be treated as directly comparable to
 the reproduced OmniMemEval scores.
@@ -89,10 +104,10 @@ run history are maintained in the linked backend documentation.
 | [CPersona](./cpersona.md#result-provenance) / CPersona project (Cloto-dev) | Direct OpenAI models; the judge used the `gpt-4o-mini` alias, observed resolving to the dated model on the run day, without per-call snapshot records. Self-hosted, no generative model in the backend. Run on harness `0b1ea8d` with this adapter as a patch; LongMemEval reused calibration from an earlier store of the same data, and all 500 questions were used for development or release checks. |
 
 A dash (`-`) means that a reproduced result is not included in this snapshot.
-For these missing cells, full runs were not completed under the same evaluation
-setup because of account/API access, service availability, benchmark support,
-or run-cost constraints. Partial or non-comparable runs are excluded rather than
-mixed into the reproduced result tables.
+For these missing cells, full runs through this repository's pipeline were not
+completed because of account/API access, service availability, benchmark support,
+or run-cost constraints. Partial runs are not shown as full-benchmark results;
+configuration differences in included runs are disclosed alongside their rows.
 
 ## LoCoMo
 
