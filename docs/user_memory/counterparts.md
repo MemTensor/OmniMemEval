@@ -38,8 +38,8 @@ Questions about the adapter or the runs: open an issue on the
 - HaluMem (`COUNTERPARTS_WRITER=beam`, with the person lines): one store per user. Each session is one
   `add` under its own session key and time, read by the same writer (the persona with an assistant) as one
   day, in parts of 24,000 characters.
-- BEAM and HaluMem searches go through `generic_text_search` (`search_helpers.py`). LongMemEval and PersonaMem v2 are not
-  wired for this adapter; no rows are reported for them.
+- BEAM and HaluMem searches go through `generic_text_search` (`search_helpers.py`). LongMemEval and PersonaMem v2 were not
+  evaluated for this submission; no rows are reported for them.
 
 ## Writer model
 
@@ -154,8 +154,9 @@ With the bridge checked out (any tag for `claude-p`; the default branch for the 
 `claude-opus-5-5`), from the harness root, this writes one session for each of two
 users, checks that a search of one never returns the other's memory, deletes one through the harness's
 `delete_user_data` and checks the other is intact. It calls the writer (four short writer calls) but
-neither the answer nor the judge model. `COUNTERPARTS_STATE_DIR` must be under the bridge's `runs/` or
-the system temp directory: the bridge refuses any other store location.
+neither the answer nor the judge model. Use a dedicated `COUNTERPARTS_STATE_DIR` under the bridge's
+`runs/` or the system temp directory; its store-opening guard enforces these locations during ingestion.
+Cleanup removes each user's directory under this configured root.
 
 ```bash
 COUNTERPARTS_BRIDGE=<bridge> COUNTERPARTS_STATE_DIR=<bridge>/runs/smoke \
