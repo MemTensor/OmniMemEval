@@ -19,8 +19,9 @@ multi-hop inference, and dynamic updates.
 ## Reproduced Results
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
-and [ThreadAtlas](../threadatlas.md#result-provenance) rows are contributor-run.
+[ThreadAtlas](../threadatlas.md#result-provenance) and [Counterparts](../counterparts.md#result-provenance) rows are contributor-run.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
+Counterparts has no writer model of its own; its memories were written by `claude-opus-5-5` (the deployment's assistant), not the recommended `gpt-4.1-mini-2025-04-14`.
 See [run notes and limitations](../results.md#contributor-run-notes) before
 comparing these rows.
 
@@ -41,6 +42,7 @@ comparing these rows.
 | LCM-X | local/self-hosted | 73.06 | 89.73 | 85.96 | 82.31 | 78.79 | 62.78 | 81.68 | 1,985 |
 | Maasv | local/self-hosted | 71.72 | 91.91 | 87.52 | 82.17 | 79.80 | 62.78 | 82.29 | 2,241 |
 | ThreadAtlas | local/self-hosted | 75.34 | 92.63 | 88.43 | 86.06 | 78.28 | 55.56 | 83.82 | 3,052 |
+| Counterparts | local/self-hosted | 80.83 | 94.57 | 90.90 | 84.45 | 82.83 | 72.22 | 86.79 | 3,347 |
 
 ## Published Reference Results
 

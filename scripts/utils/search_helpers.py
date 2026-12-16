@@ -203,6 +203,7 @@ DEFAULT_SEARCH_DISPATCH = {
     "cachly": generic_text_search,
     "cpersona": generic_text_search,
     "excellent": generic_text_search,
+    "counterparts": generic_text_search,
 }
 
 

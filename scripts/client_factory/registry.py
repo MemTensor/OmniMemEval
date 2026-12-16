@@ -40,6 +40,7 @@ _LIB_CLIENT_REGISTRY = {
     "cachly":      ("cachly_client",      "CachlyClient"),
     "cpersona":    ("cpersona_client",    "CpersonaClient"),
     "excellent":   ("excellent_client",   "ExcellentClient"),
+    "counterparts": ("counterparts_client", "CounterpartsClient"),
 }
 
 SUPPORTED_LIBS = list(_LIB_CLIENT_REGISTRY.keys())

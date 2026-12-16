@@ -17,10 +17,12 @@ adversarial questions and covers 1,540 questions.
 ## Reproduced Results
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
-[cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance) and
-[CPersona](../cpersona.md#result-provenance) rows are contributor-run.
+[cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance),
+[CPersona](../cpersona.md#result-provenance) and [Counterparts](../counterparts.md#result-provenance) rows are contributor-run.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
 CPersona requested its judge by alias; the exact snapshot was not recorded per call.
+Counterparts has no writer model of its own; its memories were written by `claude-opus-5-5` (the deployment's assistant), not the recommended `gpt-4.1-mini-2025-04-14`.
+Counterparts requested its answer and judge models through OpenRouter, the answer as the undated `openai/gpt-4.1-mini`; its dated revision is unconfirmed.
 See [run notes and limitations](../results.md#contributor-run-notes) before
 comparing these rows.
 
@@ -45,6 +47,7 @@ comparing these rows.
 | cachly | local/self-hosted | 95.01 | 87.94 | 86.29 | 76.04 | 90.71 | 6,673 |
 | ThreadAtlas | local/self-hosted | 93.22 | 85.11 | 86.29 | 70.83 | 88.90 | 6,213 |
 | CPersona | local/self-hosted | 88.70 | 78.01 | 83.18 | 63.54 | 84.03 | 4,441 |
+| Counterparts | local/self-hosted | 94.65 | 87.59 | 89.10 | 75.00 | 90.97 | 3,868 |
 
 ## Published Reference Results
 
