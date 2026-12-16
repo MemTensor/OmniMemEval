@@ -39,6 +39,11 @@ under its earlier name `recall` (settings `RECALL_*` in place of
 `EXCELLENT_*`); the code is otherwise the same, and the renamed adapter
 returns the same reading packets.
 
+The archived configurations identify the public run-side harness commit
+[`e31eb1a6`](https://github.com/excellent-so/OmniMemEval/commit/e31eb1a6d4e64e9c9cc54b2f28d652b8176dd72c).
+Its [patch against `f231d8c`](https://github.com/excellent-so/OmniMemEval/compare/f231d8c815a165b8be730cc11976e3c9b08710f2...e31eb1a6d4e64e9c9cc54b2f28d652b8176dd72c)
+adds the `recall` adapter and makes each session searchable before `add` returns.
+
 The run was pre-registered before the first answer or judge call: both arms,
 both scales, a held-out breakdown and the intervals were fixed in advance.
 Records, the pre-registration and the analysis:
