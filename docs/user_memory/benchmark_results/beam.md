@@ -19,7 +19,8 @@ covered, 0.5 for partially covered, and 0.0 for incorrect or missing evidence.
 ## Reproduced Results
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
-[cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance) and
+[cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance),
+[Excellent](../excellent.md#result-provenance) and
 [Counterparts](../counterparts.md#result-provenance) rows are contributor-run.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
 Counterparts has no writer model of its own; its memories were written by `claude-opus-5-5` (the deployment's assistant), not the recommended `gpt-4.1-mini-2025-04-14`.
@@ -44,6 +45,7 @@ comparing these rows.
 | Maasv | local/self-hosted | 76.38 +/- 32.50 | 8,526 | 65.09 +/- 38.85 | 8,656 |
 | cachly | local/self-hosted | 73.04 +/- 34.94 | 5,189 | - | - |
 | ThreadAtlas | local/self-hosted | 73.12 +/- 34.41 | 5,664 | - | - |
+| Excellent | local | 75.88 +/- 33.82 | 22,372 | 62.87 +/- 39.23 | 25,137 |
 | Counterparts | local/self-hosted | 75.93 +/- 33.63 | 4,463 | - | - |
 
 The LCM-X 10M cell is a single contributor run (200 questions, 2026-10-22); the

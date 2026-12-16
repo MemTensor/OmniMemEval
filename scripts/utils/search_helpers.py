@@ -202,6 +202,7 @@ DEFAULT_SEARCH_DISPATCH = {
     "threadatlas": generic_text_search,
     "cachly": generic_text_search,
     "cpersona": generic_text_search,
+    "excellent": generic_text_search,
     "counterparts": generic_text_search,
 }
 

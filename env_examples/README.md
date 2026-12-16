@@ -62,6 +62,7 @@ and LLM settings.
 | `.env.threadatlas` | [ThreadAtlas setup and run configuration](../docs/user_memory/threadatlas.md) |
 | `.env.cachly` | [cachly setup and run configuration](../docs/user_memory/cachly.md) |
 | `.env.cpersona` | [CPersona setup and run configuration](../docs/user_memory/cpersona.md) |
+| `.env.excellent` | [Excellent setup and run configuration](../docs/user_memory/excellent.md) |
 | `.env.counterparts` | [Counterparts setup and run configuration](../docs/user_memory/counterparts.md) |
 | `.env.agent` | Agent Memory Evaluation / AgentBench |
 
