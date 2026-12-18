@@ -43,6 +43,12 @@ comparing these rows.
 | Maasv | local/self-hosted | 71.72 | 91.91 | 87.52 | 82.17 | 79.80 | 62.78 | 82.29 | 2,241 |
 | ThreadAtlas | local/self-hosted | 75.34 | 92.63 | 88.43 | 86.06 | 78.28 | 55.56 | 83.82 | 3,052 |
 | Counterparts | local/self-hosted | 80.83 | 94.57 | 90.90 | 84.45 | 82.83 | 72.22 | 86.79 | 3,347 |
+| AI-Memory-Book | local | 77.48 | 94.69 | 82.18 | 86.46 | 81.82 | 57.22 | 83.76 | 5,603 |
+
+[AI-Memory-Book](../aimemorybook.md#halumem-medium) used gpt-6.1-terra high
+with added reader instructions and the standard judge. The first public run
+scored 81.92 with gpt-6-luna medium. The new retrieval pass looks for later
+updates. The input count includes instructions.
 
 ## Published Reference Results
 
