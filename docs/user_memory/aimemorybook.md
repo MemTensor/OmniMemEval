@@ -39,7 +39,7 @@ limit excludes the answer prompt and optional calendar annotations.
 LoCoMo uses one shared store per conversation and keeps speaker names and
 image captions. Both participants receive the same user-turn priority.
 
-- `AIMEMORYBOOK_READER=0` uses the standard answer stage. Full runs need the
+- `AIMEMORYBOOK_READER=0` uses the standard answer stage. Hosted runs need the
   [track dependencies and model configuration](./README.md) and can incur
   charges. LoCoMo always uses this answer path.
 - `AIMEMORYBOOK_READER=1` enables a separate, backend-generated answer
@@ -85,3 +85,42 @@ once per answer. No exclusions, retries or score-selected reruns.
 The public dataset informed earlier retrieval experiments. The answer
 model, prompt and evidence budget differ from the recommended setup.
 The separate original LongMemEval prompt is outside this table.
+
+### PersonaMem v2
+
+Afloat16 ran the [frozen local reader](https://github.com/Afloat16/AI-Memory-Book/tree/aab01d3872b17846aa3c694990cbdfb41cfdf56e/benchmarks/omni22/pm)
+on December 18, 2026 with the [same adapter](https://github.com/Afloat16/OmniMemEval/tree/5b63b06416232e50b93c07e34193681d1ea90945).
+The [reproduction package](https://github.com/Afloat16/AI-Memory-Book/tree/7b4a4080ef51c2b215d06cec12cf61187328c2f1/benchmarks/reports/round22-20261218/pm/) includes the exact commands in
+`METHODS.md`, split checksums, training receipt, option letters, per-question
+verdicts and an independent verifier. This run needs no hosted API.
+
+The [32K text histories](https://huggingface.co/datasets/bowen-upenn/PersonaMem-v2/tree/ed956dea41521fc4499acbc63f966e0fd3c053ba)
+were processed separately for all 200 people, in 20-message chunks without
+system messages or empty turns. Native CPU retrieval used the question
+alone with top-k 2000 and the 58,000-byte history limit. Leave
+`AIMEMORYBOOK_DIALOGUE` unset for this run. With
+`AIMEMORYBOOK_READER=0`, the upstream response stage sends its original
+prompt to a local client. Only this stage sees the four shuffled options.
+A logistic classifier scores option wording and overlap with the question.
+It adjusts scores using retrieved user statements and explicit requests
+to forget. This heuristic can miss indirect retractions.
+
+The training and benchmark tables share one persona ID and its 32K history
+path. All 20 training rows for that person were excluded. The fit also
+excluded 1,758 training rows linked to the development cohort and ten
+other invalid training rows. It used 16,761 questions from 721 people.
+Development compared reader variants on 225 questions from 78 separate
+validation users. Every benchmark question received exactly one answer
+after the prompt hashes were fixed. Upstream option matching counted
+2,718 correct out of 5,000, with no skips, failures, timeouts or exclusions.
+The supervised reader differs from the recommended hosted answer model.
+
+## Shared dialogue selection
+
+For LoCoMo only, set `AIMEMORYBOOK_DIALOGUE=1` and
+`AIMEMORYBOOK_READER=0` with the
+[dialogue checkout](https://github.com/Afloat16/AI-Memory-Book/tree/d4d5d26da7850c4bb05d7cb0801b7400dda090cb/benchmarks/omni_locomo).
+This optional mode uses a 20,000-byte first pass, then adds up to
+25,000 bytes of neighboring exchanges and recurring terms. Both speakers
+have equal priority. Only the question is used for search. Use top-k 2000.
+Keep this option unset for all other tasks.

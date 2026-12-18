@@ -114,3 +114,25 @@ def test_fail_closed(builder):
     builder.side_effect = RuntimeError("index failed")
     with pytest.raises(RuntimeError, match="index failed"):
         client.search("query", "u", 1)
+
+
+def test_locomo_compact_dialogue_opt_in(builder, monkeypatch):
+    """Verify the compact path sees attributed speech, dates and captions only."""
+    monkeypatch.setenv("AIMEMORYBOOK_DIALOGUE", "1")
+    compact = Mock(return_value=["2023/05/08 (Mon) 13:56\nIris: Look! [image: gold ring]"])
+    monkeypatch.setitem(sys.modules, "benchmarks.omni_locomo.dialogue",
+                        SimpleNamespace(build_dialogue=compact))
+    client = create_client(FRAME)
+    data = [{"speaker": "Iris", "text": "Look!", "blip_caption": "gold ring", "dia_id": "private"},
+            {"speaker": "Jay", "text": "Nice.", "evidence": "private"}]
+    info = dict(conv_idx=0, session_key="s1", session_date="1:56 pm on 8 May, 2023 UTC",
+                speaker_a="Iris", speaker_b="Jay", speaker_a_user_id="a", speaker_b_user_id="b")
+    add_dialogue(client, data, FRAME, info)
+    _, _, answer, raw = search_query(client, "What object?", info, FRAME, top_k=2000)
+    assert answer is None and raw == compact.return_value[0]
+    assert not client.search("What object?", "b", 2000)
+    compact.assert_called_once_with("What object?", [[
+        {"role": "user", "content": "Iris: Look! [image: gold ring]"},
+        {"role": "user", "content": "Jay: Nice."},
+    ]], ["2023/05/08 (Mon) 13:56"], 2000)
+    builder.assert_not_called()

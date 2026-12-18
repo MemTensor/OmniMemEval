@@ -35,7 +35,7 @@ UTF-8 字节。按时间排序后最多保留 `TOPK=2000` 个会话组。字节�
 可选的日历提示。LoCoMo 的每段对话只写入一次，保留双方姓名和图片说明，两位
 参与者均按用户发言处理，享有相同的检索优先级。
 
-- `AIMEMORYBOOK_READER=0` 使用评测框架的标准作答阶段。全量评测需按
+- `AIMEMORYBOOK_READER=0` 使用评测框架的标准作答阶段。调用托管模型时需按
   [用户记忆指南](./README_zh.md) 安装依赖和配置模型，可能产生费用。LoCoMo 始终
   使用标准作答流程。
 - `AIMEMORYBOOK_READER=1` 用于独立的
@@ -63,3 +63,29 @@ python "$BOOK/benchmarks/omni22/run_pipeline.py" prepare
 Afloat16 于 2026 年 12 月 18 日使用[适配器固定版本](https://github.com/Afloat16/OmniMemEval/tree/5b63b06416232e50b93c07e34193681d1ea90945)完成 LongMemEval-S 全量评测。[复现说明和逐题记录](https://github.com/Afloat16/AI-Memory-Book/tree/4e058d4eabf25b4cc7c4ae392ac2087ed998c4b1/benchmarks/reports/round22-20261218/omni)包含数据版本、依赖、命令、用量和离线复核脚本。
 
 本次按会话写入，使用本地原生 CPU 后端、top-k 2000 和上述直接回答模式。答题模型为 OpenAI gpt-6.2-sol，推理强度为 high，输入包含完整选中轮次、日期提示和自定义指令。全部 500 次答题的输入共 6,690,623 个 token。判分沿用本仓库默认提示词和 gpt-4o-mini-2024-07-18，每题一次，温度为零。无剔除、重试或择优重跑。公开数据参与过检索开发，答题模型、提示词和证据预算与推荐配置有差异。原版 LongMemEval 提示词的复评结果未纳入本表。
+
+### PersonaMem v2
+
+Afloat16 于 2026 年 12 月 18 日使用[固定版本地作答模型](https://github.com/Afloat16/AI-Memory-Book/tree/aab01d3872b17846aa3c694990cbdfb41cfdf56e/benchmarks/omni22/pm)
+和[同一适配器](https://github.com/Afloat16/OmniMemEval/tree/5b63b06416232e50b93c07e34193681d1ea90945)
+完成评测。[复现材料](https://github.com/Afloat16/AI-Memory-Book/tree/7b4a4080ef51c2b215d06cec12cf61187328c2f1/benchmarks/reports/round22-20261218/pm/)提供 `METHODS.md` 中的完整命令、数据校验值、
+训练记录、逐题选项与判定，以及独立复核程序。全程无需调用托管 API。
+
+程序为 200 名用户分别写入[32K 文本对话](https://huggingface.co/datasets/bowen-upenn/PersonaMem-v2/tree/ed956dea41521fc4499acbc63f966e0fd3c053ba)，
+每 20 条消息分为一组，排除系统消息和空白发言。本地原生 CPU 检索仅接收问题，
+使用 top-k 2000 和 58,000 字节历史上限。此评测应取消设置 `AIMEMORYBOOK_DIALOGUE`。
+在 `AIMEMORYBOOK_READER=0` 下，
+上游标准作答阶段将原始提示词发送给本地客户端。只有作答阶段能看到打乱后的四个选项。
+逻辑回归分类器根据选项用词、与问题的重合度评分，再结合检索到的用户原话和明确的
+遗忘请求调整分值。该方法可能漏掉间接撤回，训练选项的措辞规律也可能影响成绩。
+
+训练集与评测集有一名用户的 ID 和 32K 历史路径相同。拟合前剔除了该用户的全部 20 条
+训练记录，另排除与开发样本重合的 1,758 条训练记录和其余 10 条无效训练记录。
+最终训练覆盖 721 人的 16,761 题。开发阶段另以 78 名验证用户的 225 题比较候选方法。
+全部评测题的提示词哈希固定后，每题仅作答一次。上游按选项匹配计分，5,000 题中
+答对 2,718 题，无跳过、失败、超时或剔除。该监督学习模型与推荐的托管作答模型不同。
+
+## 共享对话检索
+
+仅评估 LoCoMo 时，可使用[固定对话版本](https://github.com/Afloat16/AI-Memory-Book/tree/d4d5d26da7850c4bb05d7cb0801b7400dda090cb/benchmarks/omni_locomo)，设置 `AIMEMORYBOOK_DIALOGUE=1` 和 `AIMEMORYBOOK_READER=0`。
+首次选取 20,000 字节的原始发言，再用最多 25,000 字节补全相邻对话和跨会话重复提及的内容。两位说话者的优先级相同。检索仅使用问题文本，top-k 为 2000。其他任务请取消这个选项。

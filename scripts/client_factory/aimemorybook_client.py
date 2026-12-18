@@ -98,6 +98,9 @@ class AIMemoryBookClient:
 
         dates = [date for date, _ in rows]
         sessions = [json.loads(turns) for _, turns in rows]
+        if os.getenv("AIMEMORYBOOK_DIALOGUE", "0") == "1":
+            from benchmarks.omni_locomo.dialogue import build_dialogue
+            return build_dialogue(query, sessions, dates, top_k)
         context = build_context(query, sessions, dates, max_bytes=58000)
         return [_compact(item) for item in context[:top_k]]
 
