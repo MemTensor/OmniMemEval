@@ -47,14 +47,13 @@ comparing these rows.
 | ThreadAtlas | local/self-hosted | 73.12 +/- 34.41 | 5,664 | - | - |
 | Excellent | local | 75.88 +/- 33.82 | 22,372 | 62.87 +/- 39.23 | 25,137 |
 | Counterparts | local/self-hosted | 75.93 +/- 33.63 | 4,463 | - | - |
-| AI-Memory-Book | local | 75.90 +/- 30.55 | 13,353 | 60.31 +/- 38.25 | 9,844 |
+| AI-Memory-Book | local | 75.90 +/- 30.55 | 13,353 | 68.29 +/- 36.22 | 26,540 |
 
-[AI-Memory-Book](../aimemorybook.md#beam-selection) used a local paired
-selector with gpt-6.1-terra high on 100K. On 10M, the contributor used
-date blocks and gpt-6-luna high with a higher output cap for missing
-answers after two empty responses. Both runs kept the standard BEAM
-answer prompt. Public retrieval development informed the 100K setup.
-Context tokens include the full reader input.
+[AI-Memory-Book](../aimemorybook.md#beam-selection) reports its complete
+paired 100K run with gpt-6.1-terra high and its new 10M run with
+gpt-6.2-sol high and separate reader instructions. The previous 10M
+score was 60.31. An additional 100K development checkpoint has incomplete
+judgments and contributes no score. Context counts include instructions.
 
 The LCM-X 10M cell is a single contributor run (200 questions, 2026-10-22); the
 +/- figure is the per-question standard deviation printed by the harness. See

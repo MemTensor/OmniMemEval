@@ -117,83 +117,68 @@ The supervised reader differs from the recommended hosted answer model.
 
 ## Shared dialogue selection
 
-For LoCoMo only, set `AIMEMORYBOOK_DIALOGUE=1` and
-`AIMEMORYBOOK_READER=0` with the
-[dialogue checkout](https://github.com/Afloat16/AI-Memory-Book/tree/d4d5d26da7850c4bb05d7cb0801b7400dda090cb/benchmarks/omni_locomo).
-This optional mode uses a 20,000-byte first pass, then adds up to
-25,000 bytes of neighboring exchanges and recurring terms. Both speakers
-have equal priority. Only the question is used for search. Use top-k 2000.
-Keep this option unset for all other tasks.
+Afloat16 evaluated four updated retrieval modes on December 18, 2026.
+These are contributor runs on public development data. The
+[earlier public evaluations](https://github.com/Afloat16/OmniMemEval/blob/b8385a72132317c63a0a51c0b8c59fb0bfa6805c/docs/user_memory/aimemorybook.md#shared-dialogue-selection) informed
+the changes. The tables include the new LoCoMo, BEAM 10M and HaluMem runs.
+BEAM 100K retains its complete paired run. The LongMemEval-S and PersonaMem v2 results above
+use their own pinned versions and have not been rerun.
 
-Afloat16 ran all four non-adversarial LoCoMo categories on December 18,
-2026. See the [per-question report](https://github.com/Afloat16/AI-Memory-Book/tree/90f656d3a1294e987c294eb4c99202b3f686c691/benchmarks/reports/round22-20261218/locomo/)
-for LoCoMo attribution, commands, settings and arithmetic checks.
-The upstream reader message went to gpt-6.1-terra with high reasoning
-via Responses. The standard gpt-4o-mini-2024-07-18 judge prompt marked
-1,399/1,540 correct in one pass. All repeated questions were retained.
-No failed or skipped calls. Context counts cover 16,834,254 reader input
-tokens over 1,540 requests. Source coverage on the public data informed
-the larger retrieval budget. No answer was selected across runs.
+For these four modes use the [combined retrieval checkout](https://github.com/Afloat16/AI-Memory-Book/tree/fe403d194fc95a45bc31733a8428855133f7bdc8)
+with the project root and its src directory on PYTHONPATH. Each linked
+report contains an exact per-task checkout, data attribution, commands,
+coverage, request hashes and a script for checking the per-item arithmetic.
+Use a fresh store, set `AIMEMORYBOOK_READER=0`, and enable only the
+switch indicated for that dataset. Do not combine modes.
+
+The three completed updates use the upstream answer message and a separate task-specific
+instruction file in the Responses API. The reader uses high reasoning
+effort. The standard judge messages go to gpt-4o-mini-2024-07-18 at
+temperature zero after all answers are fixed. All repeated prompts count
+at their original positions. Each index has one answer and one retained set of judgments. Context tokens count the full input, including
+instructions. Different readers, settings and budgets limit comparisons.
+
+[LoCoMo](https://github.com/Afloat16/AI-Memory-Book/tree/4a286c86ff2044937500547e6f6abef1188d9366/benchmarks/reports/round23-20261218/locomo) uses `AIMEMORYBOOK_DIALOGUE=1` and top-k 2000.
+The selector keeps complete attributed turns with captions. It follows
+related exchanges and looks for supporting statements in other sessions
+within 45,000 UTF-8 bytes. With gpt-6.2-sol, 1,419/1,540 questions in the
+four non-adversarial categories were correct (92.14%, 11,060 mean input
+tokens). The earlier result was 1,399/1,540 with gpt-6.1-terra.
 
 ## BEAM selection
 
-Set `AIMEMORYBOOK_PAIRED=1` only for BEAM 100K with the
-[paired reader checkout](https://github.com/Afloat16/AI-Memory-Book/tree/2280a46bff680ba4fab9ff72e0de2c82dcff2d09/benchmarks/omni_beam).
-Use `AIMEMORYBOOK_DIALOGUE=0` and `AIMEMORYBOOK_READER=0`.
-The paired selector keeps dated original turns within 58,000 bytes.
-For other tasks leave AIMEMORYBOOK_PAIRED off.
+[BEAM 100K](https://github.com/Afloat16/AI-Memory-Book/tree/445a7f0ea13d4648b69684acfe0a73ab688d1f43/benchmarks/reports/round22-20261218/beam100k)
+retains the complete paired run. Set `AIMEMORYBOOK_PAIRED=1` and top-k 200
+with a 58,000-byte limit. It used the original reader prompt, gpt-6.1-terra
+high and the standard judge. The score over 400 questions and 878 judgments
+was 75.90 with population SD 30.55 and 13,353 mean input tokens.
 
-On December 18, 2026, Afloat16 completed all 400 BEAM 100K questions.
-The [audit, commands and attribution](https://github.com/Afloat16/AI-Memory-Book/tree/e26a8be0d6fb45a8e90568f9321beceecc25f4bd/benchmarks/reports/round22-20261218/beam100k/)
-cover one pass using the standard answer prompt via Responses with
-gpt-6.1-terra high, then gpt-4o-mini-2024-07-18 at temperature zero for
-838 rubric checks and 40 ordering checks. No failures or replacements.
-Mean nugget score was 75.90 with population SD 30.55. Mean reader input
-includes instructions. The public source-coverage comparison informed
-the paired selector.
+An [archive development run](https://github.com/Afloat16/AI-Memory-Book/tree/4a286c86ff2044937500547e6f6abef1188d9366/benchmarks/reports/round23-20261218/beam100k) used
+`AIMEMORYBOOK_ARCHIVE=1`, gpt-6.2-sol high and a 70,000-byte context.
+It retained all 377 completed answers from a checkpoint and filled 23
+missing answers before grading. The judge hit rate limits. At the linked
+checkpoint 374 questions had complete lists and 26 remained unresolved.
+The development checkpoint contributes no score to the table.
 
 ### BEAM 10M
 
-Set `AIMEMORYBOOK_TEN=1` only for the BEAM 10M driver, leaving the other
-optional modes disabled. This mode reuses a local index for repeated queries
-against an identical user snapshot. Before calling the upstream ingest
-function, split each flattened session at changes of its nonempty time
-anchor and keep an undated prefix with its first anchored block. This
-preserves source order and avoids assigning a single date to a multi-day
-session. The 921 blocks contain all 208,696 messages. The selector returns
-up to 200 excerpts within 38,000 UTF-8 bytes per question. Use the product's
-[BEAM 10M pipeline](https://github.com/Afloat16/AI-Memory-Book/blob/030b800fc940b5c60a3f6763d8e01bc98f850f79/benchmarks/omni_beam10/PIPELINE.md) for setup, queue verification and
-replay.
-
-Afloat16 completed 200 questions on December 18, 2026, using the
-original BEAM prompt with gpt-6-luna high. Two requests yielded no text.
-The [full run report](https://github.com/Afloat16/AI-Memory-Book/tree/7c9e20702c1a9fa01ab5e7945decf8b162b069c1/benchmarks/reports/round22-20261218/beam10m/)
-documents the 18 completed answers kept verbatim, the increased output
-limit for all 182 missing answers and one subsequent judgment pass.
-The standard gpt-4o-mini-2024-07-18 grader handled 419 calls without
-a parse failure. The mean score was 60.31 with population SD 38.25.
-The input mean includes instructions.
+[BEAM 10M](https://github.com/Afloat16/AI-Memory-Book/tree/4a286c86ff2044937500547e6f6abef1188d9366/benchmarks/reports/round23-20261218/beam10m) uses `AIMEMORYBOOK_TEN=1` and top-k 200.
+Split each flattened session when the nonempty date changes, keeping
+an initial undated prefix with the first date. This preserves all 208,696
+messages in 921 groups. Reuse the index within one unchanged user archive.
+The selector adds earlier and later mentions of rare terms and nearby
+updates, returning dated excerpts in up to 104,000 bytes. The single
+gpt-6.2-sol run scored 68.29 with population SD 36.22 on 200 questions and
+419 judgments (26,540 mean input tokens). The earlier run scored 60.31
+with gpt-6-luna and a 38,000-byte history.
 
 ### HaluMem-Medium
 
-Afloat16 prepared all 3,467 questions from 20 users with the
-[frozen HaluMem driver](https://github.com/Afloat16/AI-Memory-Book/tree/d225f7adeeb098b22957bdb431046943eae22c82/benchmarks/omni_halu).
-The [run report](https://github.com/Afloat16/AI-Memory-Book/tree/31c7cd97205300f1225cd57742fa5a4bfabeeddc/benchmarks/reports/round22-20261218/halumem/) includes hashes, replay commands,
-model settings and coverage. Use `AIMEMORYBOOK_HALU=1` with the direct
-reader, paired, dialogue and BEAM 10M switches off. The client reuses a
-native index for one unchanged user history. It returns dated arrays of
-role and text pairs. The 14,600-byte budget covers the UTF-8 history with
-line separators, before the answer prompt, and top-k is 200 session groups.
-
-The first public history informed a free retrieval comparison. The full
-queue retains all 278 repeated prompt occurrences separately. The reader
-uses the original answer prompt with gpt-6-luna at medium reasoning
-effort, which differs from the recommended model. The standard judge
-prompt uses gpt-4o-mini-2024-07-18 at temperature zero. This table covers
-QA accuracy only. The original HaluMem evaluation also includes extraction
-and memory updates.
-
-The upstream QA metric counted 2,840 of 3,467 correct (81.92%).
-Afloat16 ran all items on December 18, 2026. The 6,934 calls included
-one answer and one judgment per index. There were no failed calls or
-exclusions. The reported context mean covers the full reader input.
+[HaluMem-Medium](https://github.com/Afloat16/AI-Memory-Book/tree/4a286c86ff2044937500547e6f6abef1188d9366/benchmarks/reports/round23-20261218/halumem) uses `AIMEMORYBOOK_HALU=1` and top-k 200.
+Reuse the native index for one unchanged user history. A 14,600-byte
+first pass keeps whole turns. The selector follows updates and corrections
+up to a total of 24,600 bytes. This evaluation covers QA only, excluding
+the original extraction and update tasks. The gpt-6.1-terra reader
+answered 2,904/3,467 correctly (83.76%, 5,603 mean input tokens). All 20
+users and 278 repeated prompt occurrences were retained. The earlier
+gpt-6-luna run scored 81.92%.

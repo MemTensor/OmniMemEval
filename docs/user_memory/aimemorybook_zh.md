@@ -87,49 +87,48 @@ Afloat16 于 2026 年 12 月 18 日使用[固定版本地作答模型](https://g
 
 ## 共享对话检索
 
-仅评估 LoCoMo 时，可使用[固定对话版本](https://github.com/Afloat16/AI-Memory-Book/tree/d4d5d26da7850c4bb05d7cb0801b7400dda090cb/benchmarks/omni_locomo)，设置 `AIMEMORYBOOK_DIALOGUE=1` 和 `AIMEMORYBOOK_READER=0`。
-首次选取 20,000 字节的原始发言，再用最多 25,000 字节补全相邻对话和跨会话重复提及的内容。两位说话者的优先级相同。检索仅使用问题文本，top-k 为 2000。其他任务请取消这个选项。
+Afloat16 于 2026 年 12 月 18 日在公开开发集上测了四种更新后的检索方式。
+[上一版记录](https://github.com/Afloat16/OmniMemEval/blob/b8385a72132317c63a0a51c0b8c59fb0bfa6805c/docs/user_memory/aimemorybook_zh.md#共享对话检索)用于分析失分，本次更新 LoCoMo、BEAM 10M 和 HaluMem 三项完整成绩，BEAM 100K 保留此前完整成绩。
+LongMemEval-S 和 PersonaMem v2 保留上文所列的独立版本和原成绩，本次未重测。
 
-Afloat16 于 2026 年 12 月 18 日完成 LoCoMo 四个非对抗类别的全部评测。[逐题记录](https://github.com/Afloat16/AI-Memory-Book/tree/90f656d3a1294e987c294eb4c99202b3f686c691/benchmarks/reports/round22-20261218/locomo/)提供数据署名、复现命令、配置与算术复核方法。
-通过 Responses 使用 gpt-6.1-terra 高推理模式，沿用上游答题消息，使用 gpt-4o-mini-2024-07-18 和默认判分提示词，一轮答对 1,399/1,540 题。重复问题保留，无失败或跳过。1,540 次回答的输入共 16,834,254 个 token。公开集的证据覆盖测试用于调整检索预算，未跨轮择优。
+四种模式可以从[统一检索版本](https://github.com/Afloat16/AI-Memory-Book/tree/fe403d194fc95a45bc31733a8428855133f7bdc8)加载，在 PYTHONPATH 中加入仓库根目录及其 src 目录。
+每项报告提供对应代码版本、数据来源、命令、题目覆盖、摘要和逐题复算脚本。
+每次使用空存储，设置 `AIMEMORYBOOK_READER=0`，只开启当前数据集的一个开关。
+
+三项已完成的更新在读题阶段保留上游消息，通过 Responses API 单独提供各任务的指令文件，使用高推理强度。
+全部答案固定后再以原始评判提示调用 gpt-4o-mini-2024-07-18，温度为零。
+重复输入按原位置保留，每题作答一次，每个评判项只保留一次有效判定。
+输入均值包含指令和全部上下文。不同模型、提示和预算会影响比较。
+
+[LoCoMo](https://github.com/Afloat16/AI-Memory-Book/tree/4a286c86ff2044937500547e6f6abef1188d9366/benchmarks/reports/round23-20261218/locomo) 开启 `AIMEMORYBOOK_DIALOGUE=1`，top-k 设为 2000。
+在 45,000 字节内保留发言人、完整对话和图注，补入相关问答与其他会话中的佐证。
+gpt-6.2-sol 在四类非对抗题中答对 1,419/1,540（92.14%），每题平均输入 11,060 个 token。
+早期 gpt-6.1-terra 版本答对 1,399 题。
 
 ## BEAM 检索
 
-仅在 BEAM 100K 的[配对版本](https://github.com/Afloat16/AI-Memory-Book/tree/2280a46bff680ba4fab9ff72e0de2c82dcff2d09/benchmarks/omni_beam)启用 `AIMEMORYBOOK_PAIRED=1`，同时使用 `AIMEMORYBOOK_DIALOGUE=0` 和 `AIMEMORYBOOK_READER=0`。配对检索按 58,000 字节预算保留带日期的原始对话轮次。其他任务请关闭 AIMEMORYBOOK_PAIRED。
+[BEAM 100K](https://github.com/Afloat16/AI-Memory-Book/tree/445a7f0ea13d4648b69684acfe0a73ab688d1f43/benchmarks/reports/round22-20261218/beam100k)
+仍报告此前的完整版本。开启 `AIMEMORYBOOK_PAIRED=1`，top-k 设为 200，预算为 58,000 字节。
+使用原始作答提示、gpt-6.1-terra 高推理强度和标准评判，400 题、878 项判定，均分 75.90，
+总体标准差 30.55，平均输入 13,353 个 token。
 
-2026 年 12 月 18 日，Afloat16 运行了全部 400 道 BEAM 100K 问题。
-[逐题记录、复现命令和来源](https://github.com/Afloat16/AI-Memory-Book/tree/e26a8be0d6fb45a8e90568f9321beceecc25f4bd/benchmarks/reports/round22-20261218/beam100k/)包含一次完整作答与评判。
-使用原始作答提示，通过 Responses 调用 gpt-6.1-terra high，再由温度为零的
-gpt-4o-mini-2024-07-18 评判 838 项细则和 40 道排序题。没有失败或替换。
-平均分 75.90，总体标准差 30.55。输入量包含指令，配对策略参考了公开集证据覆盖率。
+[另一次开发评测](https://github.com/Afloat16/AI-Memory-Book/tree/4a286c86ff2044937500547e6f6abef1188d9366/benchmarks/reports/round23-20261218/beam100k) 开启 `AIMEMORYBOOK_ARCHIVE=1`，
+使用 gpt-6.2-sol 和 70,000 字节历史。保留全部 377 份已生成答案，只补余下的 23 份。
+判分时遭遇限流，所链接的记录中有 374 题判分完整，另 26 题尚未评完。该记录不计入表格。
 
 ### BEAM 10M
 
-仅在 BEAM 10M 专用程序中设置 `AIMEMORYBOOK_TEN=1`，其余可选模式均关闭。
-同一用户的存储快照不变时，重复查询可复用本地索引。调用上游写入函数之前，
-先按原始顺序展开每个会话，在非空时间锚点变化时分段。开头没有日期的轮次
-与首个有日期的片段归为一段，避免把多天的内容都标成首日。921 段包含全部
-208,696 条消息，每题最多返回 200 个片段，合计不超过 38,000 个 UTF-8 字节。
-安装、队列验证和回放步骤见产品的 [BEAM 10M pipeline](https://github.com/Afloat16/AI-Memory-Book/blob/030b800fc940b5c60a3f6763d8e01bc98f850f79/benchmarks/omni_beam10/PIPELINE.md)。
-
-2026 年 12 月 18 日，Afloat16 使用原始 BEAM 提示和 gpt-6-luna high 完成 200 题。
-有两次请求未返回正文。[完整记录](https://github.com/Afloat16/AI-Memory-Book/tree/7c9e20702c1a9fa01ab5e7945decf8b162b069c1/benchmarks/reports/round22-20261218/beam10m/)说明了如何保留原有的 18 份回答，
-增加剩余 182 题的输出上限并统一评判一次。gpt-4o-mini-2024-07-18 裁判共调用 419 次，
-无解析失败。平均分 60.31，总体标准差 38.25，平均输入量包括指令。
+[BEAM 10M](https://github.com/Afloat16/AI-Memory-Book/tree/4a286c86ff2044937500547e6f6abef1188d9366/benchmarks/reports/round23-20261218/beam10m) 开启 `AIMEMORYBOOK_TEN=1`，top-k 设为 200。
+会话内非空时间锚点变化时分组，开头无日期的发言归入首组，保留全部 208,696 条消息和 921 组记录。
+仅对同一用户且内容未变的存档复用索引。在 104,000 字节内补入低频词的前后提及和附近更新。
+gpt-6.2-sol 本轮作答 200 题，判分 419 次，均分 68.29，总体标准差 36.22，平均输入 26,540 个 token。
+此前使用 38,000 字节历史的 gpt-6-luna 版本为 60.31。
 
 ### HaluMem-Medium
 
-Afloat16 使用[固定评测程序](https://github.com/Afloat16/AI-Memory-Book/tree/d225f7adeeb098b22957bdb431046943eae22c82/benchmarks/omni_halu)
-准备了 20 名用户的全部 3,467 题。[复现材料](https://github.com/Afloat16/AI-Memory-Book/tree/31c7cd97205300f1225cd57742fa5a4bfabeeddc/benchmarks/reports/round22-20261218/halumem/)包含哈希、
-回放命令、模型设置和覆盖范围。启用 `AIMEMORYBOOK_HALU=1`，同时关闭直接作答、
-配对、双人对话和 BEAM 10M 模式。仅在用户和历史快照均未变化时复用原生索引。
-每组证据以日期开头，保留原始角色和正文。历史上限为 14,600 个 UTF-8 字节，
-含行分隔符，不含作答提示词，最多返回 200 个会话组。
-
-首名用户的公开历史曾用于免费检索对比。完整队列逐条保留 278 次重复出现的输入。
-作答采用原始提示词和 gpt-6-luna，推理强度为 medium，模型与推荐配置不同。
-判分采用本仓库标准提示词和 gpt-4o-mini-2024-07-18，温度为零。此表仅衡量问答准确率，
-原版 HaluMem 还考察记忆提取和更新。
-
-Afloat16 于 2026 年 12 月 18 日完成全部 3,467 题，上游问答评分判对 2,840 题（81.92%）。
-共调用 6,934 次，每个序号独立作答和评判各一次，没有失败或排除记录。上下文均值包含完整输入。
+[HaluMem-Medium](https://github.com/Afloat16/AI-Memory-Book/tree/4a286c86ff2044937500547e6f6abef1188d9366/benchmarks/reports/round23-20261218/halumem) 开启 `AIMEMORYBOOK_HALU=1`，top-k 设为 200。
+先选 14,600 字节完整发言，追踪后续修正与变化，总计至多 24,600 字节。
+仅评估问答，不包含原始任务的记忆抽取和更新分数。
+覆盖 20 名用户，保留 278 个重复输入位置。
+gpt-6.1-terra 答对 2,904/3,467（83.76%），平均输入 5,603 个 token。
+此前 gpt-6-luna 版本为 81.92%。
