@@ -18,7 +18,7 @@ adversarial questions and covers 1,540 questions.
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
 [cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance),
-[CPersona](../cpersona.md#result-provenance) [Counterparts](../counterparts.md#result-provenance) and
+[CPersona](../cpersona.md#result-provenance), [Counterparts](../counterparts.md#result-provenance) and
 [AI-Memory-Book](../aimemorybook.md#shared-dialogue-selection) rows are contributor-run.
 AI-Memory-Book uses gpt-6.2-sol high with separate reader instructions
 and speaker-aware retrieval. The first public run scored 90.84 with

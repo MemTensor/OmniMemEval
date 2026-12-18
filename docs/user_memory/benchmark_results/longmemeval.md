@@ -21,7 +21,7 @@ questions; it is not the unweighted mean of the six category percentages.
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
 [cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance),
-[CPersona](../cpersona.md#result-provenance) [Excellent](../excellent.md#result-provenance) and
+[CPersona](../cpersona.md#result-provenance), [Excellent](../excellent.md#result-provenance) and
 [AI-Memory-Book](../aimemorybook.md#result-provenance) rows are contributor-run.
 AI-Memory-Book uses a different answer model and prompt (gpt-6.2-sol high),
 a larger history budget and a public split used for development.
