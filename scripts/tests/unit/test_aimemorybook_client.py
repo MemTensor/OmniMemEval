@@ -1,0 +1,116 @@
+"""Offline contract tests. Only the external retriever and optional reader are fakes."""
+
+import json
+import sys
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from client_factory import SUPPORTED_LIBS, create_client
+from locomo.locomo_ingestion import ingest_session as add_dialogue
+from locomo.locomo_search import search_query
+from longmemeval.lme_ingestion import ingest_session
+from utils.search_helpers import dispatch_search
+from utils.streaming import delete_user_data
+from utils.time import parse_lme_time
+
+FRAME = "aimemorybook"
+DATE = "2023/05/20 (Sat) 02:21"
+
+
+@pytest.fixture
+def builder(monkeypatch, tmp_path):
+    monkeypatch.setenv("AIMEMORYBOOK_DIR", str(tmp_path))
+    monkeypatch.setenv("AIMEMORYBOOK_READER", "0")
+
+    def context(question, sessions, dates, max_bytes):
+        return [{"date": d, "turns": s} for s, d in zip(sessions, dates)]
+
+    build = Mock(side_effect=context)
+    monkeypatch.setitem(sys.modules, "benchmarks.thread_context", SimpleNamespace(build_context=build))
+    return build
+
+
+def test_configuration(builder, monkeypatch):
+    assert FRAME in SUPPORTED_LIBS
+    monkeypatch.setenv("AIMEMORYBOOK_READER", "yes")
+    with pytest.raises(ValueError, match="READER"):
+        create_client(FRAME)
+    monkeypatch.setenv("AIMEMORYBOOK_READER", "0")
+    monkeypatch.delenv("AIMEMORYBOOK_DIR")
+    with pytest.raises(ValueError, match="DIR"):
+        create_client(FRAME)
+
+
+def test_lme_isolation_and_retry(builder):
+    client = create_client(FRAME)
+    user = "../scoped"
+    question = "What is the title?"
+    turns = [{"role": "user", "content": "A title in 中文"}]
+    for _ in range(2):
+        ingest_session([dict(turns[0], has_answer=True)], parse_lme_time(DATE), user, "s", FRAME, client)
+    other = [{"role": "assistant", "content": "different"}]
+    client.add(other, "other", session_key="s")
+    client.add(other, user, session_key="s2")
+    with pytest.raises(ValueError, match="conflicting"):
+        client.add(other, user, session_key="s")
+    client = create_client(FRAME)
+    context, _, answer, raw = dispatch_search(FRAME, client, question, user, 1, question_date=DATE)
+    builder.assert_called_once_with(question, [turns, other], [DATE, ""], max_bytes=58000)
+    assert answer is None and raw in context and "中文" in raw
+    assert json.loads(raw) == {"date": DATE, "turns": turns}
+    assert delete_user_data(FRAME, client, user) == (True, None)
+    assert client.search(question, user, 1) == []
+    assert json.loads(client.search(question, "other", 1)[0])["turns"] == other
+
+
+def test_optional_reader(builder, monkeypatch):
+    monkeypatch.setenv("AIMEMORYBOOK_READER", "1")
+    reader = Mock(return_value="green")
+    monkeypatch.setitem(sys.modules, "benchmarks.omni22.reflect", SimpleNamespace(answer=reader))
+    client = create_client(FRAME)
+    turns = [{"role": "user", "content": "A green door"}]
+    client.add(turns, "u")
+    _, _, response, raw = dispatch_search(FRAME, client, "Color?", "u", 2, question_date=DATE)
+    assert response == "green"
+    reader.assert_called_once_with("Color?", DATE, [json.loads(raw)])
+    reader.return_value = " "
+    with pytest.raises(ValueError, match="empty response"):
+        dispatch_search(FRAME, client, "Color?", "u", 2, question_date=DATE)
+
+
+def test_locomo_shared_dialogue(builder):
+    client = create_client(FRAME)
+    session = [{"speaker": "Iris", "text": "Look!", "blip_caption": "gold ring"},
+               {"speaker": "Jules", "text": "Nice."}]
+    metadata = dict(conv_idx=0, session_key="s1", session_date="1:56 pm on 8 May, 2023",
+                    speaker_a="Iris", speaker_b="Jules", speaker_a_user_id="a", speaker_b_user_id="b")
+    add_dialogue(client, session, FRAME, metadata)
+    _, _, answer, raw = search_query(client, "What object?", metadata, FRAME, top_k=1)
+    assert answer is None
+    assert json.loads(raw)["turns"] == [
+        {"role": "user", "content": "Iris: Look! [image: gold ring]"},
+        {"role": "user", "content": "Jules: Nice."},
+    ]
+    builder.assert_called_once()
+    assert not client.search("What object?", "b", 1)
+
+
+def test_fail_closed(builder):
+    client = create_client(FRAME)
+    turns = [{"role": "user", "content": "sample"}]
+    with pytest.raises(ValueError, match="role"):
+        client.add([{"role": "system", "content": "secret"}], "u")
+    with pytest.raises(ValueError, match="empty session"):
+        client.add([], "u")
+    with pytest.raises(ValueError, match="timestamps"):
+        client.add([*turns, dict(turns[0], chat_time="2025-01-01")], "u")
+    with pytest.raises(ValueError, match="user_id"):
+        client.delete(" ")
+    with pytest.raises(ValueError, match="top_k"):
+        client.search("query", "u", 0)
+    client.add(turns, "u")
+    builder.side_effect = RuntimeError("index failed")
+    with pytest.raises(RuntimeError, match="index failed"):
+        client.search("query", "u", 1)

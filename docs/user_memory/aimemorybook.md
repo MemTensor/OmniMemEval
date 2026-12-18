@@ -1,0 +1,69 @@
+# AI-Memory-Book
+
+[User Memory](./README.md) · [中文说明](./aimemorybook_zh.md) ·
+[Environment template](../../env_examples/.env.aimemorybook)
+
+## Local setup and smoke check
+
+Use a dedicated Python 3.12 environment on Linux with SQLite FTS5.
+The adapter reads the [pinned source](https://github.com/Afloat16/AI-Memory-Book/tree/405299b978c5a01f7e6eb62ad494e5d9472fb59c)
+including its benchmark modules. From the OmniMemEval root, with the
+[cleaned LongMemEval-S data](../../data/longmemeval/README.md) prepared locally, run
+
+```bash
+python -m pip install -r requirements-dev.txt
+git clone https://github.com/Afloat16/AI-Memory-Book.git ../book-omni
+git -C ../book-omni checkout --detach 405299b978c5a01f7e6eb62ad494e5d9472fb59c
+export BOOK="$(cd ../book-omni && pwd)"
+export LC_ALL=C.UTF-8 PYTHONPATH="$BOOK:$BOOK/src:$PWD/scripts"
+./scripts/run_lme_eval.sh --lib aimemorybook --env env_examples/.env.aimemorybook \
+  --version aimemorybook_smoke --streaming 1 --start-idx 0 --end-idx 0 \
+  --wait-after-ingest 0 --to-step 2
+```
+
+This offline check completed initial cleanup, per-session ingestion, retrieval
+and final cleanup on conversation 0 with Python 3.12.16 and SQLite 3.55.0.
+It generates no answers or scores. Give each run a new version and a private,
+empty `AIMEMORYBOOK_DIR` in its own copy of the template. SQLite and harness
+logs can contain raw text. Deletion removes rows for one user only.
+
+## Retrieval and answer modes
+
+SQLite stages turns in ingestion order. A repeated session key within a user
+is idempotent only for identical normalized turns and date. For each search
+the backend rebuilds a local index for that user. Retrieval receives the
+question, source dates in UTC to the minute, roles and text. It selects
+whole turns within 58,000 UTF-8 bytes of compact JSON history. `TOPK=2000`
+caps the number of dated groups after chronological rendering. The byte
+limit excludes the answer prompt and optional calendar annotations.
+LoCoMo uses one shared store per conversation and keeps speaker names and
+image captions. Both participants receive the same user-turn priority.
+
+- `AIMEMORYBOOK_READER=0` uses the standard answer stage. Full runs need the
+  [track dependencies and model configuration](./README.md) and can incur
+  charges. LoCoMo always uses this answer path.
+- `AIMEMORYBOOK_READER=1` enables a separate, backend-generated answer
+  through `reflect_answer` in the
+  [LongMemEval replay driver](https://github.com/Afloat16/AI-Memory-Book/tree/405299b978c5a01f7e6eb62ad494e5d9472fb59c/benchmarks/omni22).
+  Its answer model and prompt differ from the standard setup. This driver
+  runs the upstream per-session add, search and response functions and
+  uses a temporary database for each conversation. It adds calendar hints
+  derived from retrieved turns and the question date. The answer model
+  receives no reference answers, question IDs or categories.
+
+To prepare all 500 prompts locally with the exports above, run
+
+```bash
+export OMNI_DIR="$PWD/results/aimemorybook-queue"
+export LME_DATA="$PWD/data/longmemeval/longmemeval_s_cleaned.json"
+python "$BOOK/benchmarks/omni22/run_pipeline.py" prepare
+```
+
+Keep the queue private. Preparation uses a temporary marker for each response.
+Never score or resume from those markers. Replay requires complete matching
+reader and judge records in `$OMNI_DIR/results.json`. Use
+`python "$BOOK/benchmarks/omni22/run_pipeline.py" replay` to rebuild
+the prompts, verify the keys and compute scores with the pinned grader and
+metric. The separate paid runner encrypts its output for the certificate
+beside it. A new independent run needs the operator's own certificate and
+private key for recovery. No credentials are needed by the local adapter.

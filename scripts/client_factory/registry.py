@@ -40,6 +40,7 @@ _LIB_CLIENT_REGISTRY = {
     "cachly":      ("cachly_client",      "CachlyClient"),
     "cpersona":    ("cpersona_client",    "CpersonaClient"),
     "excellent":   ("excellent_client",   "ExcellentClient"),
+    "aimemorybook": ("aimemorybook_client", "AIMemoryBookClient"),
     "counterparts": ("counterparts_client", "CounterpartsClient"),
 }
 

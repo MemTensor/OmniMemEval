@@ -192,6 +192,20 @@ def ingest_session(client, session, frame, metadata):
         client.add(speaker_a_messages, speaker_a_user_id,
                     session_key=session_key)
 
+    # Both people are speakers. Give each turn the same retrieval priority
+    # and keep the speaker name and optional image caption in the text.
+    elif frame == "aimemorybook":
+        messages = []
+        for chat in session:
+            speaker = chat.get("speaker")
+            if speaker in (metadata["speaker_a"], metadata["speaker_b"]):
+                text = f"{speaker}: {chat['text']}"
+                if chat.get("blip_caption"):
+                    text += f" [image: {chat['blip_caption']}]"
+                messages.append({"role": "user", "content": text})
+        inject_time(messages, dt, frame)
+        client.add(messages, speaker_a_user_id, session_key=session_key)
+
     # ── cachly: one shared brain per conversation ────────────────────────
     # LoCoMo ships a description with every shared photo (blip_caption), and
     # some questions ask about these photos. cachly keeps it with the message,

@@ -79,6 +79,21 @@ def generic_text_search(
     return context, duration_ms, None, raw_context
 
 
+def aimemorybook_search(client, query, user_id, top_k, *, question_date=None, **_kw):
+    if not client.reader:
+        return generic_text_search(client, query, user_id, top_k)
+    import json
+    from benchmarks.omni22.reflect import answer
+
+    start = time()
+    memories = client.search(query, user_id, top_k)
+    context, raw_context = format_search_context(memories)
+    response = answer(query, question_date, [json.loads(item) for item in memories])
+    if not isinstance(response, str) or not response.strip():
+        raise ValueError("AI-Memory-Book reader returned an empty response")
+    return context, (time() - start) * 1000, response, raw_context
+
+
 def letta_search(
     client: Any,
     query: str,
@@ -203,6 +218,7 @@ DEFAULT_SEARCH_DISPATCH = {
     "cachly": generic_text_search,
     "cpersona": generic_text_search,
     "excellent": generic_text_search,
+    "aimemorybook": aimemorybook_search,
     "counterparts": generic_text_search,
 }
 
