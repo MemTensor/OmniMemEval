@@ -1,6 +1,7 @@
 import os
 import sys
 import unittest
+from unittest.mock import Mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -165,7 +166,7 @@ class TestMemosCloudSearch(unittest.TestCase):
         self.assertIn("Fallback implicit preference.", text)
         self.assertNotIn("Short preference only.", text)
 
-    def test_search_cloud_sends_context_format_and_tool_memory_options(self):
+    def test_search_cloud_uses_memory_views_and_ignores_legacy_fields(self):
         class Response:
             status_code = 200
             text = '{"code":0}'
@@ -180,7 +181,7 @@ class TestMemosCloudSearch(unittest.TestCase):
                             {"memory_value": "Alice likes tea."}
                         ],
                         "tool_memory_detail_list": [
-                            {"experience": "Use the calendar tool."}
+                            {"tool_value": "Use the calendar tool."}
                         ],
                     },
                 }
@@ -188,6 +189,8 @@ class TestMemosCloudSearch(unittest.TestCase):
         os.environ["MEMOS_CONTEXT_FORMAT"] = "memory"
         os.environ["MEMOS_SEARCH_TOOL_MEMORY"] = "true"
         os.environ["MEMOS_TOOL_MEMORY_LIMIT"] = "3"
+        os.environ["MEMOS_PREFERENCE_LIMIT"] = "9"
+        os.environ["MEMOS_RELATIVITY"] = "0"
         client = MemosClient()
         client._retry = lambda fn: fn()
         requests = []
@@ -200,12 +203,56 @@ class TestMemosCloudSearch(unittest.TestCase):
         text = client.search("tea", "user-1", 5)
 
         self.assertEqual(requests[0][0], "/search/memory")
-        payload = requests[0][1]
-        self.assertEqual(payload["context_format"], "memory")
-        self.assertTrue(payload["include_tool_memory"])
-        self.assertEqual(payload["tool_memory_limit_number"], 3)
+        self.assertEqual(requests[0][1], {
+            "query": "tea",
+            "user_id": "user-1",
+            "include_memory_view": ["detail_factual", "preference", "tool_memory"],
+            "memory_limit_number": 5,
+            "relativity": 0,
+        })
         self.assertIn("Alice likes tea.", text)
         self.assertIn("Tool Memory: Use the calendar tool.", text)
+
+    def test_search_cloud_selects_memory_views_from_existing_switches(self):
+        client = MemosClient()
+        client._retry = lambda fn: fn()
+        response = Mock(status_code=200)
+        response.json.return_value = {"code": 0, "data": {}}
+        client._post = Mock(return_value=response)
+
+        for preference, tools, views in (
+            (None, None, ["detail_factual", "preference"]),
+            ("false", "false", ["detail_factual"]),
+            ("false", "true", ["detail_factual", "tool_memory"]),
+        ):
+            with self.subTest(preference=preference, tools=tools):
+                for key, value in (
+                    ("MEMOS_INCLUDE_PREFERENCE", preference),
+                    ("MEMOS_SEARCH_TOOL_MEMORY", tools),
+                ):
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+                self.assertEqual(client.search("tea", "user-1", 25), "")
+                payload = client._post.call_args.kwargs["json"]
+                self.assertEqual(payload["include_memory_view"], views)
+                self.assertEqual(payload["memory_limit_number"], 25)
+                self.assertNotIn("relativity", payload)
+
+    def test_search_cloud_rejects_invalid_limits_before_request(self):
+        client = MemosClient()
+        client._post = Mock()
+        for top_k in (0, 26):
+            with self.subTest(top_k=top_k):
+                with self.assertRaisesRegex(ValueError, "top_k"):
+                    client.search("tea", "user-1", top_k)
+        for relativity in ("-0.1", "1.1"):
+            with self.subTest(relativity=relativity):
+                os.environ["MEMOS_RELATIVITY"] = relativity
+                with self.assertRaisesRegex(ValueError, "MEMOS_RELATIVITY"):
+                    client.search("tea", "user-1", 20)
+        client._post.assert_not_called()
 
 
 class TestMemosLocalDelete(unittest.TestCase):
