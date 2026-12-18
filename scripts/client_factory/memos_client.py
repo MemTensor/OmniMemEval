@@ -162,25 +162,21 @@ class MemosClient(BaseApiClient):
         if self._mode == "local":
             return self._search_local(query, user_id, top_k)
 
-        include_pref = env_bool("MEMOS_INCLUDE_PREFERENCE", True)
-        pref_limit = env_int("MEMOS_PREFERENCE_LIMIT", 9, min_value=0)
-        relativity = env_float("MEMOS_RELATIVITY", None)
-        context_format = env_str("MEMOS_CONTEXT_FORMAT", "")
-        search_tool_memory = env_bool("MEMOS_SEARCH_TOOL_MEMORY", False)
-        tool_mem_limit = env_int("MEMOS_TOOL_MEMORY_LIMIT", top_k, min_value=0)
+        if not 1 <= top_k <= 25:
+            raise ValueError("MemOS cloud top_k must be between 1 and 25")
+        memory_views = ["detail_factual"]
+        if env_bool("MEMOS_INCLUDE_PREFERENCE", True):
+            memory_views.append("preference")
+        if env_bool("MEMOS_SEARCH_TOOL_MEMORY", False):
+            memory_views.append("tool_memory")
+        relativity = env_float("MEMOS_RELATIVITY", None, min_value=0, max_value=1)
 
         payload = {
             "query": query,
             "user_id": user_id,
+            "include_memory_view": memory_views,
             "memory_limit_number": top_k,
-            "include_preference": include_pref,
-            "preference_limit_number": pref_limit,
         }
-        if context_format:
-            payload["context_format"] = context_format
-        if search_tool_memory:
-            payload["include_tool_memory"] = True
-            payload["tool_memory_limit_number"] = tool_mem_limit
         if relativity is not None:
             payload["relativity"] = relativity
 

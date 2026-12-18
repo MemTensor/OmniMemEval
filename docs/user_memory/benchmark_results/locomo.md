@@ -45,7 +45,7 @@ comparing these rows.
 | mem9 | cloud | 79.27 | 62.88 | 73.62 | 55.90 | 73.64 | 1,597 |
 | MemoryLake | cloud | 70.87 | 75.30 | 79.75 | 54.17 | 72.49 | 5,202 |
 | Backboard.io | cloud | 25.09 | 22.34 | 13.40 | 29.17 | 22.40 | 1,198 |
-| MemOS | cloud | 92.51 | 88.65 | 85.05 | 69.79 | 88.83 | 5,400 |
+| MemOS | cloud | 93.58 | 89.36 | 89.41 | 72.92 | 90.65 | 2,539 |
 | LCM-X | local/self-hosted | 84.30 | 66.31 | 79.75 | 64.58 | 78.83 | 1,659 |
 | Maasv | local/self-hosted | 91.80 | 82.98 | 85.98 | 71.88 | 87.73 | 1,551 |
 | cachly | local/self-hosted | 95.01 | 87.94 | 86.29 | 76.04 | 90.71 | 6,673 |
@@ -53,6 +53,14 @@ comparing these rows.
 | CPersona | local/self-hosted | 88.70 | 78.01 | 83.18 | 63.54 | 84.03 | 4,441 |
 | Counterparts | local/self-hosted | 94.65 | 87.59 | 89.10 | 75.00 | 90.97 | 3,868 |
 | AI-Memory-Book | local | 96.08 | 88.65 | 90.03 | 75.00 | 92.14 | 11,060 |
+
+The MemOS row uses the 2026-12-18 cloud run: 1,396/1,540 correct, with no failed
+or skipped questions. The [cloud-search update in #37](https://github.com/MemTensor/OmniMemEval/pull/37)
+uses a shared top-k of 20 for fact and preference memories, with relativity 0.
+Answer/judge calls used an OpenAI-compatible gateway with `gpt-4.1-mini` /
+`gpt-4o-mini` aliases; answer usage reported `gpt-4.1-mini-2025-04-14`, while the
+judge's dated revision was not recorded. Context Tokens is 3,909,475 answer
+prompt tokens / 1,540 calls, rounded to 2,539.
 
 ## Published Reference Results
 
