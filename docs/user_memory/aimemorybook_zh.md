@@ -96,3 +96,19 @@ Afloat16 于 2026 年 12 月 18 日完成 LoCoMo 四个非对抗类别的全部�
 ## BEAM 检索
 
 仅在 BEAM 100K 的[配对版本](https://github.com/Afloat16/AI-Memory-Book/tree/2280a46bff680ba4fab9ff72e0de2c82dcff2d09/benchmarks/omni_beam)启用 `AIMEMORYBOOK_PAIRED=1`，同时使用 `AIMEMORYBOOK_DIALOGUE=0` 和 `AIMEMORYBOOK_READER=0`。配对检索按 58,000 字节预算保留带日期的原始对话轮次。其他任务请关闭 AIMEMORYBOOK_PAIRED。
+
+2026 年 12 月 18 日，Afloat16 运行了全部 400 道 BEAM 100K 问题。
+[逐题记录、复现命令和来源](https://github.com/Afloat16/AI-Memory-Book/tree/e26a8be0d6fb45a8e90568f9321beceecc25f4bd/benchmarks/reports/round22-20261218/beam100k/)包含一次完整作答与评判。
+使用原始作答提示，通过 Responses 调用 gpt-6.1-terra high，再由温度为零的
+gpt-4o-mini-2024-07-18 评判 838 项细则和 40 道排序题。没有失败或替换。
+平均分 75.90，总体标准差 30.55。输入量包含指令，配对策略参考了公开集证据覆盖率。
+
+### BEAM 10M
+
+仅在 BEAM 10M 专用程序中设置 `AIMEMORYBOOK_TEN=1`，其余可选模式均关闭。
+同一用户的存储快照不变时，重复查询可复用本地索引。调用上游写入函数之前，
+先按原始顺序展开每个会话，在非空时间锚点变化时分段。开头没有日期的轮次
+与首个有日期的片段归为一段，避免把多天的内容都标成首日。921 段包含全部
+208,696 条消息，每题最多返回 200 个片段，合计不超过 38,000 个 UTF-8 字节。
+安装、队列验证和回放步骤见产品的 [BEAM 10M pipeline](https://github.com/Afloat16/AI-Memory-Book/blob/5e85d1abf9c7955c0f5d0a0798333d90a7978972/benchmarks/omni_beam10/PIPELINE.md)。
+仅完成检索检查无法得出正式评分。

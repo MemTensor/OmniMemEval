@@ -142,3 +142,25 @@ Set `AIMEMORYBOOK_PAIRED=1` only for BEAM 100K with the
 Use `AIMEMORYBOOK_DIALOGUE=0` and `AIMEMORYBOOK_READER=0`.
 The paired selector keeps dated original turns within 58,000 bytes.
 For other tasks leave AIMEMORYBOOK_PAIRED off.
+
+On December 18, 2026, Afloat16 completed all 400 BEAM 100K questions.
+The [audit, commands and attribution](https://github.com/Afloat16/AI-Memory-Book/tree/e26a8be0d6fb45a8e90568f9321beceecc25f4bd/benchmarks/reports/round22-20261218/beam100k/)
+cover one pass using the standard answer prompt via Responses with
+gpt-6.1-terra high, then gpt-4o-mini-2024-07-18 at temperature zero for
+838 rubric checks and 40 ordering checks. No failures or replacements.
+Mean nugget score was 75.90 with population SD 30.55. Mean reader input
+includes instructions. The public source-coverage comparison informed
+the paired selector.
+
+### BEAM 10M
+
+Set `AIMEMORYBOOK_TEN=1` only for the BEAM 10M driver, leaving the other
+optional modes disabled. This mode reuses a local index for repeated queries
+against an identical user snapshot. Before calling the upstream ingest
+function, split each flattened session at changes of its nonempty time
+anchor and keep an undated prefix with its first anchored block. This
+preserves source order and avoids assigning a single date to a multi-day
+session. The 921 blocks contain all 208,696 messages. The selector returns
+up to 200 excerpts within 38,000 UTF-8 bytes per question. Use the product's
+[BEAM 10M pipeline](https://github.com/Afloat16/AI-Memory-Book/blob/5e85d1abf9c7955c0f5d0a0798333d90a7978972/benchmarks/omni_beam10/PIPELINE.md) for setup, queue verification and
+replay. A retrieval check alone yields no nugget score.

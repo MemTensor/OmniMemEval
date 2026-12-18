@@ -29,6 +29,7 @@ class AIMemoryBookClient:
         if reader not in ("0", "1"):
             raise ValueError("AIMEMORYBOOK_READER must be 0 or 1")
         self.reader = reader == "1"
+        self._ten = None
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.path = directory / "aimemorybook.sqlite3"
         with closing(self._connect()) as db:
@@ -67,6 +68,8 @@ class AIMemoryBookClient:
             if instant.tzinfo is not None:
                 instant = instant.astimezone(timezone.utc)
             date = instant.strftime("%Y/%m/%d (%a) %H:%M")
+        if self._ten is not None and self._ten[0] == user_id:
+            self.close()
         payload = _compact(turns)
         with closing(self._connect()) as db, db:
             cursor = db.execute(
@@ -82,6 +85,11 @@ class AIMemoryBookClient:
                 if existing != (date, payload):
                     raise ValueError("conflicting retry for existing session")
 
+    def close(self):
+        if self._ten is not None:
+            self._ten[2].close()
+            self._ten = None
+
     def search(self, query, user_id, top_k):
         _text(user_id, "user_id")
         _text(query, "query")
@@ -92,8 +100,19 @@ class AIMemoryBookClient:
                 "SELECT stamp, turns FROM sessions WHERE user_id=? ORDER BY seq",
                 (user_id,),
             ).fetchall()
+        # Reuse an index only for a byte-equivalent snapshot of one user.
+        # Re-read the archive even when another process owns ingestion.
+        if self._ten is not None and (user_id != self._ten[0] or rows != self._ten[1]):
+            self.close()
         if not rows:
             return []
+        if os.getenv("AIMEMORYBOOK_TEN", "0") == "1":
+            if self._ten is None:
+                from benchmarks.omni_beam10.selector import Selector
+                dates = [date for date, _ in rows]
+                sessions = [json.loads(turns) for _, turns in rows]
+                self._ten = (user_id, rows, Selector(sessions, dates))
+            return self._ten[2].search(query)[:top_k]
         from benchmarks.thread_context import build_context
 
         dates = [date for date, _ in rows]
@@ -108,5 +127,7 @@ class AIMemoryBookClient:
 
     def delete(self, user_id):
         _text(user_id, "user_id")
+        if self._ten is not None and self._ten[0] == user_id:
+            self.close()
         with closing(self._connect()) as db, db:
             db.execute("DELETE FROM sessions WHERE user_id=?", (user_id,))

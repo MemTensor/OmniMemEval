@@ -150,3 +150,43 @@ def test_paired_archive_opt_in(builder, monkeypatch):
     chosen.assert_called_once_with("colour", [[{"role": "user", "content": "Teal"}]],
                                    [DATE], max_bytes=58000)
     builder.assert_not_called()
+
+
+def test_ten_cache_tracks_snapshot_and_owner(builder, monkeypatch):
+    monkeypatch.setenv("AIMEMORYBOOK_TEN", "1")
+    selectors = []
+
+    class Selector:
+        def __init__(self, sessions, dates):
+            self.rows = [x[0]["content"] for x in sessions]
+            self.closed = False
+            selectors.append(self)
+
+        def close(self):
+            self.closed = True
+
+        def search(self, query):
+            assert not self.closed
+            return self.rows
+
+    monkeypatch.setitem(sys.modules, "benchmarks.omni_beam10.selector", SimpleNamespace(Selector=Selector))
+    client, writer = create_client(FRAME), create_client(FRAME)
+    writer.add([dict(role="user", content="one")], "owner")
+    assert client.search("first", "owner", 2) == ["one"]
+    assert client.search("second", "owner", 2) == ["one"]
+    assert len(selectors) == 1
+    writer.add([dict(role="user", content="two")], "owner")
+    assert client.search("third", "owner", 1) == ["one"]
+    assert client.search("third", "owner", 2) == ["one", "two"]
+    assert selectors[0].closed
+    writer.add([dict(role="user", content="other")], "second")
+    assert client.search("fourth", "second", 2) == ["other"]
+    assert selectors[1].closed
+    client.delete("second")
+    assert selectors[2].closed
+    assert client.search("missing", "second", 2) == []
+    assert client.search("fifth", "owner", 2) == ["one", "two"]
+    writer.delete("owner")
+    assert client.search("stale", "owner", 2) == []
+    assert selectors[3].closed
+    builder.assert_not_called()
