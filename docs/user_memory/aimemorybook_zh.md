@@ -57,3 +57,9 @@ python "$BOOK/benchmarks/omni22/run_pipeline.py" prepare
 `python "$BOOK/benchmarks/omni22/run_pipeline.py" replay` 重建提示词、核对摘要，
 并使用固定版本的评判和统计程序计算分数。独立的付费程序使用同目录中的证书加密输出。
 自行复跑时需使用自己的证书及配套私钥，以便解密结果。本地适配器本身无需密钥。
+
+## 结果来源
+
+Afloat16 于 2026 年 12 月 18 日使用[适配器固定版本](https://github.com/Afloat16/OmniMemEval/tree/5b63b06416232e50b93c07e34193681d1ea90945)完成 LongMemEval-S 全量评测。[复现说明和逐题记录](https://github.com/Afloat16/AI-Memory-Book/tree/4e058d4eabf25b4cc7c4ae392ac2087ed998c4b1/benchmarks/reports/round22-20261218/omni)包含数据版本、依赖、命令、用量和离线复核脚本。
+
+本次按会话写入，使用本地原生 CPU 后端、top-k 2000 和上述直接回答模式。答题模型为 OpenAI gpt-6.2-sol，推理强度为 high，输入包含完整选中轮次、日期提示和自定义指令。全部 500 次答题的输入共 6,690,623 个 token。判分沿用本仓库默认提示词和 gpt-4o-mini-2024-07-18，每题一次，温度为零。无剔除、重试或择优重跑。公开数据参与过检索开发，答题模型、提示词和证据预算与推荐配置有差异。原版 LongMemEval 提示词的复评结果未纳入本表。

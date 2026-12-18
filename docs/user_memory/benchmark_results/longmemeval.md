@@ -21,7 +21,10 @@ questions; it is not the unweighted mean of the six category percentages.
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
 [cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance),
-[CPersona](../cpersona.md#result-provenance) and [Excellent](../excellent.md#result-provenance) rows are contributor-run.
+[CPersona](../cpersona.md#result-provenance) [Excellent](../excellent.md#result-provenance) and
+[AI-Memory-Book](../aimemorybook.md#result-provenance) rows are contributor-run.
+AI-Memory-Book uses a different answer model and prompt (gpt-6.2-sol high),
+a larger history budget and a public split used for development.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
 CPersona used a judge alias without per-call snapshot records and reused calibration
 from an earlier store of the same data. Its questions were used for development
@@ -49,6 +52,7 @@ comparing these rows.
 | ThreadAtlas | local/self-hosted | 100.00 | 96.43 | 93.33 | 84.21 | 77.44 | 87.18 | 87.00 | 4,351 |
 | CPersona | local/self-hosted | 97.14 | 94.64 | 96.67 | 86.47 | 85.71 | 88.46 | 89.60 | 4,262 |
 | Excellent | local | 95.71 | 98.21 | 80.00 | 78.95 | 76.69 | 84.62 | 83.80 | 25,247 |
+| AI-Memory-Book | local | 100.00 | 100.00 | 96.67 | 96.24 | 90.23 | 98.72 | 96.00 | 13,381 |
 
 ## Published Reference Results
 

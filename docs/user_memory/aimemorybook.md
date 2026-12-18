@@ -67,3 +67,21 @@ the prompts, verify the keys and compute scores with the pinned grader and
 metric. The separate paid runner encrypts its output for the certificate
 beside it. A new independent run needs the operator's own certificate and
 private key for recovery. No credentials are needed by the local adapter.
+
+## Result provenance
+
+Afloat16 ran LongMemEval-S on December 18, 2026 with the
+[adapter revision](https://github.com/Afloat16/OmniMemEval/tree/5b63b06416232e50b93c07e34193681d1ea90945).
+The [report and per-question audit](https://github.com/Afloat16/AI-Memory-Book/tree/4e058d4eabf25b4cc7c4ae392ac2087ed998c4b1/benchmarks/reports/round22-20261218/omni)
+include exact commands, environment, data revision, usage and a standalone
+arithmetic verifier. The result uses per-session ingestion, top-k 2000,
+the native CPU backend and the optional direct answer path above.
+
+The reader used OpenAI gpt-6.2-sol with high reasoning, original selected
+turns and date hints. The context column includes the entire reader input
+including the custom instructions, 6,690,623 tokens across 500 calls.
+The default judge prompt used gpt-4o-mini-2024-07-18 at temperature zero
+once per answer. No exclusions, retries or score-selected reruns.
+The public dataset informed earlier retrieval experiments. The answer
+model, prompt and evidence budget differ from the recommended setup.
+The separate original LongMemEval prompt is outside this table.
