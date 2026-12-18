@@ -162,5 +162,14 @@ anchor and keep an undated prefix with its first anchored block. This
 preserves source order and avoids assigning a single date to a multi-day
 session. The 921 blocks contain all 208,696 messages. The selector returns
 up to 200 excerpts within 38,000 UTF-8 bytes per question. Use the product's
-[BEAM 10M pipeline](https://github.com/Afloat16/AI-Memory-Book/blob/5e85d1abf9c7955c0f5d0a0798333d90a7978972/benchmarks/omni_beam10/PIPELINE.md) for setup, queue verification and
-replay. A retrieval check alone yields no nugget score.
+[BEAM 10M pipeline](https://github.com/Afloat16/AI-Memory-Book/blob/030b800fc940b5c60a3f6763d8e01bc98f850f79/benchmarks/omni_beam10/PIPELINE.md) for setup, queue verification and
+replay.
+
+Afloat16 completed 200 questions on December 18, 2026, using the
+original BEAM prompt with gpt-6-luna high. Two requests yielded no text.
+The [full run report](https://github.com/Afloat16/AI-Memory-Book/tree/7c9e20702c1a9fa01ab5e7945decf8b162b069c1/benchmarks/reports/round22-20261218/beam10m/)
+documents the 18 completed answers kept verbatim, the increased output
+limit for all 182 missing answers and one subsequent judgment pass.
+The standard gpt-4o-mini-2024-07-18 grader handled 419 calls without
+a parse failure. The mean score was 60.31 with population SD 38.25.
+The input mean includes instructions.

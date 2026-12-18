@@ -106,9 +106,18 @@ class AIMemoryBookClient:
             self.close()
         if not rows:
             return []
-        if os.getenv("AIMEMORYBOOK_TEN", "0") == "1":
-            if self._ten is None:
+        use_ten = os.getenv("AIMEMORYBOOK_TEN", "0") == "1"
+        use_halu = os.getenv("AIMEMORYBOOK_HALU", "0") == "1"
+        if use_ten and use_halu:
+            raise ValueError("choose one cached retrieval mode")
+        if use_ten or use_halu:
+            if use_halu:
+                from benchmarks.omni_halu.selector import Selector
+            else:
                 from benchmarks.omni_beam10.selector import Selector
+            if self._ten is not None and not isinstance(self._ten[2], Selector):
+                self.close()
+            if self._ten is None:
                 dates = [date for date, _ in rows]
                 sessions = [json.loads(turns) for _, turns in rows]
                 self._ten = (user_id, rows, Selector(sessions, dates))

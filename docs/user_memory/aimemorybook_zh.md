@@ -110,5 +110,9 @@ gpt-4o-mini-2024-07-18 评判 838 项细则和 40 道排序题。没有失败或
 先按原始顺序展开每个会话，在非空时间锚点变化时分段。开头没有日期的轮次
 与首个有日期的片段归为一段，避免把多天的内容都标成首日。921 段包含全部
 208,696 条消息，每题最多返回 200 个片段，合计不超过 38,000 个 UTF-8 字节。
-安装、队列验证和回放步骤见产品的 [BEAM 10M pipeline](https://github.com/Afloat16/AI-Memory-Book/blob/5e85d1abf9c7955c0f5d0a0798333d90a7978972/benchmarks/omni_beam10/PIPELINE.md)。
-仅完成检索检查无法得出正式评分。
+安装、队列验证和回放步骤见产品的 [BEAM 10M pipeline](https://github.com/Afloat16/AI-Memory-Book/blob/030b800fc940b5c60a3f6763d8e01bc98f850f79/benchmarks/omni_beam10/PIPELINE.md)。
+
+2026 年 12 月 18 日，Afloat16 使用原始 BEAM 提示和 gpt-6-luna high 完成 200 题。
+有两次请求未返回正文。[完整记录](https://github.com/Afloat16/AI-Memory-Book/tree/7c9e20702c1a9fa01ab5e7945decf8b162b069c1/benchmarks/reports/round22-20261218/beam10m/)说明了如何保留原有的 18 份回答，
+增加剩余 182 题的输出上限并统一评判一次。gpt-4o-mini-2024-07-18 裁判共调用 419 次，
+无解析失败。平均分 60.31，总体标准差 38.25，平均输入量包括指令。

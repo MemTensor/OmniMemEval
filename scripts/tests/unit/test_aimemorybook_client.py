@@ -190,3 +190,41 @@ def test_ten_cache_tracks_snapshot_and_owner(builder, monkeypatch):
     assert client.search("stale", "owner", 2) == []
     assert selectors[3].closed
     builder.assert_not_called()
+
+
+def test_cached_mode_switch_and_isolation(builder, monkeypatch):
+    closed = []
+
+    def selector(mode):
+        class Selector:
+            def __init__(self, sessions, dates):
+                self.values = [mode + item[0]["content"] for item in sessions]
+
+            def close(self):
+                closed.append(mode)
+
+            def search(self, query):
+                return self.values
+
+        return SimpleNamespace(Selector=Selector)
+
+    monkeypatch.setitem(sys.modules, "benchmarks.omni_halu.selector", selector("h"))
+    monkeypatch.setitem(sys.modules, "benchmarks.omni_beam10.selector", selector("b"))
+    monkeypatch.setenv("AIMEMORYBOOK_HALU", "1")
+    monkeypatch.setenv("AIMEMORYBOOK_TEN", "0")
+    client, writer = create_client(FRAME), create_client(FRAME)
+    writer.add([dict(role="user", content="one")], "current")
+    assert client.search("read", "current", 1) == ["hone"]
+    writer.add([dict(role="user", content="two")], "current")
+    assert client.search("read", "current", 2) == ["hone", "htwo"]
+    assert closed == ["h"]
+    monkeypatch.setenv("AIMEMORYBOOK_TEN", "1")
+    with pytest.raises(ValueError, match="cached retrieval"):
+        client.search("read", "current", 1)
+    monkeypatch.setenv("AIMEMORYBOOK_HALU", "0")
+    assert client.search("read", "current", 1) == ["bone"]
+    assert closed == ["h", "h"]
+    client.delete("current")
+    assert client.search("empty", "current", 1) == []
+    assert closed == ["h", "h", "b"]
+    builder.assert_not_called()
