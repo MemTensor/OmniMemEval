@@ -18,7 +18,10 @@ adversarial questions and covers 1,540 questions.
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
 [cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance),
-[CPersona](../cpersona.md#result-provenance) and [Counterparts](../counterparts.md#result-provenance) rows are contributor-run.
+[CPersona](../cpersona.md#result-provenance) [Counterparts](../counterparts.md#result-provenance) and
+[AI-Memory-Book](../aimemorybook.md#shared-dialogue-selection) rows are contributor-run.
+AI-Memory-Book uses gpt-6.1-terra high with the original answer message
+and a larger context budget. The public split informed development.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
 CPersona requested its judge by alias; the exact snapshot was not recorded per call.
 Counterparts has no writer model of its own; its memories were written by `claude-opus-5-5` (the deployment's assistant), not the recommended `gpt-4.1-mini-2025-04-14`.
@@ -48,6 +51,7 @@ comparing these rows.
 | ThreadAtlas | local/self-hosted | 93.22 | 85.11 | 86.29 | 70.83 | 88.90 | 6,213 |
 | CPersona | local/self-hosted | 88.70 | 78.01 | 83.18 | 63.54 | 84.03 | 4,441 |
 | Counterparts | local/self-hosted | 94.65 | 87.59 | 89.10 | 75.00 | 90.97 | 3,868 |
+| AI-Memory-Book | local | 95.72 | 85.11 | 89.72 | 68.75 | 90.84 | 10,931 |
 
 ## Published Reference Results
 

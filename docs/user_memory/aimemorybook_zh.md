@@ -89,3 +89,10 @@ Afloat16 于 2026 年 12 月 18 日使用[固定版本地作答模型](https://g
 
 仅评估 LoCoMo 时，可使用[固定对话版本](https://github.com/Afloat16/AI-Memory-Book/tree/d4d5d26da7850c4bb05d7cb0801b7400dda090cb/benchmarks/omni_locomo)，设置 `AIMEMORYBOOK_DIALOGUE=1` 和 `AIMEMORYBOOK_READER=0`。
 首次选取 20,000 字节的原始发言，再用最多 25,000 字节补全相邻对话和跨会话重复提及的内容。两位说话者的优先级相同。检索仅使用问题文本，top-k 为 2000。其他任务请取消这个选项。
+
+Afloat16 于 2026 年 12 月 18 日完成 LoCoMo 四个非对抗类别的全部评测。[逐题记录](https://github.com/Afloat16/AI-Memory-Book/tree/90f656d3a1294e987c294eb4c99202b3f686c691/benchmarks/reports/round22-20261218/locomo/)提供数据署名、复现命令、配置与算术复核方法。
+通过 Responses 使用 gpt-6.1-terra 高推理模式，沿用上游答题消息，使用 gpt-4o-mini-2024-07-18 和默认判分提示词，一轮答对 1,399/1,540 题。重复问题保留，无失败或跳过。1,540 次回答的输入共 16,834,254 个 token。公开集的证据覆盖测试用于调整检索预算，未跨轮择优。
+
+## BEAM 检索
+
+仅在 BEAM 100K 的[配对版本](https://github.com/Afloat16/AI-Memory-Book/tree/2280a46bff680ba4fab9ff72e0de2c82dcff2d09/benchmarks/omni_beam)启用 `AIMEMORYBOOK_PAIRED=1`，同时使用 `AIMEMORYBOOK_DIALOGUE=0` 和 `AIMEMORYBOOK_READER=0`。配对检索按 58,000 字节预算保留带日期的原始对话轮次。其他任务请关闭 AIMEMORYBOOK_PAIRED。

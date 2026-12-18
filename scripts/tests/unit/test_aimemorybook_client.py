@@ -136,3 +136,17 @@ def test_locomo_compact_dialogue_opt_in(builder, monkeypatch):
         {"role": "user", "content": "Jay: Nice."},
     ]], ["2023/05/08 (Mon) 13:56"], 2000)
     builder.assert_not_called()
+
+
+def test_paired_archive_opt_in(builder, monkeypatch):
+    monkeypatch.setenv("AIMEMORYBOOK_PAIRED", "1")
+    chosen = Mock(return_value=[{"date": DATE, "turns": []}])
+    monkeypatch.setitem(sys.modules, "benchmarks.omni_beam.paired",
+                        SimpleNamespace(build_context=chosen))
+    client = create_client(FRAME)
+    client.add([{"role": "user", "content": "Teal", "question_type": "private",
+                 "chat_time": "2023-05-20T02:21:00+00:00"}], "user1", session_key="opaque")
+    assert len(client.search("colour", "user1", 200)) == 1
+    chosen.assert_called_once_with("colour", [[{"role": "user", "content": "Teal"}]],
+                                   [DATE], max_bytes=58000)
+    builder.assert_not_called()

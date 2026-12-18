@@ -124,3 +124,21 @@ This optional mode uses a 20,000-byte first pass, then adds up to
 25,000 bytes of neighboring exchanges and recurring terms. Both speakers
 have equal priority. Only the question is used for search. Use top-k 2000.
 Keep this option unset for all other tasks.
+
+Afloat16 ran all four non-adversarial LoCoMo categories on December 18,
+2026. See the [per-question report](https://github.com/Afloat16/AI-Memory-Book/tree/90f656d3a1294e987c294eb4c99202b3f686c691/benchmarks/reports/round22-20261218/locomo/)
+for LoCoMo attribution, commands, settings and arithmetic checks.
+The upstream reader message went to gpt-6.1-terra with high reasoning
+via Responses. The standard gpt-4o-mini-2024-07-18 judge prompt marked
+1,399/1,540 correct in one pass. All repeated questions were retained.
+No failed or skipped calls. Context counts cover 16,834,254 reader input
+tokens over 1,540 requests. Source coverage on the public data informed
+the larger retrieval budget. No answer was selected across runs.
+
+## BEAM selection
+
+Set `AIMEMORYBOOK_PAIRED=1` only for BEAM 100K with the
+[paired reader checkout](https://github.com/Afloat16/AI-Memory-Book/tree/2280a46bff680ba4fab9ff72e0de2c82dcff2d09/benchmarks/omni_beam).
+Use `AIMEMORYBOOK_DIALOGUE=0` and `AIMEMORYBOOK_READER=0`.
+The paired selector keeps dated original turns within 58,000 bytes.
+For other tasks leave AIMEMORYBOOK_PAIRED off.

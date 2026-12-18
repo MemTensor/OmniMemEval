@@ -101,6 +101,8 @@ class AIMemoryBookClient:
         if os.getenv("AIMEMORYBOOK_DIALOGUE", "0") == "1":
             from benchmarks.omni_locomo.dialogue import build_dialogue
             return build_dialogue(query, sessions, dates, top_k)
+        if os.getenv("AIMEMORYBOOK_PAIRED", "0") == "1":
+            from benchmarks.omni_beam.paired import build_context
         context = build_context(query, sessions, dates, max_bytes=58000)
         return [_compact(item) for item in context[:top_k]]
 
