@@ -116,3 +116,20 @@ gpt-4o-mini-2024-07-18 评判 838 项细则和 40 道排序题。没有失败或
 有两次请求未返回正文。[完整记录](https://github.com/Afloat16/AI-Memory-Book/tree/7c9e20702c1a9fa01ab5e7945decf8b162b069c1/benchmarks/reports/round22-20261218/beam10m/)说明了如何保留原有的 18 份回答，
 增加剩余 182 题的输出上限并统一评判一次。gpt-4o-mini-2024-07-18 裁判共调用 419 次，
 无解析失败。平均分 60.31，总体标准差 38.25，平均输入量包括指令。
+
+### HaluMem-Medium
+
+Afloat16 使用[固定评测程序](https://github.com/Afloat16/AI-Memory-Book/tree/d225f7adeeb098b22957bdb431046943eae22c82/benchmarks/omni_halu)
+准备了 20 名用户的全部 3,467 题。[复现材料](https://github.com/Afloat16/AI-Memory-Book/tree/31c7cd97205300f1225cd57742fa5a4bfabeeddc/benchmarks/reports/round22-20261218/halumem/)包含哈希、
+回放命令、模型设置和覆盖范围。启用 `AIMEMORYBOOK_HALU=1`，同时关闭直接作答、
+配对、双人对话和 BEAM 10M 模式。仅在用户和历史快照均未变化时复用原生索引。
+每组证据以日期开头，保留原始角色和正文。历史上限为 14,600 个 UTF-8 字节，
+含行分隔符，不含作答提示词，最多返回 200 个会话组。
+
+首名用户的公开历史曾用于免费检索对比。完整队列逐条保留 278 次重复出现的输入。
+作答采用原始提示词和 gpt-6-luna，推理强度为 medium，模型与推荐配置不同。
+判分采用本仓库标准提示词和 gpt-4o-mini-2024-07-18，温度为零。此表仅衡量问答准确率，
+原版 HaluMem 还考察记忆提取和更新。
+
+Afloat16 于 2026 年 12 月 18 日完成全部 3,467 题，上游问答评分判对 2,840 题（81.92%）。
+共调用 6,934 次，每个序号独立作答和评判各一次，没有失败或排除记录。上下文均值包含完整输入。

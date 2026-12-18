@@ -173,3 +173,27 @@ limit for all 182 missing answers and one subsequent judgment pass.
 The standard gpt-4o-mini-2024-07-18 grader handled 419 calls without
 a parse failure. The mean score was 60.31 with population SD 38.25.
 The input mean includes instructions.
+
+### HaluMem-Medium
+
+Afloat16 prepared all 3,467 questions from 20 users with the
+[frozen HaluMem driver](https://github.com/Afloat16/AI-Memory-Book/tree/d225f7adeeb098b22957bdb431046943eae22c82/benchmarks/omni_halu).
+The [run report](https://github.com/Afloat16/AI-Memory-Book/tree/31c7cd97205300f1225cd57742fa5a4bfabeeddc/benchmarks/reports/round22-20261218/halumem/) includes hashes, replay commands,
+model settings and coverage. Use `AIMEMORYBOOK_HALU=1` with the direct
+reader, paired, dialogue and BEAM 10M switches off. The client reuses a
+native index for one unchanged user history. It returns dated arrays of
+role and text pairs. The 14,600-byte budget covers the UTF-8 history with
+line separators, before the answer prompt, and top-k is 200 session groups.
+
+The first public history informed a free retrieval comparison. The full
+queue retains all 278 repeated prompt occurrences separately. The reader
+uses the original answer prompt with gpt-6-luna at medium reasoning
+effort, which differs from the recommended model. The standard judge
+prompt uses gpt-4o-mini-2024-07-18 at temperature zero. This table covers
+QA accuracy only. The original HaluMem evaluation also includes extraction
+and memory updates.
+
+The upstream QA metric counted 2,840 of 3,467 correct (81.92%).
+Afloat16 ran all items on December 18, 2026. The 6,934 calls included
+one answer and one judgment per index. There were no failed calls or
+exclusions. The reported context mean covers the full reader input.
