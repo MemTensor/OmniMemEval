@@ -228,3 +228,18 @@ def test_cached_mode_switch_and_isolation(builder, monkeypatch):
     assert client.search("empty", "current", 1) == []
     assert closed == ["h", "h", "b"]
     builder.assert_not_called()
+
+
+def test_archive_uses_only_owner_and_respects_group_limit(builder, monkeypatch):
+    monkeypatch.setenv("AIMEMORYBOOK_ARCHIVE", "1")
+    chosen = Mock(return_value=[{"date": DATE, "turns": [[1, "user", "Green"]]},
+                                {"date": DATE, "turns": [[1, "user", "Old"]]}])
+    monkeypatch.setitem(sys.modules, "benchmarks.omni_beam.archive", SimpleNamespace(build_context=chosen))
+    client = create_client(FRAME)
+    messages = [dict(role="user", content="Green", chat_time="2023-05-20T02:21:00+00:00")]
+    client.add(messages, "first")
+    client.add([dict(role="user", content="other")], "second")
+    assert [json.loads(s) for s in client.search("colour", "first", 1)] == [
+        {"date": DATE, "turns": [[1, "user", "Green"]]}]
+    chosen.assert_called_once_with("colour", [[{"role": "user", "content": "Green"}]], [DATE])
+    builder.assert_not_called()
