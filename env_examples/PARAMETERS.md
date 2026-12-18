@@ -98,6 +98,28 @@ inspect target ids.
 | PersonaMem v2 | `data/personamem_v2/benchmark/text/benchmark.csv` and `data/personamem_v2/data/chat_history_32k/` | Download with `python data/personamem_v2/prepare_personamem.py`. |
 | HaluMem | `data/halumem/HaluMem-Medium.jsonl` | Default medium variant; prepare script can download the long variant. |
 
+## MemOS Cloud Search
+
+Cloud searches use `POST /search/memory` with `include_memory_view`, as documented
+in the [MemOS API reference](https://memos.memtensor.com/docs/api_docs/core/search_memory/).
+Fact memories (`detail_factual`) are always selected. The existing switches below
+add preference and tool memories to that list; the legacy API fields
+`include_preference`, `preference_limit_number`, `include_tool_memory`,
+`tool_memory_limit_number`, and `context_format` are not sent in cloud mode.
+
+| Variable | Default | Cloud behavior |
+|----------|---------|----------------|
+| `TOPK` / `--top-k` | `20` | Total recall limit across all selected memory types per search request, from 1 to 25. This is no longer a separate fact-memory budget plus a preference budget. |
+| `MEMOS_INCLUDE_PREFERENCE` | `true` | Add `preference` to `include_memory_view`. |
+| `MEMOS_SEARCH_TOOL_MEMORY` | `false` | Add `tool_memory` to `include_memory_view`. |
+| `MEMOS_RELATIVITY` | unset in client; `0` in template | Relevance threshold from 0 to 1. Unset uses the service default (currently 0.45); 0 disables relevance filtering. |
+
+`MEMOS_TOOL_MEMORY_LIMIT` is no longer used; cloud searches share one top-k budget.
+`MEMOS_PREFERENCE_LIMIT`, `MEMOS_CONTEXT_FORMAT`, `MEMOS_SEARCH_MODE`, and
+`MEMOS_DEDUP` apply only to local `/product/search` requests. Local search behavior
+is unchanged by the cloud migration. When comparing runs, record the new shared
+top-k budget because it changes the retrieval scope relative to legacy requests.
+
 ## Product Templates
 
 Each `.env.<client>` file contains the memory product variables required by
