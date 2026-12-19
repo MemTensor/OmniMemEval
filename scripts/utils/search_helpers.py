@@ -220,6 +220,7 @@ DEFAULT_SEARCH_DISPATCH = {
     "excellent": generic_text_search,
     "aimemorybook": aimemorybook_search,
     "counterparts": generic_text_search,
+    "loom": generic_text_search,
 }
 
 

@@ -65,6 +65,7 @@ and LLM settings.
 | `.env.excellent` | [Excellent setup and run configuration](../docs/user_memory/excellent.md) |
 | `.env.counterparts` | [Counterparts setup and run configuration](../docs/user_memory/counterparts.md) |
 | `.env.aimemorybook` | [AI-Memory-Book setup and run configuration](../docs/user_memory/aimemorybook.md) |
+| `.env.loom` | [ClickHouse Loom setup and run configuration](../docs/user_memory/loom.md) |
 | `.env.agent` | Agent Memory Evaluation / AgentBench |
 
 Templates include only placeholders and public defaults. Do not commit real

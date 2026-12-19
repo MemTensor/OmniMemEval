@@ -42,6 +42,7 @@ _LIB_CLIENT_REGISTRY = {
     "excellent":   ("excellent_client",   "ExcellentClient"),
     "aimemorybook": ("aimemorybook_client", "AIMemoryBookClient"),
     "counterparts": ("counterparts_client", "CounterpartsClient"),
+    "loom":         ("loom_client",         "LoomClient"),
 }
 
 SUPPORTED_LIBS = list(_LIB_CLIENT_REGISTRY.keys())
