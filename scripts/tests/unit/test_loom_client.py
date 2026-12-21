@@ -39,7 +39,7 @@ def test_registration_and_dispatch_wiring(monkeypatch):
     assert "loom" in DEFAULT_SEARCH_DISPATCH
     assert "loom" in _CHAT_TIME_LIBS
     assert "loom" in _SESSION_KEY_LIBS
-    assert SUPPORTED_LOOM_VERSION == "1.4.1"
+    assert SUPPORTED_LOOM_VERSION == "1.4.2"
 
     monkeypatch.setenv("LOOM_API_KEY", "test-token")
     monkeypatch.setenv("LOOM_BASE_URL", "http://loom.local:8000/")

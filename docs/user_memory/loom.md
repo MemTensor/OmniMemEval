@@ -5,7 +5,7 @@ This adapter connects OmniMemEval's **User Memory** benchmark suite to a self-ho
 ## Overview
 
 - **Library key:** `loom`
-- **Supported Loom version:** `1.4.1` (verified against `ClickHouse/loom` `main` commit `c2dd2f74b`)
+- **Supported Loom version:** `1.4.2` (verified against `ClickHouse/loom` `main` commit `c2dd2f74b`)
 - **Transport:** REST (`POST /v1/*`) via `BaseApiClient`
   - `POST /v1/namespace.register` (optional `traffic_class: "bench"`, `kind: "bench"` bookkeeping)
   - `POST /v1/memory.set_from_messages` (ingests conversation batches with `org`, `namespace`, `agent`, `user_id`, `session_id`, `messages`, and `observation_date`)
@@ -15,7 +15,7 @@ This adapter connects OmniMemEval's **User Memory** benchmark suite to a self-ho
 
 ## Prerequisites
 
-1. Start a self-hosted ClickHouse Loom `1.4.1` server (see the [ClickHouse Loom quickstart](https://github.com/ClickHouse/loom#readme)).
+1. Start a self-hosted ClickHouse Loom `1.4.2` server (see the [ClickHouse Loom quickstart](https://github.com/ClickHouse/loom#readme)).
 2. Copy the credential-free template:
 
 ```bash

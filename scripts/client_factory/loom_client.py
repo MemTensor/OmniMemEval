@@ -5,7 +5,7 @@ ClickHouse Loom (https://github.com/ClickHouse/loom) is an open-source
 code intelligence, and documentation on one ClickHouse-backed server.
 
 Supported Loom server version:
-    ClickHouse Loom 1.4.1 (verified against main commit c2dd2f74b,
+    ClickHouse Loom 1.4.2 (verified against main commit c2dd2f74b,
     /v1/namespace.register, /v1/memory.set_from_messages, /v1/memory.search,
     /v1/erasure.request, and /v1/erasure.status).
 
@@ -49,7 +49,7 @@ from .base_client import (
 
 log = logging.getLogger(__name__)
 
-SUPPORTED_LOOM_VERSION = "1.4.1"
+SUPPORTED_LOOM_VERSION = "1.4.2"
 
 _NON_NS_CHAR_RE = re.compile(r"[^a-z0-9-]+")
 _MULTI_HYPHEN_RE = re.compile(r"-{2,}")
