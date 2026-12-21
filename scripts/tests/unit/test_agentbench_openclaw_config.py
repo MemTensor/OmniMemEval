@@ -496,3 +496,35 @@ time.sleep(30)
     assert result["method"] == "cli_trajectory"
     assert result["response"] == "partial tool-use response"
     assert result["cli_terminated_after_trajectory_end"] is True
+
+def test_openclaw_config_filters_disabled_memory_mcp_servers_in_baseline(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    _write_global_config(tmp_path, {
+        "mcp": {
+            "servers": {
+                "loom": {
+                    "url": "http://localhost:8000/mcp?toolset=core",
+                    "transport": "streamable-http",
+                },
+                "global-search": {"command": "search"},
+            }
+        }
+    })
+
+    baseline = OpenClawAgentAdapter({
+        "runtime": {
+            "disabled_plugin_names": ["loom"],
+            "disabled_tool_prefixes": ["loom_"],
+        }
+    })
+    baseline_cfg = baseline._build_openclaw_config()
+    assert "loom" not in baseline_cfg["mcp"]["servers"]
+    assert "global-search" in baseline_cfg["mcp"]["servers"]
+
+    memory_agent_cfg = _agent_config_for_memory_protocol(
+        {"runtime": {"disabled_plugin_names": ["loom"], "disabled_tool_prefixes": ["loom_"]}},
+        {"plugin": "loom"},
+    )
+    memory_agent = OpenClawAgentAdapter(memory_agent_cfg)
+    memory_cfg = memory_agent._build_openclaw_config()
+    assert "loom" in memory_cfg["mcp"]["servers"]

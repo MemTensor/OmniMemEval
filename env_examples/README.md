@@ -67,6 +67,7 @@ and LLM settings.
 | `.env.aimemorybook` | [AI-Memory-Book setup and run configuration](../docs/user_memory/aimemorybook.md) |
 | `.env.loom` | [ClickHouse Loom setup and run configuration](../docs/user_memory/loom.md) |
 | `.env.agent` | Agent Memory Evaluation / AgentBench |
+| `.env.agent.loom` | ClickHouse Loom settings for Agent Memory Evaluation (pass with `--env`) |
 
 Templates include only placeholders and public defaults. Do not commit real
 `.env.*` files at the repository root.

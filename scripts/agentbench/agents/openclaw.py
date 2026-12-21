@@ -218,6 +218,13 @@ class OpenClawAgentAdapter(AgentAdapter):
                     if not self._is_disabled_plugin_name(Path(str(path)).name)
                 ]
 
+        mcp = config.get("mcp")
+        if isinstance(mcp, dict) and isinstance(mcp.get("servers"), dict):
+            mcp["servers"] = {
+                name: value for name, value in mcp["servers"].items()
+                if not self._is_disabled_plugin_name(str(name))
+            }
+
         prefixes = self._disabled_tool_prefixes()
         tools = config.get("tools")
         if prefixes and isinstance(tools, dict) and isinstance(tools.get("alsoAllow"), list):

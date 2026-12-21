@@ -244,8 +244,8 @@ Java 与 Pyserini/BM25 检索有关；仅使用预构建 dense index 时可能�
 ### 记忆插件配置
 
 生命周期配置位于 `configs/agentbench/memory_plugins/`：
-`memos.yaml`、`everos.yaml`、`openviking.yaml`、`supermemory.yaml`
-和 `hindsight.yaml`。
+`memos.yaml`、`everos.yaml`、`openviking.yaml`、`supermemory.yaml`、
+`hindsight.yaml` 和 `loom.yaml`。
 
 每个配置负责声明：
 
@@ -269,6 +269,14 @@ feedback:
 
 其他插件配置默认使用普通训练反馈，不执行上述结构化提交。
 请检查所选 YAML，不要假定所有插件行为相同。
+
+对于 ClickHouse Loom（`--memory-plugin loom`），请将
+[`env_examples/.env.agent.loom`](../../env_examples/.env.agent.loom) 复制为
+`.env.agent.loom`，填写 `LOOM_BASE_URL` 和 `LOOM_API_KEY`，并在运行时通过
+`--env .env.agent.loom` 与 `.env.agent` 一并加载。Loom 生命周期脚本会配置
+OpenClaw 的 `mcp.servers.loom` streamable-HTTP 端点，为每个任务域隔离独立的
+Loom namespace，在测试阶段将 MCP 切换为 `?toolset=readonly`，并通过 Loom REST API
+完成 namespace 清理、抽取等待与 JSONL 备份恢复。
 
 <a id="目录结构"></a>
 <a id="输出与结果读取"></a>

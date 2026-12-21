@@ -1,0 +1,61 @@
+plugin: loom
+backup_dir: ~/memory_backup
+backup_file_template: "@backup_dir@/loom-memory-@domain@-@run_date@-@run_id@.tar.gz"
+feedback:
+  enabled: true
+  timeout: 300
+  memos_structured_submit: false
+
+# ClickHouse Loom connects to OpenClaw over streamable-HTTP MCP
+# (mcp.servers.loom in ~/.openclaw/openclaw.json) and isolates each
+# AgentBench domain in its own Loom namespace.
+#
+# Configure LOOM_API_KEY, LOOM_BASE_URL, and optional overrides in .env.agent
+# or pass --env .env.agent.loom (copied from env_examples/.env.agent.loom).
+commands:
+  validate: |
+    "${PYTHON:-python}" "@project_dir@/scripts/agentbench/plugin_lifecycle/loom_lifecycle.py" configure
+    "${PYTHON:-python}" "@project_dir@/scripts/agentbench/plugin_lifecycle/loom_lifecycle.py" health
+  set_mode_train: |
+    "${PYTHON:-python}" "@project_dir@/scripts/agentbench/plugin_lifecycle/loom_lifecycle.py" mode train
+  set_mode_test: |
+    "${PYTHON:-python}" "@project_dir@/scripts/agentbench/plugin_lifecycle/loom_lifecycle.py" mode test
+  clear: |
+    "${PYTHON:-python}" "@project_dir@/scripts/agentbench/plugin_lifecycle/loom_lifecycle.py" clear
+  wait_settle: |
+    "${PYTHON:-python}" "@project_dir@/scripts/agentbench/plugin_lifecycle/loom_lifecycle.py" wait-settle
+  backup: |
+    bash <<'BASH'
+    set -euo pipefail
+    tmp_dir="$(mktemp -d)"
+    trap 'rm -rf "$tmp_dir"' EXIT
+    jsonl="$tmp_dir/loom-memories.jsonl"
+    manifest="$tmp_dir/manifest.json"
+    "${PYTHON:-python}" "@project_dir@/scripts/agentbench/plugin_lifecycle/loom_lifecycle.py" export "$jsonl"
+    "${PYTHON:-python}" - "$manifest" "$jsonl" <<'PY'
+    import json
+    import sys
+    from datetime import datetime, timezone
+    from pathlib import Path
+
+    manifest, jsonl = sys.argv[1:]
+    count = sum(1 for line in Path(jsonl).read_text(encoding="utf-8").splitlines() if line.strip())
+    Path(manifest).write_text(json.dumps({
+        "plugin": "loom",
+        "domain": "@domain@",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "memory_count": count,
+        "memories_file": "loom-memories.jsonl",
+    }, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
+    PY
+    tar -czf "@backup_file@" -C "$tmp_dir" manifest.json loom-memories.jsonl
+    BASH
+  restore: |
+    bash <<'BASH'
+    set -euo pipefail
+    tmp_dir="$(mktemp -d)"
+    trap 'rm -rf "$tmp_dir"' EXIT
+    tar -xzf "@backup_file@" -C "$tmp_dir"
+    test -f "$tmp_dir/loom-memories.jsonl"
+    "${PYTHON:-python}" "@project_dir@/scripts/agentbench/plugin_lifecycle/loom_lifecycle.py" import "$tmp_dir/loom-memories.jsonl" replace
+    BASH

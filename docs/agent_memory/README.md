@@ -256,7 +256,7 @@ Domain subset:
 
 Lifecycle configs live under `configs/agentbench/memory_plugins/`:
 `memos.yaml`, `everos.yaml`, `openviking.yaml`, `supermemory.yaml`,
-and `hindsight.yaml`.
+`hindsight.yaml`, and `loom.yaml`.
 
 Each config declares:
 
@@ -281,6 +281,15 @@ feedback:
 Other plugin configs use ordinary training feedback by default without this
 structured submit. Check the selected YAML rather than assuming identical
 plugin behavior.
+
+For ClickHouse Loom (`--memory-plugin loom`), copy
+[`env_examples/.env.agent.loom`](../../env_examples/.env.agent.loom) to
+`.env.agent.loom`, fill in `LOOM_BASE_URL` and `LOOM_API_KEY`, and pass
+`--env .env.agent.loom` alongside `.env.agent`. The Loom lifecycle script
+configures OpenClaw's `mcp.servers.loom` streamable-HTTP endpoint, isolates
+each domain in its own Loom namespace, switches MCP to `?toolset=readonly`
+during test mode, and handles namespace erasure, extraction settling, and
+JSONL backup/restore over Loom's REST API.
 
 <a id="results"></a>
 ## Outputs and results
