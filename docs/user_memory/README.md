@@ -279,6 +279,7 @@ Supported backend keys are:
 | `counterparts` | [Counterparts setup and run configuration](./counterparts.md) |
 | `aimemorybook` | [AI-Memory-Book setup and run configuration](./aimemorybook.md) |
 | `loom` | [ClickHouse Loom setup and run configuration](./loom.md) |
+| `kyb` | [KYB 0.10.10 self-hosted setup and run configuration](./kyb.md) |
 
 Follow the [adapter checklist](../../CONTRIBUTING.md#adding-a-user-memory-adapter)
 for integration, configuration, isolation, and testing, and the

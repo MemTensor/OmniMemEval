@@ -56,7 +56,7 @@ class AddCallTimer:
 _CHAT_TIME_LIBS = frozenset({
     "memos", "everos", "mem0", "cognee", "backboard",
     "memorylake", "viking", "memmachine", "mem9", "lcmx", "maasv", "threadatlas", "cachly",
-    "cpersona", "excellent", "counterparts", "aimemorybook", "loom",
+    "cpersona", "excellent", "counterparts", "aimemorybook", "loom", "kyb",
 })
 
 # ── Libs grouped by session-identification kwarg ─────────────────────────────
@@ -64,7 +64,7 @@ _CHAT_TIME_LIBS = frozenset({
 _CONV_ID_LIBS = frozenset({"memos", "everos"})
 _SESSION_KEY_LIBS = frozenset({
     "cognee", "backboard", "memorylake", "letta", "hindsight", "graphiti",
-    "cpersona", "excellent", "counterparts", "aimemorybook", "loom",
+    "cpersona", "excellent", "counterparts", "aimemorybook", "loom", "kyb",
 })
 
 
