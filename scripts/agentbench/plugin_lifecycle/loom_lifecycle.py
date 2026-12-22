@@ -324,8 +324,8 @@ def configure_openclaw(settings: dict[str, Any], *, mode: str = "train") -> dict
     }
 
 
-def _try_mint_mcp_token(settings: dict[str, Any], *, mode: str) -> str:
-    """Mint a bearer whose only namespace is this domain, or "" when mint is refused.
+def _mint_mcp_token(settings: dict[str, Any], *, mode: str) -> str:
+    """Mint a domain-scoped bearer; stop setup if its binding cannot be established.
 
     Loom fills an omitted memory namespace from the token workspace. A token
     limited to this namespace, with saves_to set when it can write, is the
@@ -343,25 +343,22 @@ def _try_mint_mcp_token(settings: dict[str, Any], *, mode: str) -> str:
     }
     if role == "writer":
         payload["saves_to"] = settings["namespace"]
-    try:
-        response = _post_json(
-            settings["base_url"],
-            settings["api_key"],
-            "/v1/me/service_accounts.create",
-            payload,
-            timeout=settings["timeout"],
-        )
-    except RuntimeError:
-        return ""
+    response = _post_json(
+        settings["base_url"],
+        settings["api_key"],
+        "/v1/me/service_accounts.create",
+        payload,
+        timeout=settings["timeout"],
+    )
     token = response.get("token") if isinstance(response, dict) else None
     if not isinstance(token, str) or not token.strip():
-        return ""
+        raise RuntimeError("Loom domain token mint did not return a bearer token")
     saves_to = response.get("saves_to")
     if role == "writer" and saves_to not in (None, "", settings["namespace"]):
-        return ""
+        raise RuntimeError("Loom domain token saves_to does not match the lifecycle namespace")
     namespaces = response.get("namespaces")
     if isinstance(namespaces, list) and namespaces and settings["namespace"] not in namespaces:
-        return ""
+        raise RuntimeError("Loom domain token does not include the lifecycle namespace")
     return token.strip()
 
 
@@ -806,7 +803,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if action == "configure":
         register_namespace(settings)
-        settings["mcp_token"] = _try_mint_mcp_token(settings, mode="train")
+        settings["mcp_token"] = _mint_mcp_token(settings, mode="train")
         out = configure_openclaw(settings, mode="train")
     elif action == "health":
         out = check_health(settings)
@@ -814,7 +811,7 @@ def main(argv: list[str] | None = None) -> int:
         if len(args) < 2:
             raise ValueError("mode requires train or test")
         register_namespace(settings)
-        settings["mcp_token"] = _try_mint_mcp_token(settings, mode=args[1])
+        settings["mcp_token"] = _mint_mcp_token(settings, mode=args[1])
         out = configure_openclaw(settings, mode=args[1])
     elif action == "clear":
         out = clear_namespace(settings)

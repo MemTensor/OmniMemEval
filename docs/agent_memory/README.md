@@ -290,13 +290,15 @@ configures OpenClaw's `mcp.servers.loom` streamable-HTTP endpoint, isolates
 each domain in its own Loom namespace, switches MCP to `?toolset=readonly`
 during test mode, and handles namespace erasure, extraction settling, and
 JSONL backup/restore over Loom's REST API. For each domain the lifecycle
-registers a memory namespace and, when the server accepts it, mints a token
+registers a memory namespace and mints a token
 whose namespace list and `saves_to` are that namespace. The OpenClaw `loom`
 server uses that bearer, so memory calls that omit a namespace use the same
 workspace. The entry also sends header `X-Loom-Code-Scope` set to
 `<org>/<namespace>`, which binds code calls that omit a namespace. Clear,
 export, and restore pass that same org and namespace. Switching domains
-rewrites both the token and the header. Information-retrieval
+rewrites both the token and the header. The lifecycle API key must be allowed
+to mint these scoped tokens; configuration stops if minting fails or returns
+an invalid binding rather than reusing the original token. Information-retrieval
 tasks that require their own MCP tools keep this selected Loom server beside
 those tools during a memory-plugin run. A baseline run still drops it.
 Export fails when `memory.list` returns a truncated value and

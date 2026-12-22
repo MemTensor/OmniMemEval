@@ -277,12 +277,14 @@ feedback:
 OpenClaw 的 `mcp.servers.loom` streamable-HTTP 端点，为每个任务域隔离独立的
 Loom namespace，在测试阶段将 MCP 切换为 `?toolset=readonly`，并通过 Loom REST API
 完成 namespace 清理、抽取等待与 JSONL 备份恢复。每个任务域都会注册一个
-memory namespace。当服务器接受时，生命周期会签发一张 token，其 namespace
+memory namespace，并签发一张 token，其 namespace
 列表和 `saves_to` 都是该 namespace。OpenClaw 的 `loom` 服务使用这张 bearer，
 因此未填写 namespace 的 memory 调用会进入同一工作区。该条目同时发送请求头
 `X-Loom-Code-Scope`，值为 `<org>/<namespace>`，用于绑定未填写 namespace 的
 code 调用。清理、导出和恢复使用同一个 org 与 namespace。切换任务域会同时
-重写 token 和该请求头。需要自带 MCP 工具的信息检索任务，
+重写 token 和该请求头。生命周期 API key 必须具备签发这些受限 token 的权限；
+签发失败或返回无效绑定时，配置会停止，不会退回原始 token。
+需要自带 MCP 工具的信息检索任务，
 在记忆插件运行中会保留这个已选中的 Loom 服务器，并与任务工具同时存在。基线运行
 仍会去掉它。当 `memory.list` 返回截断值且 `memory.bulk_get` 没有返回完整值时，
 导出失败。恢复会检查 `memory.bulk_set` 的每条结果，遇到拒绝或部分写入（包括

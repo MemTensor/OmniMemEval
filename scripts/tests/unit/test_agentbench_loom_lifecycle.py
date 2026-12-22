@@ -328,6 +328,54 @@ def test_cli_configure_mints_a_token_for_each_domain_namespace(tmp_path, monkeyp
         server.server_close()
 
 
+@pytest.mark.parametrize("args", [["configure"], ["mode", "test"]])
+@pytest.mark.parametrize("failure", ["http_error", "missing_token", "wrong_namespace"])
+def test_cli_stops_when_domain_token_mint_fails(tmp_path, monkeypatch, args, failure):
+    cfg_path = _write_openclaw(tmp_path, {"plugins": {"allow": ["brave"]}})
+    original = cfg_path.read_text()
+    monkeypatch.setenv("LOOM_API_KEY", "lifecycle-key")
+    monkeypatch.setenv("OPENCLAW_CONFIG", str(cfg_path))
+    monkeypatch.setenv("OMNIMEMEVAL_MEMORY_DOMAIN", "reasoning")
+    settings = ll.resolve_settings()
+
+    def fake_post(base_url, api_key, path, payload, **kwargs):
+        if path == "/v1/namespace.register":
+            return {"registered": True}
+        assert path == "/v1/me/service_accounts.create"
+        if failure == "http_error":
+            raise RuntimeError("Loom token mint refused with HTTP 403")
+        response = {"token": "scoped-token", "namespaces": [settings["namespace"]]}
+        if failure == "missing_token":
+            response.pop("token")
+        else:
+            response["namespaces"] = ["other-domain"]
+        return response
+
+    monkeypatch.setattr(ll, "_post_json", fake_post)
+    with pytest.raises(RuntimeError):
+        ll.main(args)
+    assert cfg_path.read_text() == original
+
+
+def test_cli_stops_when_writer_token_saves_to_another_namespace(tmp_path, monkeypatch):
+    cfg_path = _write_openclaw(tmp_path)
+    original = cfg_path.read_text()
+    monkeypatch.setenv("LOOM_API_KEY", "lifecycle-key")
+    monkeypatch.setenv("OPENCLAW_CONFIG", str(cfg_path))
+
+    def fake_post(base_url, api_key, path, payload, **kwargs):
+        if path == "/v1/namespace.register":
+            return {"registered": True}
+        assert path == "/v1/me/service_accounts.create"
+        return {"token": "scoped-token", "saves_to": "other-domain",
+                "namespaces": payload["namespaces"]}
+
+    monkeypatch.setattr(ll, "_post_json", fake_post)
+    with pytest.raises(RuntimeError, match="saves_to"):
+        ll.main(["configure"])
+    assert cfg_path.read_text() == original
+
+
 def test_configure_openclaw_missing_config_raises(tmp_path, monkeypatch):
     monkeypatch.setenv("LOOM_API_KEY", "writer-key")
     monkeypatch.setenv("OPENCLAW_CONFIG", str(tmp_path / "missing" / "openclaw.json"))

@@ -9,7 +9,7 @@ feedback:
 # ClickHouse Loom connects to OpenClaw over streamable-HTTP MCP
 # (mcp.servers.loom in ~/.openclaw/openclaw.json). Each AgentBench domain
 # gets its own memory namespace. Configure mints a token saved to that
-# namespace when the server allows it, and sends X-Loom-Code-Scope set to
+# namespace; setup stops if token minting fails. It sends X-Loom-Code-Scope set to
 # <org>/<namespace>. Clear, export, and restore use the same pair.
 mcp_server_names:
   - loom
