@@ -276,6 +276,7 @@ def search_query(client, query, metadata, frame, top_k=20):
         "aimemorybook": shared_conv_search,
         "counterparts": shared_conv_search,
         "loom": shared_conv_search,
+        "kyb": shared_conv_search,
     }
     search_fn = _search_dispatch.get(frame)
     if search_fn is None:

@@ -263,6 +263,7 @@ LongMemEval、BEAM、PersonaMem v2 和 HaluMem 支持 `--streaming 1`，
 | `counterparts` | [Counterparts 安装与运行配置](./counterparts.md) |
 | `aimemorybook` | [AI-Memory-Book 安装与运行配置](./aimemorybook_zh.md) |
 | `loom` | [ClickHouse Loom 安装与运行配置](./loom.md) |
+| `kyb` | [KYB 0.10.10 自托管安装与运行配置](./kyb_zh.md) |
 
 接入、配置、隔离与测试要求见
 [适配器清单（英文）](../../CONTRIBUTING.md#adding-a-user-memory-adapter)，
