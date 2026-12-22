@@ -244,8 +244,8 @@ Java 与 Pyserini/BM25 检索有关；仅使用预构建 dense index 时可能�
 ### 记忆插件配置
 
 生命周期配置位于 `configs/agentbench/memory_plugins/`：
-`memos.yaml`、`everos.yaml`、`openviking.yaml`、`supermemory.yaml`
-和 `hindsight.yaml`。
+`memos.yaml`、`everos.yaml`、`openviking.yaml`、`supermemory.yaml`、
+`hindsight.yaml` 和 `loom.yaml`。
 
 每个配置负责声明：
 
@@ -269,6 +269,27 @@ feedback:
 
 其他插件配置默认使用普通训练反馈，不执行上述结构化提交。
 请检查所选 YAML，不要假定所有插件行为相同。
+
+对于 ClickHouse Loom（`--memory-plugin loom`），请将
+[`env_examples/.env.agent.loom`](../../env_examples/.env.agent.loom) 复制为
+`.env.agent.loom`，填写 `LOOM_BASE_URL` 和 `LOOM_API_KEY`，并在运行时通过
+`--env .env.agent.loom` 与 `.env.agent` 一并加载。Loom 生命周期脚本会配置
+OpenClaw 的 `mcp.servers.loom` streamable-HTTP 端点，为每个任务域隔离独立的
+Loom namespace，在测试阶段将 MCP 切换为 `?toolset=readonly`，并通过 Loom REST API
+完成 namespace 清理、抽取等待与 JSONL 备份恢复。每个任务域都会注册一个
+memory namespace，并签发一张 token，其 namespace
+列表和 `saves_to` 都是该 namespace。OpenClaw 的 `loom` 服务使用这张 bearer，
+因此未填写 namespace 的 memory 调用会进入同一工作区。该条目同时发送请求头
+`X-Loom-Code-Scope`，值为 `<org>/<namespace>`，用于绑定未填写 namespace 的
+code 调用。清理、导出和恢复使用同一个 org 与 namespace。切换任务域会同时
+重写 token 和该请求头。生命周期 API key 必须具备签发这些受限 token 的权限；
+签发失败或返回无效绑定时，配置会停止，不会退回原始 token。
+需要自带 MCP 工具的信息检索任务，
+在记忆插件运行中会保留这个已选中的 Loom 服务器，并与任务工具同时存在。基线运行
+仍会去掉它。当 `memory.list` 返回截断值且 `memory.bulk_get` 没有返回完整值时，
+导出失败。恢复会检查 `memory.bulk_set` 的每条结果，遇到拒绝或部分写入（包括
+`version` 为 0 以及 `skipped_blacklisted`）时失败。只有全部值完整时，备份或
+恢复才会报告成功。
 
 <a id="目录结构"></a>
 <a id="输出与结果读取"></a>

@@ -82,11 +82,13 @@ agent:
       - memmy-memory
       - mem0
       - everos
+      - loom
     disabled_tool_prefixes:
       - memos_
       - memmy_
       - mem0_
       - everos_
+      - loom_
 
     # Link selected global ~/.openclaw paths into each temporary OPENCLAW_HOME.
     # Useful for plugin evaluation configs.
