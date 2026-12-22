@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from agentbench.agents.openclaw import OpenClawAgentAdapter
 from agentbench.config import load_yaml
+from agentbench.plugin_lifecycle import loom_lifecycle as ll
 from agentbench.run_agent_eval import _agent_config_for_memory_protocol
 
 
@@ -528,3 +529,58 @@ def test_openclaw_config_filters_disabled_memory_mcp_servers_in_baseline(tmp_pat
     memory_agent = OpenClawAgentAdapter(memory_agent_cfg)
     memory_cfg = memory_agent._build_openclaw_config()
     assert "loom" in memory_cfg["mcp"]["servers"]
+
+
+def test_mcp_only_keeps_selected_loom_server_and_baseline_stays_isolated(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("LOOM_API_KEY", "writer-key")
+    monkeypatch.setenv("LOOM_TEST_API_KEY", "viewer-key")
+    monkeypatch.setenv("LOOM_BASE_URL", "http://127.0.0.1:8123")
+    monkeypatch.delenv("LOOM_NAMESPACE", raising=False)
+    cfg_path = tmp_path / ".openclaw" / "openclaw.json"
+    cfg_path.parent.mkdir(parents=True)
+    cfg_path.write_text("{}\n", encoding="utf-8")
+    monkeypatch.setenv("OPENCLAW_CONFIG", str(cfg_path))
+    monkeypatch.setenv("OMNIMEMEVAL_MEMORY_DOMAIN", "reasoning")
+
+    settings = ll.resolve_settings("reasoning")
+    ll.configure_openclaw(settings, mode="train")
+    written = json.loads(cfg_path.read_text(encoding="utf-8"))
+    written.setdefault("plugins", {"allow": ["brave"]})
+    written["mcp"]["servers"]["global-search"] = {"command": "search"}
+    cfg_path.write_text(json.dumps(written), encoding="utf-8")
+    loom_entry = written["mcp"]["servers"]["loom"]
+    scope = f"{settings['org']}/{settings['namespace']}"
+    assert loom_entry["headers"]["X-Loom-Code-Scope"] == scope
+
+    task_env = {
+        "mcp_only": True,
+        "mcp_servers": {
+            "bcp-search": {"command": "python", "args": ["server.py"]},
+        },
+        "disabled_tools": ["exec"],
+    }
+    base_agent = {
+        "runtime": {
+            "disable_plugins": False,
+            "disabled_plugin_names": ["loom"],
+            "disabled_tool_prefixes": ["loom_"],
+        }
+    }
+    memory_agent_cfg = _agent_config_for_memory_protocol(base_agent, {"plugin": "loom"})
+    memory_agent = OpenClawAgentAdapter(memory_agent_cfg)
+    memory_agent._task_env_info = task_env
+    memory_built = memory_agent._build_openclaw_config()
+
+    assert "plugins" not in memory_built
+    assert set(memory_built["mcp"]["servers"]) == {"bcp-search", "loom"}
+    assert memory_built["mcp"]["servers"]["loom"] == loom_entry
+    assert memory_built["mcp"]["servers"]["loom"]["headers"]["X-Loom-Code-Scope"] == scope
+    assert "global-search" not in memory_built["mcp"]["servers"]
+
+    baseline = OpenClawAgentAdapter(base_agent)
+    baseline._task_env_info = task_env
+    baseline_built = baseline._build_openclaw_config()
+    assert set(baseline_built["mcp"]["servers"]) == {"bcp-search"}
+    assert "loom" not in baseline_built["mcp"]["servers"]
+    assert "global-search" not in baseline_built["mcp"]["servers"]

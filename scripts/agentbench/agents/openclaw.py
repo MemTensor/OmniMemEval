@@ -106,6 +106,10 @@ class OpenClawAgentAdapter(AgentAdapter):
         if runtime.get("disable_plugins", False):
             config.pop("plugins", None)
             config.pop("mcp", None)
+        global_mcp_servers: dict = {}
+        global_mcp = config.get("mcp")
+        if isinstance(global_mcp, dict) and isinstance(global_mcp.get("servers"), dict):
+            global_mcp_servers = dict(global_mcp["servers"])
         if self._task_env_info.get("mcp_only"):
             config.pop("plugins", None)
             config.pop("mcp", None)
@@ -135,12 +139,16 @@ class OpenClawAgentAdapter(AgentAdapter):
         if self.config.get("tools"):
             config.setdefault("tools", {}).update(self.config["tools"])
         mcp_servers = self._task_env_info.get("mcp_servers") or {}
-        if mcp_servers:
+        mcp_only = bool(self._task_env_info.get("mcp_only"))
+        preserved_memory_servers = (
+            self._preserved_memory_mcp_servers(global_mcp_servers) if mcp_only else {}
+        )
+        if mcp_servers or preserved_memory_servers:
             mcp_section = {}
             for name, cfg in mcp_servers.items():
                 mcp_section[name] = self._build_mcp_server_entry(cfg)
-            if self._task_env_info.get("mcp_only"):
-                config["mcp"] = {"servers": mcp_section}
+            if mcp_only:
+                config["mcp"] = {"servers": {**preserved_memory_servers, **mcp_section}}
             else:
                 config.setdefault("mcp", {})["servers"] = mcp_section
         disabled_tools = self._task_env_info.get("disabled_tools") or []
@@ -160,6 +168,25 @@ class OpenClawAgentAdapter(AgentAdapter):
         self._filter_disabled_plugins(config)
         self._ensure_plugin_load_paths(config)
         return config
+
+    def _selected_memory_mcp_names(self) -> set[str]:
+        runtime = self._runtime()
+        names = runtime.get("memory_mcp_server_names") or []
+        return {str(name).strip().lower() for name in names if str(name).strip()}
+
+    def _preserved_memory_mcp_servers(self, global_servers: dict) -> dict:
+        """Keep the memory server selected for this run next to task MCP servers."""
+        selected = self._selected_memory_mcp_names()
+        if not selected:
+            return {}
+        preserved = {}
+        for name, value in global_servers.items():
+            if str(name).strip().lower() not in selected:
+                continue
+            if self._is_disabled_plugin_name(str(name)):
+                continue
+            preserved[name] = value
+        return preserved
 
     def _disabled_plugin_names(self) -> set[str]:
         runtime = self._runtime()

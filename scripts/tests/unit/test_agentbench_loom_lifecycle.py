@@ -30,6 +30,8 @@ class _FakeLoomState:
         self.extraction_polls: list[dict[str, Any]] = []
         self.list_page_size: int = 1000
         self.truncate_keys: set[str] = set()
+        self.bulk_get_missing: set[str] = set()
+        self.bulk_set_response: dict[str, Any] | None = None
         self.fail_health_status: int | None = None
 
 
@@ -54,6 +56,19 @@ def _start_fake_loom(state: _FakeLoomState):
             length = int(self.headers.get("Content-Length", "0"))
             body = json.loads(self.rfile.read(length).decode("utf-8") or "{}")
             state.calls.append((self.path, body))
+
+            if self.path == "/v1/me/service_accounts.create":
+                namespaces = body.get("namespaces") or []
+                ns = namespaces[0] if namespaces else ""
+                self._send(
+                    200,
+                    {
+                        "token": f"minted-{ns}",
+                        "saves_to": body.get("saves_to") or ns,
+                        "namespaces": namespaces,
+                    },
+                )
+                return
 
             if self.path == "/v1/namespace.register":
                 ns = body["namespace"]
@@ -142,23 +157,34 @@ def _start_fake_loom(state: _FakeLoomState):
                 results = {}
                 missing = []
                 for key in body.get("memory_keys", []):
-                    if key in by_key:
-                        results[key] = {"found": True, "value": by_key[key]["value"]}
-                    else:
+                    if key in state.bulk_get_missing or key not in by_key:
                         missing.append(key)
+                    else:
+                        results[key] = {"found": True, "value": by_key[key]["value"]}
                 self._send(200, {"results": results, "missing": missing})
                 return
 
             if self.path == "/v1/memory.bulk_set":
+                if state.bulk_set_response is not None:
+                    self._send(200, state.bulk_set_response)
+                    return
                 ns = body["namespace"]
                 bucket = state.memories.setdefault(ns, [])
+                written = []
                 for entry in body.get("entries", []):
                     stored = dict(entry)
                     stored["agent"] = body["agent"]
                     stored["user_id"] = body["user_id"]
                     stored["session_id"] = body["session_id"]
                     bucket.append(stored)
-                self._send(200, {"written": len(body.get("entries", []))})
+                    written.append(
+                        {
+                            "memory_key": entry.get("memory_key"),
+                            "version": 1,
+                            "conflict_verdict": "clear",
+                        }
+                    )
+                self._send(200, {"written": written})
                 return
 
             self._send(404, {"error": f"unknown path {self.path}"})
@@ -219,6 +245,7 @@ def test_configure_openclaw_train_and_test_modes(tmp_path, monkeypatch):
     monkeypatch.setenv("OMNIMEMEVAL_MEMORY_DOMAIN", "reasoning")
 
     settings = ll.resolve_settings()
+    scope = ll.mcp_scope_value(settings["org"], settings["namespace"])
     ll.configure_openclaw(settings, mode="train")
     written = json.loads(cfg_path.read_text(encoding="utf-8"))
     assert written["plugins"]["allow"] == ["brave"]
@@ -226,7 +253,10 @@ def test_configure_openclaw_train_and_test_modes(tmp_path, monkeypatch):
     assert written["mcp"]["servers"]["loom"] == {
         "url": "http://127.0.0.1:8123/mcp?toolset=core",
         "transport": "streamable-http",
-        "headers": {"Authorization": "Bearer writer-key"},
+        "headers": {
+            "Authorization": "Bearer writer-key",
+            "X-Loom-Code-Scope": scope,
+        },
     }
 
     ll.configure_openclaw(settings, mode="test")
@@ -234,7 +264,10 @@ def test_configure_openclaw_train_and_test_modes(tmp_path, monkeypatch):
     assert written_test["mcp"]["servers"]["loom"] == {
         "url": "http://127.0.0.1:8123/mcp?toolset=readonly",
         "transport": "streamable-http",
-        "headers": {"Authorization": "Bearer viewer-key"},
+        "headers": {
+            "Authorization": "Bearer viewer-key",
+            "X-Loom-Code-Scope": scope,
+        },
     }
 
     monkeypatch.setenv("LOOM_TEST_ALLOW_WRITES", "true")
@@ -242,6 +275,57 @@ def test_configure_openclaw_train_and_test_modes(tmp_path, monkeypatch):
     ll.configure_openclaw(settings_rw, mode="test")
     written_rw = json.loads(cfg_path.read_text(encoding="utf-8"))
     assert written_rw["mcp"]["servers"]["loom"]["url"] == "http://127.0.0.1:8123/mcp?toolset=core"
+    assert written_rw["mcp"]["servers"]["loom"]["headers"]["X-Loom-Code-Scope"] == scope
+
+
+def test_configure_openclaw_binds_each_domain_namespace(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOOM_API_KEY", "writer-key")
+    monkeypatch.setenv("LOOM_BASE_URL", "http://127.0.0.1:8123")
+    monkeypatch.delenv("LOOM_NAMESPACE", raising=False)
+    scopes = {}
+    for domain in ("reasoning", "software_engineering"):
+        cfg_path = _write_openclaw(tmp_path / domain)
+        monkeypatch.setenv("OPENCLAW_CONFIG", str(cfg_path))
+        monkeypatch.setenv("OMNIMEMEVAL_MEMORY_DOMAIN", domain)
+        settings = ll.resolve_settings(domain)
+        ll.configure_openclaw(settings, mode="train")
+        entry = json.loads(cfg_path.read_text(encoding="utf-8"))["mcp"]["servers"]["loom"]
+        expected_ns = ll.namespace_for_domain("omnimemeval-agentbench", domain)
+        scope = entry["headers"]["X-Loom-Code-Scope"]
+        assert settings["namespace"] == expected_ns
+        assert scope == f"{settings['org']}/{expected_ns}"
+        assert entry["url"] == "http://127.0.0.1:8123/mcp?toolset=core"
+        scopes[domain] = scope
+    assert scopes["reasoning"] != scopes["software_engineering"]
+
+
+def test_cli_configure_mints_a_token_for_each_domain_namespace(tmp_path, monkeypatch):
+    state = _FakeLoomState(expected_token="secret-tok")
+    server = _start_fake_loom(state)
+    try:
+        base_url = f"http://127.0.0.1:{server.server_address[1]}"
+        monkeypatch.setenv("LOOM_API_KEY", "secret-tok")
+        monkeypatch.setenv("LOOM_BASE_URL", base_url)
+        monkeypatch.delenv("LOOM_NAMESPACE", raising=False)
+        tokens = {}
+        for domain in ("reasoning", "software_engineering"):
+            cfg_path = _write_openclaw(tmp_path / domain)
+            monkeypatch.setenv("OPENCLAW_CONFIG", str(cfg_path))
+            monkeypatch.setenv("OMNIMEMEVAL_MEMORY_DOMAIN", domain)
+            assert ll.main(["configure"]) == 0
+            entry = json.loads(cfg_path.read_text(encoding="utf-8"))["mcp"]["servers"]["loom"]
+            namespace = ll.namespace_for_domain("omnimemeval-agentbench", domain)
+            assert entry["headers"]["X-Loom-Code-Scope"] == f"default/{namespace}"
+            assert entry["headers"]["Authorization"] == f"Bearer minted-{namespace}"
+            tokens[domain] = entry["headers"]["Authorization"]
+        assert tokens["reasoning"] != tokens["software_engineering"]
+        registered = [body for path, body in state.calls if path == "/v1/namespace.register"]
+        assert registered
+        assert {body["kind"] for body in registered} == {"memory"}
+        assert {body["traffic_class"] for body in registered} == {"bench"}
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 def test_configure_openclaw_missing_config_raises(tmp_path, monkeypatch):
@@ -477,9 +561,111 @@ def test_loom_yaml_end_to_end_with_command_memory_lifecycle(tmp_path, monkeypatc
         lifecycle.set_mode("test", "reasoning")
         oc_test = json.loads(cfg_path.read_text(encoding="utf-8"))
         assert oc_test["mcp"]["servers"]["loom"]["url"].endswith("/mcp?toolset=readonly")
+        assert oc_test["mcp"]["servers"]["loom"]["headers"]["X-Loom-Code-Scope"] == f"default/{ns}"
 
         lifecycle.restore("reasoning", backup_file)
         assert [row["memory_key"] for row in state.memories[ns]] == ["learned-1"]
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def _loom_settings(monkeypatch, tmp_path: Path, base_url: str, domain: str = "reasoning"):
+    monkeypatch.setenv("LOOM_API_KEY", "secret-tok")
+    monkeypatch.setenv("LOOM_BASE_URL", base_url)
+    monkeypatch.setenv("OPENCLAW_CONFIG", str(_write_openclaw(tmp_path)))
+    return ll.resolve_settings(domain)
+
+
+def test_export_fails_when_truncated_value_is_missing_from_bulk_get(tmp_path, monkeypatch):
+    state = _FakeLoomState(expected_token="secret-tok")
+    server = _start_fake_loom(state)
+    try:
+        base_url = f"http://127.0.0.1:{server.server_address[1]}"
+        settings = _loom_settings(monkeypatch, tmp_path, base_url)
+        ns = settings["namespace"]
+        state.truncate_keys = {"k-missing"}
+        state.bulk_get_missing = {"k-missing"}
+        state.memories[ns] = [
+            {
+                "memory_key": "k-missing",
+                "memory_type": "semantic",
+                "value": "Full value that must not be replaced by a preview",
+                "confidence": 1.0,
+                "source_trace": "train",
+                "tags": [],
+                "entities": [],
+                "pinned": False,
+                "agent": "openclaw",
+                "user_id": "-",
+                "session_id": "-",
+            }
+        ]
+        jsonl_path = tmp_path / "incomplete.jsonl"
+        with pytest.raises(RuntimeError, match="incomplete"):
+            ll.export_memories(settings, jsonl_path)
+        assert not jsonl_path.exists()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_import_fails_when_bulk_set_rejects_or_partially_writes(tmp_path, monkeypatch):
+    state = _FakeLoomState(expected_token="secret-tok")
+    server = _start_fake_loom(state)
+    try:
+        base_url = f"http://127.0.0.1:{server.server_address[1]}"
+        settings = _loom_settings(monkeypatch, tmp_path, base_url)
+        jsonl_path = tmp_path / "restore.jsonl"
+        jsonl_path.write_text(
+            "\n".join(
+                [
+                    json.dumps(
+                        {
+                            "memory_key": "kept",
+                            "memory_type": "semantic",
+                            "value": "kept value",
+                        }
+                    ),
+                    json.dumps(
+                        {
+                            "memory_key": "blocked",
+                            "memory_type": "semantic",
+                            "value": "blocked value",
+                        }
+                    ),
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        state.bulk_set_response = {
+            "written": [
+                {"memory_key": "blocked", "version": 0, "conflict_verdict": "blacklisted"}
+            ],
+            "skipped_blacklisted": ["blocked"],
+        }
+        single = tmp_path / "single.jsonl"
+        single.write_text(
+            json.dumps(
+                {"memory_key": "blocked", "memory_type": "semantic", "value": "blocked value"}
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        with pytest.raises(RuntimeError, match="skipped_blacklisted|version 0|rejected"):
+            ll.import_memories(settings, single, mode="append")
+
+        state.bulk_set_response = {
+            "written": [
+                {"memory_key": "kept", "version": 1, "conflict_verdict": "clear"},
+                {"memory_key": "blocked", "version": 0, "conflict_verdict": "blacklisted"},
+            ],
+            "skipped_blacklisted": ["blocked"],
+        }
+        with pytest.raises(RuntimeError, match="rejected or incomplete"):
+            ll.import_memories(settings, jsonl_path, mode="append")
     finally:
         server.shutdown()
         server.server_close()

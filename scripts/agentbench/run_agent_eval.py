@@ -138,6 +138,14 @@ def _agent_config_for_memory_protocol(agent_config: dict, memory_config: dict) -
     runtime["disabled_tool_prefixes"] = []
     runtime["disable_plugins"] = False
     runtime["home_mode"] = "isolated_copy"
+    plugin_name = str(memory_config.get("plugin") or "").strip()
+    configured_servers = memory_config.get("mcp_server_names")
+    if isinstance(configured_servers, list) and any(str(name).strip() for name in configured_servers):
+        runtime["memory_mcp_server_names"] = [
+            str(name).strip() for name in configured_servers if str(name).strip()
+        ]
+    elif plugin_name:
+        runtime["memory_mcp_server_names"] = [plugin_name]
 
     configured_links = list(runtime.get("home_links") or config.get("home_links") or [])
     memory_links = list(memory_config.get("home_links") or [])

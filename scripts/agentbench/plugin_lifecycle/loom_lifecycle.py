@@ -28,6 +28,34 @@ DEFAULT_ERASURE_POLL_TIMEOUT = 30.0
 DEFAULT_ERASURE_POLL_INTERVAL = 1.0
 MAX_LIST_LIMIT = 1000
 MAX_BULK_GET_KEYS = 500
+# Loom MCP connection binding: org/namespace. Code calls that omit a namespace
+# run there, and lifecycle clear/export/restore pass the same pair explicitly.
+MCP_SCOPE_HEADER = "X-Loom-Code-Scope"
+_SCOPE_PART = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+# memory.bulk_set verdicts that insert no row (version 0).
+_REFUSED_BULK_VERDICTS = frozenset(
+    {
+        "blacklisted",
+        "blacklist_unchecked",
+        "pinned",
+        "locked",
+        "rejected",
+        "checks_required",
+        "review_required",
+        "rejected_before",
+    }
+)
+# Aggregate fields whose keys were not inserted as live rows.
+_BULK_SET_REJECT_FIELDS = (
+    "skipped_pinned",
+    "skipped_locked",
+    "skipped_blacklisted",
+    "skipped_checks_required",
+    "skipped_review_required",
+    "rejected_pinned",
+    "proposed",
+    "identity_duplicates",
+)
 
 
 def _truthy(value: str | None) -> bool:
@@ -84,6 +112,18 @@ def namespace_for_domain(
     slug = _sanitize_ns_part(raw_domain, max_len=48, fallback="default")
     digest = hashlib.sha256(raw_domain.encode("utf-8")).hexdigest()[:8]
     return f"{clean_prefix}-{slug}-{digest}"
+
+
+def mcp_scope_value(org: str, namespace: str) -> str:
+    """Return the ``org/namespace`` value Loom reads from ``X-Loom-Code-Scope``."""
+    clean_org = org.strip()
+    clean_namespace = namespace.strip()
+    if not _SCOPE_PART.match(clean_org) or not _SCOPE_PART.match(clean_namespace):
+        raise ValueError(
+            "Loom MCP scope requires org and namespace to match "
+            "X-Loom-Code-Scope name rules"
+        )
+    return f"{clean_org}/{clean_namespace}"
 
 
 def build_mcp_url(base_url: str, toolset: str | None = None) -> str:
@@ -224,7 +264,10 @@ def register_namespace(settings: dict[str, Any]) -> dict[str, Any] | None:
         "owner_email": "omnimemeval@loom.local",
         "description": f"OmniMemEval AgentBench namespace {settings['namespace']}",
         "traffic_class": "bench",
-        "kind": "bench",
+        # Memory MCP calls that omit a namespace land only in a memory-kind
+        # namespace. kind bench is never that default, so the domain namespace
+        # is registered as memory and a scoped token saves there.
+        "kind": "memory",
     }
     return _post_json(
         settings["base_url"],
@@ -254,13 +297,21 @@ def configure_openclaw(settings: dict[str, Any], *, mode: str = "train") -> dict
     else:
         toolset = settings["test_toolset"]
 
-    token = settings["api_key"] if mode == "train" else settings["test_api_key"]
+    minted = str(settings.get("mcp_token") or "").strip()
+    if minted:
+        token = minted
+    elif mode == "train":
+        token = settings["api_key"]
+    else:
+        token = settings["test_api_key"]
     mcp_url = build_mcp_url(settings["base_url"], toolset)
+    scope = mcp_scope_value(str(settings["org"]), str(settings["namespace"]))
     servers[settings["server_name"]] = {
         "url": mcp_url,
         "transport": "streamable-http",
         "headers": {
             "Authorization": f"Bearer {token}",
+            MCP_SCOPE_HEADER: scope,
         },
     }
     _write_openclaw_config(settings["config_path"], cfg)
@@ -269,7 +320,49 @@ def configure_openclaw(settings: dict[str, Any], *, mode: str = "train") -> dict
         "mode": mode,
         "url": mcp_url,
         "namespace": settings["namespace"],
+        "scope": scope,
     }
+
+
+def _try_mint_mcp_token(settings: dict[str, Any], *, mode: str) -> str:
+    """Mint a bearer whose only namespace is this domain, or "" when mint is refused.
+
+    Loom fills an omitted memory namespace from the token workspace. A token
+    limited to this namespace, with saves_to set when it can write, is the
+    binding that sends agent memory reads and writes to the same namespace
+    clear, export, and restore already address.
+    """
+    role = "writer" if mode == "train" or settings.get("test_allow_writes") else "viewer"
+    digest = hashlib.sha256(
+        f"{settings['namespace']}:{mode}:{time.time_ns()}".encode("utf-8")
+    ).hexdigest()[:12]
+    payload: dict[str, Any] = {
+        "name": f"ome-{digest}",
+        "namespaces": [settings["namespace"]],
+        "role": role,
+    }
+    if role == "writer":
+        payload["saves_to"] = settings["namespace"]
+    try:
+        response = _post_json(
+            settings["base_url"],
+            settings["api_key"],
+            "/v1/me/service_accounts.create",
+            payload,
+            timeout=settings["timeout"],
+        )
+    except RuntimeError:
+        return ""
+    token = response.get("token") if isinstance(response, dict) else None
+    if not isinstance(token, str) or not token.strip():
+        return ""
+    saves_to = response.get("saves_to")
+    if role == "writer" and saves_to not in (None, "", settings["namespace"]):
+        return ""
+    namespaces = response.get("namespaces")
+    if isinstance(namespaces, list) and namespaces and settings["namespace"] not in namespaces:
+        return ""
+    return token.strip()
 
 
 def check_health(settings: dict[str, Any]) -> dict[str, Any]:
@@ -435,22 +528,36 @@ def _list_all_memories(settings: dict[str, Any]) -> list[dict[str, Any]]:
     return entries
 
 
+def _bulk_get_has_full_value(full_row: Any, *, missing: set[str], mem_key: str) -> bool:
+    if mem_key in missing:
+        return False
+    return (
+        isinstance(full_row, dict)
+        and full_row.get("found") is not False
+        and full_row.get("value") is not None
+    )
+
+
 def _hydrate_truncated_values(
     settings: dict[str, Any],
     entries: list[dict[str, Any]],
 ) -> None:
+    unresolved: list[str] = []
     grouped: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
     for entry in entries:
-        if entry.get("value_truncated") or entry.get("value") is None:
-            key = str(entry.get("memory_key") or "").strip()
-            if not key:
-                continue
-            ident = (
-                str(entry.get("agent") or DEFAULT_AGENT),
-                str(entry.get("user_id") or DEFAULT_SENTINEL),
-                str(entry.get("session_id") or DEFAULT_SENTINEL),
-            )
-            grouped.setdefault(ident, []).append(entry)
+        if not (entry.get("value_truncated") or entry.get("value") is None):
+            continue
+        key = str(entry.get("memory_key") or "").strip()
+        if not key:
+            if entry.get("value_truncated"):
+                unresolved.append("<missing memory_key>")
+            continue
+        ident = (
+            str(entry.get("agent") or DEFAULT_AGENT),
+            str(entry.get("user_id") or DEFAULT_SENTINEL),
+            str(entry.get("session_id") or DEFAULT_SENTINEL),
+        )
+        grouped.setdefault(ident, []).append(entry)
 
     for (agent, user_id, session_id), group_entries in grouped.items():
         by_key = {str(e["memory_key"]): e for e in group_entries}
@@ -471,15 +578,35 @@ def _hydrate_truncated_values(
                 },
                 timeout=settings["timeout"],
             )
-            results = data.get("results") or {}
-            if not isinstance(results, dict):
-                continue
-            for mem_key, full_row in results.items():
-                if not isinstance(full_row, dict) or full_row.get("found") is False:
-                    continue
-                if mem_key in by_key and full_row.get("value") is not None:
+            raw_results = data.get("results")
+            results = raw_results if isinstance(raw_results, dict) else None
+            missing = {
+                str(item)
+                for item in (data.get("missing") or [])
+                if str(item).strip()
+            }
+            for mem_key in chunk:
+                full_row = None if results is None else results.get(mem_key)
+                if _bulk_get_has_full_value(full_row, missing=missing, mem_key=mem_key):
                     by_key[mem_key]["value"] = full_row["value"]
                     by_key[mem_key]["value_truncated"] = False
+                elif by_key[mem_key].get("value_truncated"):
+                    unresolved.append(mem_key)
+
+    still_truncated = [
+        str(entry.get("memory_key") or "<missing memory_key>")
+        for entry in entries
+        if entry.get("value_truncated")
+    ]
+    for key in still_truncated:
+        if key not in unresolved:
+            unresolved.append(key)
+    if unresolved:
+        listed = ", ".join(unresolved)
+        raise RuntimeError(
+            "Loom export incomplete: truncated memory values were not recovered "
+            f"from memory.bulk_get: {listed}"
+        )
 
 
 def export_memories(settings: dict[str, Any], output_path: Path) -> dict[str, Any]:
@@ -535,6 +662,76 @@ def _to_bulk_set_entry(record: dict[str, Any]) -> dict[str, Any]:
     return entry
 
 
+def _reject_keys_from_bulk_field(value: Any) -> set[str]:
+    keys: set[str] = set()
+    if isinstance(value, dict):
+        keys.update(str(key) for key in value if str(key).strip())
+        return keys
+    if not isinstance(value, list):
+        return keys
+    for item in value:
+        if isinstance(item, str) and item.strip():
+            keys.add(item)
+        elif isinstance(item, dict):
+            raw_key = item.get("memory_key")
+            if raw_key is None:
+                raw_key = item.get("key")
+            if raw_key is not None and str(raw_key).strip():
+                keys.add(str(raw_key))
+    return keys
+
+
+def _accepted_bulk_set_count(response: dict[str, Any], batch: list[dict[str, Any]]) -> int:
+    """Count live inserts. Raise when any submitted entry was not inserted."""
+    written = response.get("written")
+    if not isinstance(written, list):
+        raise RuntimeError(
+            "Loom restore rejected: memory.bulk_set did not return per-entry results"
+        )
+    if len(written) != len(batch):
+        raise RuntimeError(
+            "Loom restore rejected: memory.bulk_set returned "
+            f"{len(written)} results for {len(batch)} entries"
+        )
+    rejected_keys: set[str] = set()
+    for field in _BULK_SET_REJECT_FIELDS:
+        rejected_keys.update(_reject_keys_from_bulk_field(response.get(field)))
+
+    problems: list[str] = []
+    accepted = 0
+    for entry, result in zip(batch, written):
+        key = str(entry.get("memory_key") or "").strip()
+        if not isinstance(result, dict):
+            problems.append(f"{key or '<missing memory_key>'}: result is not an object")
+            continue
+        result_key = result.get("memory_key")
+        if result_key is not None and str(result_key).strip() and str(result_key) != key:
+            problems.append(f"{key}: result key {result_key} does not match the submitted key")
+            continue
+        verdict = str(result.get("conflict_verdict") or "")
+        try:
+            version = int(result.get("version"))
+        except (TypeError, ValueError):
+            version = 0
+        named_in_reject_list = key in rejected_keys or (
+            result_key is not None and str(result_key) in rejected_keys
+        )
+        if version > 0 and verdict not in _REFUSED_BULK_VERDICTS and not named_in_reject_list:
+            accepted += 1
+            continue
+        detail = f"version {version}"
+        if verdict:
+            detail = f"{detail} verdict {verdict}"
+        if named_in_reject_list:
+            detail = f"{detail} listed as rejected"
+        problems.append(f"{key or '<missing memory_key>'}: {detail}")
+
+    if problems or accepted != len(batch):
+        listed = "; ".join(problems) if problems else "verified count does not match the batch"
+        raise RuntimeError(f"Loom restore rejected or incomplete: {listed}")
+    return accepted
+
+
 def import_memories(
     settings: dict[str, Any],
     input_path: Path,
@@ -574,7 +771,7 @@ def import_memories(
     for (agent, user_id, session_id), items in grouped.items():
         for idx in range(0, len(items), batch_size):
             batch = items[idx : idx + batch_size]
-            _post_json(
+            response = _post_json(
                 settings["base_url"],
                 settings["api_key"],
                 "/v1/memory.bulk_set",
@@ -588,7 +785,7 @@ def import_memories(
                 },
                 timeout=settings["timeout"],
             )
-            imported += len(batch)
+            imported += _accepted_bulk_set_count(response, batch)
 
     return {
         "namespace": settings["namespace"],
@@ -609,12 +806,15 @@ def main(argv: list[str] | None = None) -> int:
 
     if action == "configure":
         register_namespace(settings)
+        settings["mcp_token"] = _try_mint_mcp_token(settings, mode="train")
         out = configure_openclaw(settings, mode="train")
     elif action == "health":
         out = check_health(settings)
     elif action == "mode":
         if len(args) < 2:
             raise ValueError("mode requires train or test")
+        register_namespace(settings)
+        settings["mcp_token"] = _try_mint_mcp_token(settings, mode=args[1])
         out = configure_openclaw(settings, mode=args[1])
     elif action == "clear":
         out = clear_namespace(settings)
