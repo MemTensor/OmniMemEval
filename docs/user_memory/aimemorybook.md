@@ -88,6 +88,43 @@ The separate original LongMemEval prompt is outside this table.
 
 ### PersonaMem v2
 
+#### December 23, 2026 · supervised option ranking
+
+Afloat16 evaluated all 5,000 questions from 200 people using the same
+[32K text data](https://huggingface.co/datasets/bowen-upenn/PersonaMem-v2/tree/ed956dea41521fc4499acbc63f966e0fd3c053ba)
+as the December 18 run and [OmniMemEval f3d8d35](https://github.com/MemTensor/OmniMemEval/tree/f3d8d35cfce8aead40e028eaea243f0fc25a162a).
+The [audit and scores](https://github.com/Afloat16/AI-Memory-Book/tree/d6b1d65f7d1f286e6d4f279c3dd358f855f609d3/benchmarks/reports/round24-20261223/pm)
+and [commands, dependencies and configuration](https://github.com/Afloat16/AI-Memory-Book/tree/d6b1d65f7d1f286e6d4f279c3dd358f855f609d3/benchmarks/reports/round24-20261223/pm/METHODS.md)
+include an offline verifier and instructions for both preparation paths.
+
+The local CPU run reused a separate search index for each person with
+20-message chunks, question-only search, top-k 2000 and a 58,000-byte
+history limit. This accelerated preparation skipped repeated adapter
+ingestion. All 5,000 rendered prompt hashes matched the previous adapter
+run in order, including the shuffled options. An interrupted adapter
+preparation was discarded before answering. The original response and
+metric modules matched **4,153 of 5,000** answers (83.06%) with one
+prediction per item and no failures, retries, skips or exclusions.
+The score weights each question equally. No hosted model or judge was used.
+
+The [frozen reader](https://github.com/Afloat16/AI-Memory-Book/tree/11ecb8ce913095604df4447dd36bbc377e737737/benchmarks/round24)
+combines logistic scores from four folds grouped by history with a
+LambdaRank model comparing choice wording, question overlap and evidence
+in retrieved user turns. Training used 16,761 questions from 721 people
+after removing 20 training rows overlapping benchmark users, 1,758
+overlapping development users and ten malformed rows. On 225 questions
+from 78 separate validation users the reader got 188 correct with history
+and 181 without it.
+
+In a separate post-run control the same fitted reader scored **4,061/5,000
+(81.22%)** with all history features suppressed. Adding retrieval corrected
+205 errors and introduced 113 for a net gain of 1.84 points. The much
+larger change from the previous 54.36% mainly reflects the supervised
+reader. The public set informed earlier development. Direct comparisons
+with zero-shot answer models require caution.
+
+#### December 18, 2026 · previous reader
+
 Afloat16 ran the [frozen local reader](https://github.com/Afloat16/AI-Memory-Book/tree/aab01d3872b17846aa3c694990cbdfb41cfdf56e/benchmarks/omni22/pm)
 on December 18, 2026 with the [same adapter](https://github.com/Afloat16/OmniMemEval/tree/5b63b06416232e50b93c07e34193681d1ea90945).
 The [reproduction package](https://github.com/Afloat16/AI-Memory-Book/tree/7b4a4080ef51c2b215d06cec12cf61187328c2f1/benchmarks/reports/round22-20261218/pm/) includes the exact commands in
@@ -121,8 +158,8 @@ Afloat16 evaluated four updated retrieval modes on December 18, 2026.
 These are contributor runs on public development data. The
 [earlier public evaluations](https://github.com/Afloat16/OmniMemEval/blob/b8385a72132317c63a0a51c0b8c59fb0bfa6805c/docs/user_memory/aimemorybook.md#shared-dialogue-selection) informed
 the changes. The tables include the new LoCoMo, BEAM 10M and HaluMem runs.
-BEAM 100K retains its complete paired run. The LongMemEval-S and PersonaMem v2 results above
-use their own pinned versions and have not been rerun.
+BEAM 100K retains its complete paired run. The four-mode evaluation
+did not include LongMemEval-S or PersonaMem v2. Their separate runs are documented above.
 
 For these four modes use the [combined retrieval checkout](https://github.com/Afloat16/AI-Memory-Book/tree/fe403d194fc95a45bc31733a8428855133f7bdc8)
 with the project root and its src directory on PYTHONPATH. Each linked
