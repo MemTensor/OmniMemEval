@@ -22,9 +22,10 @@ the gold answer; repeated runs are averaged.
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
 [ThreadAtlas](../threadatlas.md#result-provenance) and
 [AI-Memory-Book](../aimemorybook.md#personamem-v2) rows are contributor-run.
-AI-Memory-Book uses a supervised local answer model. Wording patterns learned
-from the training choices can contribute to accuracy. Its context token count
-is unavailable because the model uses sparse text features.
+AI-Memory-Book uses a supervised local option ranker. On the same 5,000
+questions it scored 81.22% without history and 83.06% with retrieval.
+Wording patterns in the choices provide a strong signal. Its context token
+count is unavailable because the model uses sparse text features.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
 See [run notes and limitations](../results.md#contributor-run-notes) before
 comparing these rows.
@@ -46,7 +47,7 @@ comparing these rows.
 | LCM-X | local/self-hosted | 32.98 | 32.82 | 34.15 | 31.59 | 32.68 | 39.21 | 36.84 | 33.96 | 3,534 |
 | Maasv | local/self-hosted | 36.14 | 53.24 | 34.33 | 35.66 | 33.46 | 41.28 | 37.32 | 39.86 | 2,930 |
 | ThreadAtlas | local/self-hosted | 30.29 | 47.42 | 36.09 | 34.15 | 31.51 | 36.96 | 37.32 | 36.92 | 4,268 |
-| AI-Memory-Book | local | 43.86 | 57.82 | 66.20 | 48.95 | 92.17 | 37.34 | 43.22 | 54.36 | - |
+| AI-Memory-Book | local | 82.34 | 74.05 | 90.32 | 83.22 | 98.83 | 78.24 | 83.57 | 83.06 | - |
 
 ## Published Reference Results
 
