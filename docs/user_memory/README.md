@@ -8,7 +8,7 @@ This track evaluates memory backend APIs through a shared benchmark pipeline
 and adapter layer. Select a backend with `--lib` to evaluate memory products,
 self-hosted frameworks, or custom adapters under the same benchmark flow.
 
-There are 24 adapter entries covering 23 memory solutions (Zep and Graphiti
+There are 25 adapter entries covering 24 memory solutions (Zep and Graphiti
 have separate entries). Supported benchmarks are LoCoMo, LongMemEval, BEAM,
 PersonaMem v2, and HaluMem.
 
@@ -279,6 +279,7 @@ Supported backend keys are:
 | `counterparts` | [Counterparts setup and run configuration](./counterparts.md) |
 | `aimemorybook` | [AI-Memory-Book setup and run configuration](./aimemorybook.md) |
 | `loom` | [ClickHouse Loom setup and run configuration](./loom.md) |
+| `shilu` | [Shilu setup and run configuration](./shilu.md) |
 
 Follow the [adapter checklist](../../CONTRIBUTING.md#adding-a-user-memory-adapter)
 for integration, configuration, isolation, and testing, and the

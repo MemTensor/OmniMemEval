@@ -252,6 +252,19 @@ def ingest_session(client, session, frame, metadata):
         client.add(speaker_a_messages, speaker_a_user_id,
                    session_key=f"{speaker_a_user_id}:{session_key}")
 
+    # ── Shilu: one isolated store per conversation, verbatim turns ───────
+    elif frame == "shilu":
+        messages = []
+        for chat in session:
+            speaker = chat.get("speaker")
+            if speaker in (metadata["speaker_a"], metadata["speaker_b"]):
+                text = f"{speaker}: {chat['text']}"
+                if chat.get("blip_caption"):
+                    text += f" [image: {chat['blip_caption']}]"
+                messages.append({"role": "user", "content": text})
+        inject_time(messages, dt, frame)
+        client.add(messages, speaker_a_user_id, session_key=session_key)
+
     # ── Default: dual-speaker with inject_time ───────────────────────────
     else:
         inject_time(speaker_a_messages, dt, frame)
