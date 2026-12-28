@@ -54,35 +54,53 @@ The adapter smoke below calls neither model. Never commit the populated file.
 The cachly rows in [results.md](./results.md) come from a service package that
 is published as a versioned download, the
 [release cachly-aml-2026.12.28-booster28kb](https://github.com/cachly-dev/OmniMemEval/releases/tag/cachly-aml-2026.12.28-booster28kb).
-It holds Linux x86_64 binaries built from commit
+It holds two compiled Linux x86_64 executables (static Rust, symbols stripped;
+no Node.js and no JavaScript), the embedding and reranker service of the run, a
+start script and the run configuration. The engine is built from commit
 `6d6b1fa80edcc8b56fa56ab9249dc5a029170508` of a private repository (the source
-is not published and is not needed to run them), the embedding and reranker
-service of the run, a start script and the run configuration. The package runs
-the complete write and search workflow of that run. It needs no Valkey and no
-cachly account. The adapter in this repository is unchanged.
+is not published and is not needed to run the package). The add/search service
+is a Rust implementation of the bridge of that commit, checked byte for byte
+against the original bridge (see the checks below); it is not a build of the
+original JavaScript. The package runs the complete write and search workflow of
+that run. It needs no Valkey and no cachly account. The adapter in this
+repository is unchanged.
+
+The package is licensed for independent benchmark verification and
+reproduction only (`LICENSE-EVALUATION.txt`: Copyright Heinrich Neb / Cachly,
+all rights reserved; no commercial use, no redistribution, no reverse
+engineering, no decompilation, no derivative works). The text is also embedded
+in both executables; `bin/cachly-aml-service --license` prints it.
 
 | Release file | SHA-256 |
 | --- | --- |
-| `cachly-aml-2026.12.28-booster28kb-image.tar.gz` (container image, CPU; image ID `sha256:b826f225e03f2cb983e9807231821f52c2541522411f82e605b9d757b79589e9`) | `4c88ae78dd73703abb209921a551768c2628f56c550114737fc5d8a2ad3b753b` |
-| `cachly-aml-2026.12.28-booster28kb-linux-x64.tar.gz` (executables, start script, embedding and reranker service) | `b7fef2bb4238e9c2496fd0d54a642275831ad849c9ca0057874206357368232c` |
-| `run_config.json` (every switch, model, setting and command of the run, machine readable) | `4e35a7bab52e6c14278a53667e145586e1d2ba5bcacf8577424d0acd21bb4d67` |
-| `cachly-booster28kb.env` (the applied switches as an env file) | `3b25a3a5108bacab0d8f7608f20c2ad1420ccf4e5462bf0d4958c58568f87769` |
+| `cachly-aml-2026.12.28-booster28kb-image.tar.gz` (container image, CPU; image ID `sha256:b6c38f5cdc5512a4b8c8a2317bf76e1fea93fb7e4d0aa2d001c3c587d4911d32`) | `d7e565179e800259252392788c1d35b8f16233fb03c3a27d4aac42ceea386a38` |
+| `cachly-aml-2026.12.28-booster28kb-linux-x64.tar.gz` (executables, start script, embedding and reranker service, licence) | `5af0981e6cd439491dbe082d7c241f351108ef18806912cfad4ad84fa9e8cf94` |
+| `run_config.json` (every switch, model, setting and command of the run, machine readable) | `2eada0b4644f155bce160658032af5e19a231f040cad93c2dae9bee6c5e62c88` |
+| `cachly-booster28kb.env` (the applied switches as an env file) | `73820d4f9f48f034c5e1af1ed0f7251edff23dc937a8943dc1a79878ff8a115d` |
+| `LICENSE-EVALUATION.txt` (the evaluation licence) | `ad52ccc15980f9ccb626086ba140fb9465cbfa083c98c03e5c84431c5b4e0397` |
 
-`SHA256SUMS.txt` in the release lists these hashes; the tarball holds its own
+Inside the package: `bin/cachly-aml-service` has SHA-256
+`6359ba8daf96d02c623055e40a6a682a86e2f848ca2a89ff246f5abfef5c2429` and
+`bin/cachly-engine` has
+`3d9b6f78913501c9869afd614faa563cc49be8091f2e148a32143bb114a7cede`; both
+appear in `/health` under `paket`.
+
+`SHA256SUMS.txt` in the release lists these five hashes; the tarball holds its own
 `SHA256SUMS` for every file inside.
 
 **Container** (CPU only, which suits checking the workflow on small stores. The
-reranker is the slow part: in our smoke a search over 3 sessions took 2.8 to
-10.9 s on a CPU, where the run on a GPU had a search P50 of about 0.54 s. On a
-container with 3 vCPUs, a search over a full LoCoMo conversation (19 sessions)
-ran past the reranker time limit of 120 s in 3 of 3 searches and
-`zaehler.rerank_ausfall` counted 3; for contexts like those of the run, use the
-GPU host below):
+reranker is the slow part: in our smoke a search over 3 sessions took 4.3 to 10.5 s on
+a CPU, where the run on a GPU had a search P50 of about 0.54 s. On a container
+with 3 vCPUs, a search over a full LoCoMo conversation (19 sessions) ran past
+the reranker time limit of 120 s in 3 of 3 searches and `zaehler.rerank_ausfall`
+counted 3 (measured with an earlier build of this package, the models and the
+reranker service are the same); for contexts like those of the run, use the GPU
+host below):
 
 ```bash
 BASE=https://github.com/cachly-dev/OmniMemEval/releases/download/cachly-aml-2026.12.28-booster28kb
 curl -LO "$BASE/cachly-aml-2026.12.28-booster28kb-image.tar.gz"
-echo "4c88ae78dd73703abb209921a551768c2628f56c550114737fc5d8a2ad3b753b  cachly-aml-2026.12.28-booster28kb-image.tar.gz" | sha256sum -c
+echo "d7e565179e800259252392788c1d35b8f16233fb03c3a27d4aac42ceea386a38  cachly-aml-2026.12.28-booster28kb-image.tar.gz" | sha256sum -c
 docker load < cachly-aml-2026.12.28-booster28kb-image.tar.gz
 docker run --rm -p 127.0.0.1:8765:8765 -v aml-models:/models cachly-aml:2026.12.28-booster28kb
 ```
@@ -98,7 +116,7 @@ terminal and the harness in another):
 ```bash
 BASE=https://github.com/cachly-dev/OmniMemEval/releases/download/cachly-aml-2026.12.28-booster28kb
 curl -LO "$BASE/cachly-aml-2026.12.28-booster28kb-linux-x64.tar.gz"
-echo "b7fef2bb4238e9c2496fd0d54a642275831ad849c9ca0057874206357368232c  cachly-aml-2026.12.28-booster28kb-linux-x64.tar.gz" | sha256sum -c
+echo "5af0981e6cd439491dbe082d7c241f351108ef18806912cfad4ad84fa9e8cf94  cachly-aml-2026.12.28-booster28kb-linux-x64.tar.gz" | sha256sum -c
 tar xzf cachly-aml-2026.12.28-booster28kb-linux-x64.tar.gz && cd cachly-aml-2026.12.28-booster28kb
 python3 -m venv venv && venv/bin/pip install -r embed-rerank/requirements-gpu.txt
 AML_PYTHON=venv/bin/python ./start.sh
@@ -112,9 +130,9 @@ value works):
 curl -s http://127.0.0.1:8765/health
 ```
 
-`paket.source_commit` is the commit above, `paket.switches` lists the applied
-switches, and `paket.binary_sha256` and `paket.engine_sha256` are the hashes of
-the two executables. The profile is fixed in the binary: variables of the caller
+`paket.reference_commit` is the commit above, `paket.switches` lists the applied
+switches, `paket.binary_sha256` and `paket.engine_sha256` are the hashes of the
+two executables, and `paket.license` points to the evaluation licence. The profile is fixed in the binary: variables of the caller
 that name a switch are dropped at start. The names, values and meaning of every
 switch are in `run_config.json` and `cachly-booster28kb.env`; the
 [settings below](#2026-12-28-run) describe the same switches in words.
@@ -144,26 +162,40 @@ and counts the failure in `zaehler.rerank_ausfall`. The run tool of
 
 **Checks of the package** (Linux containers, 2026-12-28):
 
-- The packaged executable and the unchanged bridge source of the commit gave
-  byte identical responses in all 15 steps of an add, search, health and delete
-  sequence (3 sessions, 8 questions, stand-in embedding service).
+- The add/search service and the original bridge of commit
+  `6d6b1fa80edcc8b56fa56ab9249dc5a029170508` (its release binary and its
+  JavaScript source) gave byte identical responses in the same Linux container
+  with the same engine and a stand-in embedding service: all 15 steps of an add,
+  search, health and delete sequence (3 sessions, 8 questions); all 10
+  conversations of the public LoCoMo file (4546 of 4546 responses: every session
+  added, every question searched, health, delete); 1629 of 1629 responses to
+  seeded random and malformed requests; and 954,144 of 954,144 function level
+  cases (date phrases, speaker detection, word handling).
 - The published image and the published tarball (in a container without
   Node.js), each downloaded from the release without a login, ran with the real
   models on the CPU. Through this unchanged adapter the documented adapter smoke
   passed. A further smoke over 3 sessions and 8 questions passed: the reranker
   ran in 9 of 10 searches (the tenth had a single record) with 0 failures,
-  speaker focus acted in 7 and date anchoring in 3 of 10 searches.
+  speaker focus acted in 7 and date anchoring in 3 of 10 searches, the same
+  numbers as with the original bridge.
 - The documented harness command for the first two stages ran against the
-  published image: `./scripts/run_locomo_eval.sh --lib cachly --env .env.cachly
-  --version smoke --allow-empty-search 0 --from-step 1 --to-step 2`, in a Linux
-  container, with the settings of `env_examples/.env.cachly`. The data was one
-  LoCoMo conversation cut to its first 4 sessions and 3 questions, which a CPU
-  can rerank within the limit. Ingestion took 54 s and search 2 min 35 s; the
-  search status shows 3 successes and no failed user, the service counted 4
-  adds, 3 searches, 3 reranker calls and `rerank_ausfall` 0, and each context
-  holds about 26 to 27 KB of records. No answer or judge call was made.
+  published image and against the published tarball: `./scripts/run_locomo_eval.sh
+  --lib cachly --env .env.cachly --version smoke --allow-empty-search 0
+  --from-step 1 --to-step 2`, in a Linux container, with the settings of
+  `env_examples/.env.cachly`. The data was one LoCoMo conversation cut to its
+  first 4 sessions and 3 questions, which a CPU can rerank within the limit.
+  Against the image, ingestion took 42 s and search 1 min 54 s; the search status
+  shows 3 successes and no failed user, the service counted 4 adds, 3
+  searches, 3 reranker calls and `rerank_ausfall` 0, and the three contexts
+  (26,990, 26,990 and 26,356 bytes) equal the contexts that the original bridge
+  returned for the same data byte for byte. No answer or judge call was made.
 - All six model files match their SHA-256 values after the download of
   `embed-rerank/fetch-models.sh`.
+- The executables, the tarball and the image hold no JavaScript and no Node.js:
+  the image has no file ending in `.js`, `.mjs` or `.cjs` and no `node`
+  executable, a strings scan of both executables finds no JavaScript or Node.js
+  trace, and the licence text is found in both executables. The scan finds no
+  local path and no credential.
 
 **Not checked.** That this package returns the stored search contexts of the
 2026-12-28 run question for question (that run used a GPU, these checks a CPU,
@@ -172,9 +204,18 @@ benchmark run on the package, the write and search stages of LongMemEval and
 BEAM 100K (only those of LoCoMo ran, on the cut-down data above), the answer,
 judge and report stages, and the GPU start path: no NVIDIA GPU was available
 for these checks. `requirements-gpu.txt` names the same pinned
-`onnxruntime-gpu` package that the run installed. The executable bundles
-JavaScript in minified form and is not protected against reading. The service
-is provided for reviewing and reproducing these results.
+`onnxruntime-gpu` package that the run installed.
+
+**Known differences of the Rust service from the original bridge.** Date
+strings are read as ISO 8601 and as numbers; free formats such as `May 7, 2023`,
+which the original JavaScript date parser also accepts, are not parsed. One
+floating point step (`bytes ** 0.25`, the length damping) can differ from the
+original in the last binary digit for about 3 percent of lengths; no response
+differed in any of the checks above. The texts of low level errors, for example
+for a request body that is not JSON, follow the original closely but are not
+proven identical. The service talks to its embedding and reranker endpoints over
+`http://` only. The service is provided for reviewing and reproducing these
+results, under the evaluation licence.
 
 ## Service contract
 
