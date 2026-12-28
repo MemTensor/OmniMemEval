@@ -274,6 +274,7 @@ Supported backend keys are:
 | `maasv` | [Maasv setup and run configuration](./maasv.md) |
 | `threadatlas` | [ThreadAtlas setup and run configuration](./threadatlas.md) |
 | `cachly` | [cachly setup and run configuration](./cachly.md) |
+| `cortex` | [Cortex CLI setup and run configuration](./cortex.md) |
 | `cpersona` | [CPersona setup and run configuration](./cpersona.md) |
 | `excellent` | [Excellent setup and run configuration](./excellent.md) |
 | `counterparts` | [Counterparts setup and run configuration](./counterparts.md) |

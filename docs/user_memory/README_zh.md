@@ -258,6 +258,7 @@ LongMemEval、BEAM、PersonaMem v2 和 HaluMem 支持 `--streaming 1`，
 | `maasv` | [Maasv 安装与运行配置](./maasv.md) |
 | `threadatlas` | [ThreadAtlas 安装与运行配置](./threadatlas.md) |
 | `cachly` | [cachly 安装与运行配置](./cachly.md) |
+| `cortex` | [Cortex CLI 安装与运行配置](./cortex_zh.md) |
 | `cpersona` | [CPersona 安装与运行配置](./cpersona.md) |
 | `excellent` | [Excellent 安装与运行配置](./excellent.md) |
 | `counterparts` | [Counterparts 安装与运行配置](./counterparts.md) |

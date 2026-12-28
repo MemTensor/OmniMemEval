@@ -106,7 +106,7 @@ def inject_time(messages, dt, lib_name):
     if lib_name == "hindsight":
         return {"timestamp": iso}
 
-    if lib_name == "graphiti":
+    if lib_name in ("graphiti", "cortex"):
         return {"timestamp": iso}
 
     if lib_name == "memori":
@@ -130,6 +130,7 @@ def session_id_kwargs(lib_name, session_id):
     Different products use different parameter names:
 
     * ``conv_id``     — memos, everos
+    * ``session_id``  — cortex
     * ``session_key`` — cognee, backboard, memorylake, letta, hindsight
     * *(nothing)*     — all others
     """
@@ -137,6 +138,8 @@ def session_id_kwargs(lib_name, session_id):
         return {}
     if lib_name in _CONV_ID_LIBS:
         return {"conv_id": session_id}
+    if lib_name == "cortex":
+        return {"session_id": session_id}
     if lib_name in _SESSION_KEY_LIBS:
         return {"session_key": session_id}
     return {}

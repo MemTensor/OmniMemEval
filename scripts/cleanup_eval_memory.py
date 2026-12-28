@@ -128,7 +128,7 @@ def cleanup_locomo(client: Any, lib_name: str, version: str, dry_run: bool) -> N
     for conv_idx in range(n):
         a = f"locomo_exp_user_{conv_idx}_speaker_a_{version}"
         b = f"locomo_exp_user_{conv_idx}_speaker_b_{version}"
-        if lib_name == "supermemory":
+        if lib_name in ("supermemory", "cortex"):
             _delete_user_generic(client, lib_name, a, dry_run=dry_run)
             continue
         _delete_user_generic(client, lib_name, a, dry_run=dry_run)

@@ -17,7 +17,7 @@ from utils.env import load_env
 from utils.progress import track
 from utils.time import parse_locomo_time, to_iso, to_unix
 from utils.checkpoint import fsync_write_line
-from utils.ingest_helpers import inject_time, AddCallTimer
+from utils.ingest_helpers import inject_time, session_id_kwargs, AddCallTimer
 from client_factory import SUPPORTED_LIBS, DEFAULT_LIB
 
 
@@ -206,19 +206,20 @@ def ingest_session(client, session, frame, metadata):
         inject_time(messages, dt, frame)
         client.add(messages, speaker_a_user_id, session_key=session_key)
 
-    # ── cachly: one shared brain per conversation ────────────────────────
+    # ── cachly and Cortex: one shared store per conversation ──────────────
     # LoCoMo ships a description with every shared photo (blip_caption), and
-    # some questions ask about these photos. cachly keeps it with the message,
+    # some questions ask about these photos. Keep it with the message,
     # as the Hindsight client does.
-    elif frame == "cachly":
+    elif frame in ("cachly", "cortex"):
         spoken = [c for c in session if c.get("speaker") in (metadata["speaker_a"], metadata["speaker_b"])]
         messages = [
             {**msg, "content": msg["content"] + f" [image: {chat['blip_caption']}]"}
             if chat.get("blip_caption") else msg
             for chat, msg in zip(spoken, speaker_a_messages)
         ]
-        inject_time(messages, dt, frame)
-        client.add(messages, speaker_a_user_id)
+        time_kw = inject_time(messages, dt, frame)
+        sess_kw = session_id_kwargs(frame, session_key)
+        client.add(messages, speaker_a_user_id, **sess_kw, **time_kw)
 
     # ── CPersona: one store per conversation, each session stored once ──
     # The speaker-A view carries both speakers' turns. The record id must be
@@ -311,7 +312,7 @@ def process_user(conv_idx, frame, locomo_df, version, success_records, f, clear=
             else:
                 client.delete(speaker_a_user_id)
                 client.delete(speaker_b_user_id)
-        elif frame == "supermemory" and clear:
+        elif frame in ("supermemory", "cortex") and clear:
             client.delete(speaker_a_user_id)
         elif clear and hasattr(client, "delete"):
             client.delete(speaker_a_user_id)
