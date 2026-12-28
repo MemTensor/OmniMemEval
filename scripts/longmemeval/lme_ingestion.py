@@ -140,7 +140,13 @@ def ingest_conv(lme_df, version, conv_idx, frame, success_records, f, clear=Fals
 
     failed_sessions = []
     pending_success_records = []
-    for idx, session in enumerate(sessions):
+    order = range(len(sessions))
+    if frame == "counterparts":
+        # Counterparts writes each session with the memories written so far, so it takes
+        # them in time order (stable on ties); record keys keep the dataset index.
+        order = sorted(order, key=lambda i: parse_lme_time(dates[i]))
+    for idx in order:
+        session = sessions[idx]
         record_key = f"{conv_idx}_{idx}"
         if record_key not in success_records:
             session_id = user_id + "_lme_exper_session_" + str(idx)
