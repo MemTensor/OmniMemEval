@@ -71,9 +71,13 @@ cachly account. The adapter in this repository is unchanged.
 `SHA256SUMS.txt` in the release lists these hashes; the tarball holds its own
 `SHA256SUMS` for every file inside.
 
-**Container** (CPU only, which suits checking the workflow: in our smoke a
-search took 2.8 to 10.9 s on a CPU, where the run on a GPU had a search P50 of
-about 0.54 s):
+**Container** (CPU only, which suits checking the workflow on small stores. The
+reranker is the slow part: in our smoke a search over 3 sessions took 2.8 to
+10.9 s on a CPU, where the run on a GPU had a search P50 of about 0.54 s. On a
+container with 3 vCPUs, a search over a full LoCoMo conversation (19 sessions)
+ran past the reranker time limit of 120 s in 3 of 3 searches and
+`zaehler.rerank_ausfall` counted 3; for contexts like those of the run, use the
+GPU host below):
 
 ```bash
 BASE=https://github.com/cachly-dev/OmniMemEval/releases/download/cachly-aml-2026.12.28-booster28kb
@@ -149,18 +153,28 @@ and counts the failure in `zaehler.rerank_ausfall`. The run tool of
   passed. A further smoke over 3 sessions and 8 questions passed: the reranker
   ran in 9 of 10 searches (the tenth had a single record) with 0 failures,
   speaker focus acted in 7 and date anchoring in 3 of 10 searches.
+- The documented harness command for the first two stages ran against the
+  published image: `./scripts/run_locomo_eval.sh --lib cachly --env .env.cachly
+  --version smoke --allow-empty-search 0 --from-step 1 --to-step 2`, in a Linux
+  container, with the settings of `env_examples/.env.cachly`. The data was one
+  LoCoMo conversation cut to its first 4 sessions and 3 questions, which a CPU
+  can rerank within the limit. Ingestion took 54 s and search 2 min 35 s; the
+  search status shows 3 successes and no failed user, the service counted 4
+  adds, 3 searches, 3 reranker calls and `rerank_ausfall` 0, and each context
+  holds about 26 to 27 KB of records. No answer or judge call was made.
 - All six model files match their SHA-256 values after the download of
   `embed-rerank/fetch-models.sh`.
 
 **Not checked.** That this package returns the stored search contexts of the
 2026-12-28 run question for question (that run used a GPU, these checks a CPU,
 and floating point rounding can order near ties differently), a complete
-benchmark run on the package, and the GPU start path: no NVIDIA GPU was
-available for these checks. `requirements-gpu.txt` names the same pinned
+benchmark run on the package, the write and search stages of LongMemEval and
+BEAM 100K (only those of LoCoMo ran, on the cut-down data above), the answer,
+judge and report stages, and the GPU start path: no NVIDIA GPU was available
+for these checks. `requirements-gpu.txt` names the same pinned
 `onnxruntime-gpu` package that the run installed. The executable bundles
-JavaScript in minified form
-and is not protected against reading. The service is provided for reviewing and
-reproducing these results.
+JavaScript in minified form and is not protected against reading. The service
+is provided for reviewing and reproducing these results.
 
 ## Service contract
 
