@@ -13,11 +13,16 @@ or embed anything itself.
   against `@cachly-dev/mcp-server` 0.10.218 (LoCoMo), the service of 0.10.253
   (BEAM 100K) and the service at cachly-mcp commit `9ad8c8aee423`
   (LongMemEval; 0.10.253 plus a time-zone fix). These are the services of the
-  [earlier runs](#earlier-runs). The runs of 2026-12-28 used a service build
-  from a private repository; see [2026-12-28 run](#2026-12-28-run).
+  [earlier runs](#earlier-runs). The runs of 2026-12-28 used a different
+  service build, published as a versioned binary package (source private); see
+  [Run the 2026-12-28 service](#run-the-2026-12-28-service) and
+  [2026-12-28 run](#2026-12-28-run).
 - Service code for the add/search endpoints of the earlier runs:
   <https://github.com/cachly-dev/cachly-mcp/tree/main/aml-service> (contract,
   start and settings in its README).
+- Service package of the 2026-12-28 run (binaries, container image and run
+  configuration):
+  <https://github.com/cachly-dev/OmniMemEval/releases/tag/cachly-aml-2026.12.28-booster28kb>.
 
 ## Setup
 
@@ -30,8 +35,11 @@ python -m pip install -r requirements_user_memory.txt
 cp env_examples/.env.cachly .env.cachly
 ```
 
-Start the service in front of a cachly Brain (Valkey and the embedding service
-must be reachable by the service). Then edit `.env.cachly`:
+Start a service. For the rows of 2026-12-28, start the downloadable package of
+[Run the 2026-12-28 service](#run-the-2026-12-28-service). For the
+[earlier runs](#earlier-runs), start the service in front of a cachly Brain
+(Valkey and the embedding service must be reachable by the service). Then edit
+`.env.cachly`:
 
 | Variable | Meaning |
 | --- | --- |
@@ -40,6 +48,119 @@ must be reachable by the service). Then edit `.env.cachly`:
 
 Configure the answer and judge endpoints and keys locally for benchmark runs.
 The adapter smoke below calls neither model. Never commit the populated file.
+
+## Run the 2026-12-28 service
+
+The cachly rows in [results.md](./results.md) come from a service package that
+is published as a versioned download, the
+[release cachly-aml-2026.12.28-booster28kb](https://github.com/cachly-dev/OmniMemEval/releases/tag/cachly-aml-2026.12.28-booster28kb).
+It holds Linux x86_64 binaries built from commit
+`6d6b1fa80edcc8b56fa56ab9249dc5a029170508` of a private repository (the source
+is not published and is not needed to run them), the embedding and reranker
+service of the run, a start script and the run configuration. The package runs
+the complete write and search workflow of that run. It needs no Valkey and no
+cachly account. The adapter in this repository is unchanged.
+
+| Release file | SHA-256 |
+| --- | --- |
+| `cachly-aml-2026.12.28-booster28kb-image.tar.gz` (container image, CPU; image ID `sha256:b826f225e03f2cb983e9807231821f52c2541522411f82e605b9d757b79589e9`) | `4c88ae78dd73703abb209921a551768c2628f56c550114737fc5d8a2ad3b753b` |
+| `cachly-aml-2026.12.28-booster28kb-linux-x64.tar.gz` (executables, start script, embedding and reranker service) | `b7fef2bb4238e9c2496fd0d54a642275831ad849c9ca0057874206357368232c` |
+| `run_config.json` (every switch, model, setting and command of the run, machine readable) | `4e35a7bab52e6c14278a53667e145586e1d2ba5bcacf8577424d0acd21bb4d67` |
+| `cachly-booster28kb.env` (the applied switches as an env file) | `3b25a3a5108bacab0d8f7608f20c2ad1420ccf4e5462bf0d4958c58568f87769` |
+
+`SHA256SUMS.txt` in the release lists these hashes; the tarball holds its own
+`SHA256SUMS` for every file inside.
+
+**Container** (CPU only, which suits checking the workflow: in our smoke a
+search took 2.8 to 10.9 s on a CPU, where the run on a GPU had a search P50 of
+about 0.54 s):
+
+```bash
+BASE=https://github.com/cachly-dev/OmniMemEval/releases/download/cachly-aml-2026.12.28-booster28kb
+curl -LO "$BASE/cachly-aml-2026.12.28-booster28kb-image.tar.gz"
+echo "4c88ae78dd73703abb209921a551768c2628f56c550114737fc5d8a2ad3b753b  cachly-aml-2026.12.28-booster28kb-image.tar.gz" | sha256sum -c
+docker load < cachly-aml-2026.12.28-booster28kb-image.tar.gz
+docker run --rm -p 127.0.0.1:8765:8765 -v aml-models:/models cachly-aml:2026.12.28-booster28kb
+```
+
+The first start downloads about 4.5 GB of models into the volume and checks six
+SHA-256 values; the service is ready when `curl -s http://127.0.0.1:8765/health`
+answers.
+
+**GPU host** (as in the run, one NVIDIA RTX 4080 SUPER; needs the NVIDIA driver,
+Python 3 (the checks used 3.12), `curl` and `sha256sum`; run the service in one
+terminal and the harness in another):
+
+```bash
+BASE=https://github.com/cachly-dev/OmniMemEval/releases/download/cachly-aml-2026.12.28-booster28kb
+curl -LO "$BASE/cachly-aml-2026.12.28-booster28kb-linux-x64.tar.gz"
+echo "b7fef2bb4238e9c2496fd0d54a642275831ad849c9ca0057874206357368232c  cachly-aml-2026.12.28-booster28kb-linux-x64.tar.gz" | sha256sum -c
+tar xzf cachly-aml-2026.12.28-booster28kb-linux-x64.tar.gz && cd cachly-aml-2026.12.28-booster28kb
+python3 -m venv venv && venv/bin/pip install -r embed-rerank/requirements-gpu.txt
+AML_PYTHON=venv/bin/python ./start.sh
+```
+
+Check the service, then point the adapter at it (`CACHLY_AML_URL=http://127.0.0.1:8765`
+in `.env.cachly`; the service does not check `CACHLY_AML_KEY`, so any non-empty
+value works):
+
+```bash
+curl -s http://127.0.0.1:8765/health
+```
+
+`paket.source_commit` is the commit above, `paket.switches` lists the applied
+switches, and `paket.binary_sha256` and `paket.engine_sha256` are the hashes of
+the two executables. The profile is fixed in the binary: variables of the caller
+that name a switch are dropped at start. The names, values and meaning of every
+switch are in `run_config.json` and `cachly-booster28kb.env`; the
+[settings below](#2026-12-28-run) describe the same switches in words.
+
+Run each benchmark in two parts against the same running service (it keeps its
+data in memory, so do not restart it in between), with `V` a version name of
+your choice and the answer and judge endpoints of your `.env.cachly`:
+
+```bash
+# Part 1: write and search (BEAM 100K, LongMemEval, LoCoMo, in this order as in the run)
+./scripts/run_beam_eval.sh   --lib cachly --env .env.cachly --version V --allow-empty-search 0 --scale 100k --from-step 1 --to-step 2
+./scripts/run_lme_eval.sh    --lib cachly --env .env.cachly --version V --allow-empty-search 0 --from-step 1 --to-step 2
+./scripts/run_locomo_eval.sh --lib cachly --env .env.cachly --version V --allow-empty-search 0 --from-step 1 --to-step 2
+curl -s http://127.0.0.1:8765/health      # zaehler.rerank_ausfall must be 0
+
+# Part 2: answer, judge and report on the stored search results
+./scripts/run_beam_eval.sh   --lib cachly --env .env.cachly --version V --allow-empty-search 0 --scale 100k --from-step 3
+./scripts/run_lme_eval.sh    --lib cachly --env .env.cachly --version V --allow-empty-search 0 --from-step 3
+./scripts/run_locomo_eval.sh --lib cachly --env .env.cachly --version V --allow-empty-search 0 --from-step 3
+```
+
+The harness settings of the run were `WORKERS` 2 (default), `LLM_WORKERS` 10,
+`TOPK` 20, `NUM_RUNS` 1 and no streaming for LongMemEval. The check after the
+search stage matters: if a reranker call fails, the service continues without it
+and counts the failure in `zaehler.rerank_ausfall`. The run tool of
+2026-12-28 stopped before paying for answers in that case.
+
+**Checks of the package** (Linux containers, 2026-12-28):
+
+- The packaged executable and the unchanged bridge source of the commit gave
+  byte identical responses in all 15 steps of an add, search, health and delete
+  sequence (3 sessions, 8 questions, stand-in embedding service).
+- The published image and the published tarball (in a container without
+  Node.js), each downloaded from the release without a login, ran with the real
+  models on the CPU. Through this unchanged adapter the documented adapter smoke
+  passed. A further smoke over 3 sessions and 8 questions passed: the reranker
+  ran in 9 of 10 searches (the tenth had a single record) with 0 failures,
+  speaker focus acted in 7 and date anchoring in 3 of 10 searches.
+- All six model files match their SHA-256 values after the download of
+  `embed-rerank/fetch-models.sh`.
+
+**Not checked.** That this package returns the stored search contexts of the
+2026-12-28 run question for question (that run used a GPU, these checks a CPU,
+and floating point rounding can order near ties differently), a complete
+benchmark run on the package, and the GPU start path: no NVIDIA GPU was
+available for these checks. `requirements-gpu.txt` names the same pinned
+`onnxruntime-gpu` package that the run installed. The executable bundles
+JavaScript in minified form
+and is not protected against reading. The service is provided for reviewing and
+reproducing these results.
 
 ## Service contract
 
@@ -104,7 +225,9 @@ cachly API token, search also asks the API's cross-encoder reranker
 
 ## Adapter smoke
 
-Against a running service, this ingests one user, searches, and deletes it:
+Against a running service (for the package of 2026-12-28, with
+`CACHLY_AML_URL=http://127.0.0.1:8765`), this ingests one user, searches, and
+deletes it:
 
 ```bash
 python - <<'PY'
@@ -192,12 +315,18 @@ service; they are not in the result tables.
 - **Service build.** The service answers the same AML contract
   (`memory-api-v1.1`) as the earlier runs, so this adapter and its requests are
   unchanged. The build is from a private repository (commit
-  `6d6b1fa80edcc8b56fa56ab9249dc5a029170508`). The public
-  [cachly-mcp](https://github.com/cachly-dev/cachly-mcp) repository does not
-  contain it or the settings below, so these rows cannot be reproduced from
-  public code.
+  `6d6b1fa80edcc8b56fa56ab9249dc5a029170508`) and is not in the public
+  [cachly-mcp](https://github.com/cachly-dev/cachly-mcp) repository. It is
+  published as a versioned binary package, with the settings below as a machine
+  readable `run_config.json`, in the
+  [release cachly-aml-2026.12.28-booster28kb](https://github.com/cachly-dev/OmniMemEval/releases/tag/cachly-aml-2026.12.28-booster28kb);
+  start steps, hashes and checks are in
+  [Run the 2026-12-28 service](#run-the-2026-12-28-service). The earlier runs
+  used the public cachly-mcp service.
 
-Query-time settings of that build, in words. The counts are searches in which
+Query-time settings of that build, in words. The exact switch names and values
+are in `run_config.json` and, for a running service, in `paket.switches` of
+`GET /health`. The counts are searches in which
 the setting was applied, read from the service's own counters during the search
 stage; the counters are not stored in the archive. For date anchoring, the
 stored contexts show a visible annotation of the form `[phrase = date]` in

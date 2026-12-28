@@ -58,10 +58,11 @@ The cachly row is a single contributor run of 2026-12-28 (500 of 500 questions,
 no failed or skipped records). Context Tokens is 3,185,547 answer prompt tokens
 / 500 calls, rounded to 6,371. It replaces the run of 2026-11-14 (89.60, 4,564
 tokens), which stays documented in
-[cachly earlier runs](../cachly.md#earlier-runs). The service build and its
-query-time settings are not public; see
-[cachly 2026-12-28 run](../cachly.md#2026-12-28-run) for the settings, the
-tuning history and the records.
+[cachly earlier runs](../cachly.md#earlier-runs). The service build is
+published as a versioned binary package with its run configuration (the source
+is private); see [Run the 2026-12-28 service](../cachly.md#run-the-2026-12-28-service)
+to start it and [cachly 2026-12-28 run](../cachly.md#2026-12-28-run) for the
+settings, the tuning history and the records.
 
 ## Published Reference Results
 
