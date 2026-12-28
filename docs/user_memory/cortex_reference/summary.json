@@ -1,0 +1,100 @@
+{
+  "longmemeval_s": {
+    "dataset": "longmemeval/longmemeval_s_cleaned.json",
+    "dataset_sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+    "records_sha256": "f35d9cc58f04cf37910a1eb163de73180f78948c21e738522e23a02916b64e52",
+    "categories": {
+      "single-session-user": [
+        70,
+        70
+      ],
+      "single-session-assistant": [
+        55,
+        56
+      ],
+      "single-session-preference": [
+        30,
+        30
+      ],
+      "temporal-reasoning": [
+        129,
+        133
+      ],
+      "multi-session": [
+        130,
+        133
+      ],
+      "knowledge-update": [
+        78,
+        78
+      ]
+    },
+    "overall": [
+      492,
+      500
+    ],
+    "date": "2026-12-24",
+    "cortex_revision": "59a68074c34cc0a8419b7d7be744eb09ff341f83",
+    "reader": "Claude Sonnet",
+    "judge": "Claude Haiku",
+    "max_context_chars": 64000,
+    "archive_sha256": {
+      "run_s_final.py": "87bd2f346f6f55982f7de3073805a52a6bd06405a6319a9e004b4e51c7943141",
+      "report_s500.py": "a773d70aad3182efea153b7d329923f35b40be1268f3fa8503b044a0cf367c13",
+      "reader_prompt.md": "fc3d15ddce0dc502918d87a8fb80d5306503309bd2fed3e4dcecefd7100bd376",
+      "judge_prompt.md": "115f50014a626c4f40f6d699e4d9b822333547a45eaca8b43fbdf8e5bd788a15",
+      "evaluate_qa.py": "ecce9c4c79dc89d99534ac17b383a5cbb5b9f0c69ee98adaf0684742e3d95251"
+    }
+  },
+  "locomo": {
+    "dataset": "locomo/locomo10.json",
+    "dataset_sha256": "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4",
+    "records_sha256": "27c30159fb2b0c72b6d845bb02d96cf339b35dbda06b52ca33da1d6d4a4b86c1",
+    "categories": {
+      "1": [
+        267,
+        282
+      ],
+      "2": [
+        302,
+        321
+      ],
+      "3": [
+        91,
+        96
+      ],
+      "4": [
+        822,
+        841
+      ]
+    },
+    "splits": {
+      "practice": [
+        732,
+        765
+      ],
+      "kept": [
+        750,
+        775
+      ]
+    },
+    "overall": [
+      1482,
+      1540
+    ],
+    "date": "2026-12-27",
+    "cortex_revision": "7b897ec951d8a68c66a66d028941b5832d398884",
+    "reader": "claude-opus-5-6",
+    "judge": "gpt-4o-mini-2024-07-18",
+    "max_context_chars": 12000,
+    "archive_sha256": {
+      "locomo.py": "1c50067c5afe2051e89633b1d660b6b9f29668b62ddd1fd22311a46787569203",
+      "packs.py": "8d4ec52f5e5f2c62e6d0917a14f8000f1edb871d85c2c13f91a5b4377ef0c1d2",
+      "openai_mark.py": "1b539df78cf15536d423f837e7fd942e1d3edbcfc7271a90ca721dc21c5fc883",
+      "ASK": "697cfaabd2ff32d20962bb43e3032d6b6bf69b5adc7e7d65f444caa867b1d021",
+      "SYSTEM": "cb8717a603da23739d88337ab1ad61e9a8960e5ad3d5744841fe82be238473b2",
+      "judge.txt": "bdb039992e4d9edbb4a0145a2df71260b79f84976a71bab468ee4fd7c8ef69ed",
+      "cortex-7b897ec9.exe": "8dbc9a63329e345fc27beccc43fb7a4bb5cbf08763988d5b15e1ec94ea1196d6"
+    }
+  }
+}
