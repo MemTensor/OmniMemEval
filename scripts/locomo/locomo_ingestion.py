@@ -252,6 +252,18 @@ def ingest_session(client, session, frame, metadata):
         client.add(speaker_a_messages, speaker_a_user_id,
                    session_key=f"{speaker_a_user_id}:{session_key}")
 
+    # ── KYB: both speaker views, photo captions kept, per-session keys ───
+    # Entry keys hash the session key, so each session needs its own.
+    elif frame == "kyb":
+        spoken = [c for c in session if c.get("speaker") in (metadata["speaker_a"], metadata["speaker_b"])]
+        for view in (speaker_a_messages, speaker_b_messages):
+            for chat, msg in zip(spoken, view):
+                if chat.get("blip_caption"):
+                    msg["content"] += f" (description of attached image: {chat['blip_caption']})"
+            inject_time(view, dt, frame)
+        client.add(speaker_a_messages, speaker_a_user_id, session_key=session_key)
+        client.add(speaker_b_messages, speaker_b_user_id, session_key=session_key)
+
     # ── Default: dual-speaker with inject_time ───────────────────────────
     else:
         inject_time(speaker_a_messages, dt, frame)

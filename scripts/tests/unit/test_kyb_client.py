@@ -264,3 +264,42 @@ def test_indexing_completion_and_timeout(client, monkeypatch):
     monkeypatch.setattr(client, "_get", lambda *a, **kw: response({"vectors_pending": 1}))
     with pytest.raises(TimeoutError):
         client.await_indexing(timeout=0)
+
+
+LOCOMO_META = {
+    "session_date": "1:56 pm on 8 May, 2023", "conv_idx": 0, "session_key": "session_1",
+    "speaker_a": "Caroline", "speaker_b": "Melanie",
+    "speaker_a_user_id": "u_a", "speaker_b_user_id": "u_b",
+}
+LOCOMO_TURNS = [
+    {"speaker": "Melanie", "text": "Look at this!", "blip_caption": "a sunset with a palm tree"},
+    {"speaker": "Caroline", "text": "Lovely."},
+]
+
+
+def test_locomo_ingestion_keeps_captions_roles_and_session_keys(client, store):
+    from scripts.locomo.locomo_ingestion import ingest_session
+
+    ingest_session(client, LOCOMO_TURNS, "kyb", dict(LOCOMO_META))
+    assert len(store) == 2
+    for user, first in (("u_a", "assistant"), ("u_b", "user")):
+        (entry,) = [e for e in store.values() if e["tags"] == [_tag(user)]]
+        second = "user" if first == "assistant" else "assistant"
+        assert entry["body"] == (
+            f"{first}: Melanie: Look at this! (description of attached image: a sunset with a palm tree)\n"
+            f"{second}: Caroline: Lovely."
+        )
+        assert entry["event_date"] == "2023-05-08"
+    # A turn without a caption is stored unchanged.
+    ingest_session(client, LOCOMO_TURNS[1:], "kyb", dict(LOCOMO_META, session_key="plain"))
+    assert any(e["body"] == "assistant: Caroline: Lovely." for e in store.values())
+
+
+def test_locomo_same_day_sessions_get_distinct_keys_and_retry_is_stable(client, store):
+    from scripts.locomo.locomo_ingestion import ingest_session
+
+    for key in ("session_1", "session_2"):
+        ingest_session(client, LOCOMO_TURNS, "kyb", dict(LOCOMO_META, session_key=key))
+    assert len(store) == 4
+    ingest_session(client, LOCOMO_TURNS, "kyb", dict(LOCOMO_META, session_key="session_2"))
+    assert len(store) == 4
