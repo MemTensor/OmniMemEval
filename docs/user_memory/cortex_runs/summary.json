@@ -1,0 +1,151 @@
+{
+  "author": "Algol",
+  "provider_dates_utc": [
+    "2026-12-28"
+  ],
+  "cortex_commit": "55393148d0316c31aa7eaa4dd70ff683dadbc9f3",
+  "linux_cli_sha256": "f7ed86511a6001fa90cffd3234f7c4dbc2d0d834052d4d7731389609997554f0",
+  "adapter_commit": "3ecd8f87c4fdb19b666eab571183ba2cefaa3430",
+  "scripts_sha256": {
+    "client_factory/cortex_client.py": "b2111675c74f70b7d30294935d240b6e1c597b7b3be996fc65a2f6e77a03ba78",
+    "utils/prompts.py": "0e0eadc6a476a89f8d5f8b60e37a0139585b998e228152e66a95109bedb71bbe",
+    "longmemeval/lme_eval.py": "5064f8236f52a8546f0df67a48141fbe38e583da2a58c3e12edca51024a81306",
+    "longmemeval/lme_responses.py": "ecddbc7d4c9acc5e5e5bb5c33fa877a8c385594e2ba12cc534569e1f3bbf9eb1",
+    "locomo/locomo_responses.py": "3f0e455e85328d2a5d6f34e189c6f303b757569b1df5a833fc72502853eac75e",
+    "locomo/locomo_eval.py": "dfc7cc818e094b6a41620e23033438a82c3f9cde857fc67e8859b40d99feb64b"
+  },
+  "native_cap_characters": 36000,
+  "top_k": 20,
+  "judgments_per_question": 1,
+  "upper_nano_usd": 2445093450,
+  "benchmarks": {
+    "lme": {
+      "dataset_sha256": "d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442",
+      "search_sha256": "85b199cc0b8a91e43610a766c967b41c5859f157fdd420ad5a151b19c08b0a0c",
+      "reader_text_sequence_sha256": "d15e2c6b4182627c34ac457027acacb2a1961edeec2c0317fa5f952b879d8ffa",
+      "records_sha256": "8c80f55e4900fa0f28e3dde3f35d3f84ef7856cb1e898c23e1af53f8d8efbbd2",
+      "scores": {
+        "categories": {
+          "single-session-user": [
+            69,
+            70
+          ],
+          "single-session-assistant": [
+            55,
+            56
+          ],
+          "single-session-preference": [
+            27,
+            30
+          ],
+          "temporal-reasoning": [
+            111,
+            133
+          ],
+          "multi-session": [
+            89,
+            133
+          ],
+          "knowledge-update": [
+            70,
+            78
+          ]
+        },
+        "overall": [
+          421,
+          500
+        ]
+      },
+      "usage": {
+        "answer": {
+          "model": "gpt-4.1-mini-2025-04-14",
+          "attempts": 500,
+          "completed_calls": 500,
+          "failed_attempts": 0,
+          "timed_out_attempts": 0,
+          "prompt_tokens": 2855184,
+          "completion_tokens": 55360,
+          "cached_tokens": 0,
+          "cost_nano_usd": 1230649600,
+          "upper_nano_usd": 1230649600
+        },
+        "judge": {
+          "model": "gpt-4o-mini-2024-07-18",
+          "attempts": 500,
+          "completed_calls": 500,
+          "failed_attempts": 0,
+          "timed_out_attempts": 0,
+          "prompt_tokens": 275673,
+          "completion_tokens": 3000,
+          "cached_tokens": 0,
+          "cost_nano_usd": 43150950,
+          "upper_nano_usd": 43150950
+        }
+      },
+      "final_failed": 0,
+      "final_skipped": 0,
+      "final_timeouts": 0,
+      "outside_scope": 0
+    },
+    "locomo": {
+      "dataset_sha256": "79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4",
+      "search_sha256": "0e56cc80691c93eefea8c7754842542a1fb32305d5b4a45e2a902160e7c40cc3",
+      "reader_text_sequence_sha256": "a6dc4a29af017a6fe44431f9d11b371eb4d3ec887e4cb15df9a635e920c98d7f",
+      "records_sha256": "0f58900aa84c36cfcad9d35685d5d5dab22b8fb8ce0f1ed8c97d2cd124f6ec28",
+      "scores": {
+        "categories": {
+          "4": [
+            752,
+            841
+          ],
+          "1": [
+            190,
+            282
+          ],
+          "2": [
+            251,
+            321
+          ],
+          "3": [
+            55,
+            96
+          ]
+        },
+        "overall": [
+          1248,
+          1540
+        ]
+      },
+      "usage": {
+        "answer": {
+          "model": "gpt-4.1-mini-2025-04-14",
+          "attempts": 1540,
+          "completed_calls": 1540,
+          "failed_attempts": 0,
+          "timed_out_attempts": 0,
+          "prompt_tokens": 2499635,
+          "completion_tokens": 39495,
+          "cached_tokens": 8192,
+          "cost_nano_usd": 1060588400,
+          "upper_nano_usd": 1060588400
+        },
+        "judge": {
+          "model": "gpt-4o-mini-2024-07-18",
+          "attempts": 1540,
+          "completed_calls": 1540,
+          "failed_attempts": 0,
+          "timed_out_attempts": 0,
+          "prompt_tokens": 701070,
+          "completion_tokens": 9240,
+          "cached_tokens": 0,
+          "cost_nano_usd": 110704500,
+          "upper_nano_usd": 110704500
+        }
+      },
+      "final_failed": 0,
+      "final_skipped": 0,
+      "final_timeouts": 0,
+      "outside_scope": 446
+    }
+  }
+}

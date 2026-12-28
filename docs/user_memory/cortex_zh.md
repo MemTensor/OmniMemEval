@@ -64,3 +64,35 @@ bash scripts/run_locomo_eval.sh --lib cortex --env .env.cortex-locomo \
 LoCoMo 在同一份对话中保存双方发言及数据集提供的图片说明。
 标准回答阶段会合并内容相同的两段发言人上下文。请单独统计实际回答提示词的
 token 数。历史 Cortex 实验使用语义检索和不同的模型，其分数不能代表此适配器。
+
+## 结果来源
+
+[Algol 的运行记录、设置和验证脚本](./cortex_runs/README.md)覆盖清洗后的
+LongMemEval-S 和 LoCoMo 第 1 至 4 类问题。两个公开题集均用于开发。
+结果见[跨基准汇总](./results.md#result-summary)。评测在本地运行 0.9.3 CLI，
+使用推荐的 OpenAI 日期版本回答模型、评分模型和仓库标准提示词。
+记忆后端不调用生成模型。0.9.3 版可执行文件尚未[公开发布](https://github.com/0ryant/cortex-releases/releases)。目前可离线核验记录，完整复现需使用此版本。
+
+独立复现时请先运行上文两条全量检索命令。在两个私有配置文件中设置
+`ANSWER_API_KEY` 和 `EVAL_API_KEY`，沿用模板中的模型标识和提供商端点。
+设置 `LLM_MAX_RETRIES=3`、`LLM_TIMEOUT_SECONDS=180`。
+以下步骤会向所选提供商发送问题、上下文及评分数据，并产生费用。请先设置预算。
+请勿将保存的提示词和回答提交至 Git。
+
+```bash
+for step in 3 4 5; do
+  stop=(--to-step "$step")
+  if [[ "$step" == 5 ]]; then stop=(); fi
+  bash scripts/run_lme_eval.sh --lib cortex --env .env.cortex-lme \
+    --version native_s2 --workers 3 --top-k 20 --num-runs 1 \
+    --llm-workers 6 --save-model-input 1 --from-step "$step" "${stop[@]}" || break
+  bash scripts/run_locomo_eval.sh --lib cortex --env .env.cortex-locomo \
+    --version native_l2 --workers 2 --top-k 20 --num-runs 1 \
+    --llm-workers 6 --save-model-input 1 --from-step "$step" "${stop[@]}" || break
+done
+```
+
+原始运行使用本地网关统计用量并限制总费用。此示例直接连接配置的端点，
+**不会强制执行预算上限**。复现时可更改凭据、本地路径和传输端点。
+各阶段应保持检索结果和 `--version` 一致。禁用全部失败跳过选项。
+报告分数前请逐阶段检查两个数据集的状态和覆盖范围。

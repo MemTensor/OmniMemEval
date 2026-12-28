@@ -71,3 +71,41 @@ LoCoMo stores both speakers and supplied image captions in a shared transcript.
 The standard response step merges identical speaker sections. Count the actual
 answer prompt tokens separately from the native pack size. Historical Cortex
 runs with semantic retrieval and different models do not measure this adapter.
+
+## Result provenance
+
+[Algol's run records, settings and verifier](./cortex_runs/README.md) cover
+the cleaned LongMemEval-S file and LoCoMo categories 1–4. Both public sets were
+used for development. See the [cross-benchmark table](./results.md#result-summary)
+for results. These runs used a local 0.9.3 CLI, the recommended dated OpenAI
+reader and judge, and the repository's standard prompts. The memory backend
+used no generative model. The matching 0.9.3 binary is pending [public release](https://github.com/0ryant/cortex-releases/releases).
+You can verify the records offline now. A complete rerun requires that binary.
+
+For an independent run, first complete the two full retrieval commands above.
+In the separate private files set `ANSWER_API_KEY` and `EVAL_API_KEY` and
+use the model identifiers and provider endpoints in the template.
+Set `LLM_MAX_RETRIES=3` and `LLM_TIMEOUT_SECONDS=180`. The following steps
+send the questions, context and grading data to the configured provider
+and incur charges. Set a budget first. Keep private answers and saved
+prompts out of Git.
+
+```bash
+for step in 3 4 5; do
+  stop=(--to-step "$step")
+  if [[ "$step" == 5 ]]; then stop=(); fi
+  bash scripts/run_lme_eval.sh --lib cortex --env .env.cortex-lme \
+    --version native_s2 --workers 3 --top-k 20 --num-runs 1 \
+    --llm-workers 6 --save-model-input 1 --from-step "$step" "${stop[@]}" || break
+  bash scripts/run_locomo_eval.sh --lib cortex --env .env.cortex-locomo \
+    --version native_l2 --workers 2 --top-k 20 --num-runs 1 \
+    --llm-workers 6 --save-model-input 1 --from-step "$step" "${stop[@]}" || break
+done
+```
+
+The recorded run used a local gateway for metering and a combined spending
+cap. This example connects directly to the configured endpoints and **does
+not enforce a cap**. Authentication, private paths and the transport URL
+can differ for a replay. Keep the same search results and `--version` across
+steps. Disable all skip-on-failure flags. Verify both status files and
+coverage after each stage before reporting scores.

@@ -16,6 +16,8 @@ adversarial questions and covers 1,540 questions.
 
 ## Reproduced Results
 
+[Cortex](../cortex.md#result-provenance) is a contributor-run local CLI on public development data.
+
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
 [cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance),
 [CPersona](../cpersona.md#result-provenance), [Counterparts](../counterparts.md#result-provenance) and
@@ -55,6 +57,7 @@ comparing these rows.
 | CPersona | local/self-hosted | 88.70 | 78.01 | 83.18 | 63.54 | 84.03 | 4,441 |
 | Counterparts | local/self-hosted | 96.79 | 93.26 | 92.83 | 94.79 | 95.19 | 6,227 |
 | AI-Memory-Book | local | 96.08 | 88.65 | 90.03 | 75.00 | 92.14 | 11,060 |
+| Cortex | local/self-hosted | 89.42 | 67.38 | 78.19 | 57.29 | 81.04 | 1,623 |
 
 The MemOS row uses the 2026-12-18 cloud run: 1,396/1,540 correct, with no failed
 or skipped questions. The [cloud-search update in #37](https://github.com/MemTensor/OmniMemEval/pull/37)

@@ -19,6 +19,8 @@ questions; it is not the unweighted mean of the six category percentages.
 
 ## Reproduced Results
 
+[Cortex](../cortex.md#result-provenance) is a contributor-run local CLI on public development data.
+
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
 [cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance),
 [CPersona](../cpersona.md#result-provenance), [Excellent](../excellent.md#result-provenance) and
@@ -53,6 +55,7 @@ comparing these rows.
 | CPersona | local/self-hosted | 97.14 | 94.64 | 96.67 | 86.47 | 85.71 | 88.46 | 89.60 | 4,262 |
 | Excellent | local | 95.71 | 98.21 | 80.00 | 78.95 | 76.69 | 84.62 | 83.80 | 25,247 |
 | AI-Memory-Book | local | 100.00 | 100.00 | 96.67 | 96.24 | 90.23 | 98.72 | 96.00 | 13,381 |
+| Cortex | local/self-hosted | 98.57 | 98.21 | 90.00 | 83.46 | 66.92 | 89.74 | 84.20 | 5,710 |
 
 ## Published Reference Results
 
