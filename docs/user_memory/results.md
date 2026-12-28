@@ -84,7 +84,7 @@ the reproduced OmniMemEval scores.
 | MemOS | 90.65 | 89.20 | 66.87 | 56.75 | 40.58 | 80.91 |
 | LCM-X | 78.83 | 87.00 | 71.84 | 63.32 | 33.96 | 81.68 |
 | Maasv | 87.73 | 91.20 | 76.38 | 65.09 | 39.86 | 82.29 |
-| cachly | 90.71 | 89.60 | 73.04 | - | - | - |
+| cachly | 91.56 | 90.40 | 75.70 | - | - | - |
 | ThreadAtlas | 88.90 | 87.00 | 73.12 | - | 36.92 | 83.82 |
 | CPersona | 84.03 | 89.60 | - | - | - | - |
 | Excellent | - | 83.80 | 75.88 | 62.87 | - | - |
@@ -100,7 +100,7 @@ run history are maintained in the linked backend documentation.
 | --- | --- |
 | [LCM-X](./lcmx.md#result-provenance) / LCM-X maintainers | OpenRouter receipts do not confirm the exact dated answer-model revision or equivalence to direct OpenAI calls; they do not establish a different model either. [BEAM 10M](./lcmx.md#beam-10m-run-2026-10-22) is a separate run. |
 | [Maasv](./maasv.md#result-provenance) / Maasv team | Direct OpenAI dated models; self-hosted, closed-source backend. Public records support artifact arithmetic and answer/judge replay. |
-| [cachly](./cachly.md#result-provenance) / Heinrich Neb | Direct OpenAI dated models; private reranker and disclosed benchmark-driven tuning. LongMemEval replaces an earlier run affected by a time-zone fault. |
+| [cachly](./cachly.md#result-provenance) / Heinrich Neb | Run of 2026-12-28, one run per benchmark on harness `f3d8d35` without local changes. OpenAI dated models, reached through a local pass-through service that forwards requests unchanged and caps spending. Service build from a private repository, with disclosed benchmark-driven tuning; public `bge-m3` embeddings and `bge-reranker-v2-m3` reranker. Public records support artifact arithmetic; answer and judge were not replayed. These rows replace the runs of 2026-10-30 to 2026-11-14, which stay documented in the backend doc together with the internal runs made since. |
 | [ThreadAtlas](./threadatlas.md#result-provenance) / Justin Hoffman | Baseline memory reading uses the dated model, with every session read during the run. LoCoMo uses the latest of three full runs, not their maximum. Earlier reference runs used different memory-reading settings. |
 | [Excellent](./excellent.md#result-provenance) / Excellent team | Direct OpenAI dated models; local, closed-source engine with no generative model. Pre-registered runs; BEAM retrieval was developed on the same BEAM sets, with 12 conversations held out from 2026-12-10 and reported separately; ranking was developed on 399 of the 500 LongMemEval-S questions. LongMemEval-S judging resumed after a missing-package crash, with answers unchanged. A BEAM 1M run (no table column) is in the backend doc. Public records support artifact arithmetic and answer/judge replay. An 8,000-token-budget arm is reported in the backend doc. |
 | [CPersona](./cpersona.md#result-provenance) / CPersona project (Cloto-dev) | Direct OpenAI models; the judge used the `gpt-4o-mini` alias, observed resolving to the dated model on the run day, without per-call snapshot records. Self-hosted, no generative model in the backend. Run on harness `0b1ea8d` with this adapter as a patch; LongMemEval reused calibration from an earlier store of the same data, and all 500 questions were used for development or release checks. |

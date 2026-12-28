@@ -48,11 +48,20 @@ comparing these rows.
 | MemOS | cloud | 100.00 | 100.00 | 100.00 | 89.47 | 78.95 | 84.62 | 89.20 | 4,151 |
 | LCM-X | local/self-hosted | 95.71 | 94.64 | 96.67 | 85.71 | 75.19 | 92.31 | 87.00 | 5,164 |
 | Maasv | local/self-hosted | 98.57 | 98.21 | 93.33 | 89.47 | 86.47 | 89.74 | 91.20 | 3,999 |
-| cachly | local/self-hosted | 100.00 | 98.21 | 86.67 | 87.97 | 83.46 | 88.46 | 89.60 | 4,564 |
+| cachly | local/self-hosted | 100.00 | 98.21 | 93.33 | 88.72 | 84.96 | 87.18 | 90.40 | 6,371 |
 | ThreadAtlas | local/self-hosted | 100.00 | 96.43 | 93.33 | 84.21 | 77.44 | 87.18 | 87.00 | 4,351 |
 | CPersona | local/self-hosted | 97.14 | 94.64 | 96.67 | 86.47 | 85.71 | 88.46 | 89.60 | 4,262 |
 | Excellent | local | 95.71 | 98.21 | 80.00 | 78.95 | 76.69 | 84.62 | 83.80 | 25,247 |
 | AI-Memory-Book | local | 100.00 | 100.00 | 96.67 | 96.24 | 90.23 | 98.72 | 96.00 | 13,381 |
+
+The cachly row is a single contributor run of 2026-12-28 (500 of 500 questions,
+no failed or skipped records). Context Tokens is 3,185,547 answer prompt tokens
+/ 500 calls, rounded to 6,371. It replaces the run of 2026-11-14 (89.60, 4,564
+tokens), which stays documented in
+[cachly earlier runs](../cachly.md#earlier-runs). The service build and its
+query-time settings are not public; see
+[cachly 2026-12-28 run](../cachly.md#2026-12-28-run) for the settings, the
+tuning history and the records.
 
 ## Published Reference Results
 

@@ -48,7 +48,7 @@ comparing these rows.
 | MemOS | cloud | 93.58 | 89.36 | 89.41 | 72.92 | 90.65 | 2,539 |
 | LCM-X | local/self-hosted | 84.30 | 66.31 | 79.75 | 64.58 | 78.83 | 1,659 |
 | Maasv | local/self-hosted | 91.80 | 82.98 | 85.98 | 71.88 | 87.73 | 1,551 |
-| cachly | local/self-hosted | 95.01 | 87.94 | 86.29 | 76.04 | 90.71 | 6,673 |
+| cachly | local/self-hosted | 95.12 | 87.94 | 89.72 | 77.08 | 91.56 | 7,038 |
 | ThreadAtlas | local/self-hosted | 93.22 | 85.11 | 86.29 | 70.83 | 88.90 | 6,213 |
 | CPersona | local/self-hosted | 88.70 | 78.01 | 83.18 | 63.54 | 84.03 | 4,441 |
 | Counterparts | local/self-hosted | 94.65 | 87.59 | 89.10 | 75.00 | 90.97 | 3,868 |
@@ -61,6 +61,15 @@ Answer/judge calls used an OpenAI-compatible gateway with `gpt-4.1-mini` /
 `gpt-4o-mini` aliases; answer usage reported `gpt-4.1-mini-2025-04-14`, while the
 judge's dated revision was not recorded. Context Tokens is 3,909,475 answer
 prompt tokens / 1,540 calls, rounded to 2,539.
+
+The cachly row is a single contributor run of 2026-12-28 (1,540 of 1,540
+questions, no failed or skipped records). Context Tokens is 10,837,916 answer
+prompt tokens / 1,540 calls, rounded to 7,038. It replaces the run of
+2026-10-30 (90.71, 6,673 tokens), which stays documented in
+[cachly earlier runs](../cachly.md#earlier-runs). The service build and its
+query-time settings are not public; see
+[cachly 2026-12-28 run](../cachly.md#2026-12-28-run) for the settings, the
+tuning history and the records.
 
 ## Published Reference Results
 
