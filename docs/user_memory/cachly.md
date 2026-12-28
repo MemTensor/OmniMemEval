@@ -369,10 +369,12 @@ service; they are not in the result tables.
   so the model name the API returned for those is not recorded.
 - **Service build.** The service answers the same AML contract
   (`memory-api-v1.1`) as the earlier runs, so this adapter and its requests are
-  unchanged. The build is from a private repository (commit
-  `6d6b1fa80edcc8b56fa56ab9249dc5a029170508`) and is not in the public
-  [cachly-mcp](https://github.com/cachly-dev/cachly-mcp) repository. It is
-  published as a versioned binary package, with the settings below as a machine
+  unchanged. The run used a build from a private repository (commit
+  `6d6b1fa80edcc8b56fa56ab9249dc5a029170508`) that is not in the public
+  [cachly-mcp](https://github.com/cachly-dev/cachly-mcp) repository. The
+  versioned binary package of that service holds the engine of that commit and
+  a Rust implementation of its add/search bridge, checked byte for byte against
+  the original bridge. It is published with the settings below as a machine
   readable `run_config.json`, in the
   [release cachly-aml-2026.12.28-booster28kb](https://github.com/cachly-dev/OmniMemEval/releases/tag/cachly-aml-2026.12.28-booster28kb);
   start steps, hashes and checks are in
