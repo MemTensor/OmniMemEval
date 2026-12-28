@@ -260,6 +260,16 @@ def test_long_turns_are_split_losslessly_under_native_limits(cli, content):
     assert "".join(row["text"] for row in records) == content
 
 
+def test_embedded_byte_order_mark_is_escaped_but_text_is_preserved(cli):
+    content = "before\ufeffafter\ufeff"
+    client = create_client("cortex")
+    client.add([{"role": "user", "content": content}], "u", session_id="s")
+    payload = next(cli.root.glob("u-*/*.txt")).read_bytes()
+    assert b"\\ufeff" in payload and "\ufeff".encode() not in payload
+    assert json.loads(payload)["text"] == content
+    assert client.search("before", "u") == ["user: " + content]
+
+
 def test_replayed_session_is_idempotent_and_changed_payload_is_rejected(cli):
     for action in ("created", "unchanged"):
         result = create_client("cortex").add([{"role": "user", "content": "a"}], "u", session_id="s1")

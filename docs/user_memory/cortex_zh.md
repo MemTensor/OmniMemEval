@@ -42,9 +42,9 @@ bash scripts/run_lme_eval.sh --lib cortex --env .env.cortex-smoke \
 
 ```bash
 bash scripts/run_lme_eval.sh --lib cortex --env .env.cortex-lme \
-  --version native_s1 --workers 3 --top-k 20 --num-runs 1 --to-step 2
+  --version native_s2 --workers 3 --top-k 20 --num-runs 1 --to-step 2
 bash scripts/run_locomo_eval.sh --lib cortex --env .env.cortex-locomo \
-  --version native_l1 --workers 2 --top-k 20 --num-runs 1 --to-step 2
+  --version native_l2 --workers 2 --top-k 20 --num-runs 1 --to-step 2
 ```
 
 继续前检查各自 `*_search_status.json` 的计数和失败记录。
@@ -55,7 +55,7 @@ bash scripts/run_locomo_eval.sh --lib cortex --env .env.cortex-locomo \
 
 ## 传给回答模型的内容
 
-适配器为每条消息保存时间、角色和文本。序列化后单行超过 36,000 个字符或
+适配器为每条消息保存时间、角色和文本。JSON 中的 U+FEFF 会进行转义，解码后还原原文。序列化后单行超过 36,000 个字符或
 64 KiB 时会按顺序切分，保留角色和时间。CLI 按会话进行词法排序，
 不使用嵌入、压缩或直接生成回答。`CORTEX_MAX_CHARS` 的取值为 1 至 36,000，
 默认值为 36,000，限制原生证据包的字符数。适配器将引用与已保存的字节逐一核对，

@@ -31,7 +31,8 @@ _SETUP = threading.Lock()
 # Separate clients share locks within OmniMemEval's threaded runners.
 _LOCKS = [threading.Lock() for _ in range(128)]
 _HEX = re.compile("[a-f0-9]{64}")
-_CONTROLS = {i: f"\\u{i:04x}" for i in range(0x7F, 0xA0)}
+# Escape embedded BOMs as JSON too. The native file decoder rejects raw U+FEFF.
+_CONTROLS = {i: f"\\u{i:04x}" for i in (*range(0x7F, 0xA0), 0xFEFF)}
 
 
 def _require(ok: bool, detail: str) -> None:

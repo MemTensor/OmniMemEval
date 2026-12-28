@@ -44,9 +44,9 @@ For full retrieval, copy the template to `.env.cortex-lme` and
 
 ```bash
 bash scripts/run_lme_eval.sh --lib cortex --env .env.cortex-lme \
-  --version native_s1 --workers 3 --top-k 20 --num-runs 1 --to-step 2
+  --version native_s2 --workers 3 --top-k 20 --num-runs 1 --to-step 2
 bash scripts/run_locomo_eval.sh --lib cortex --env .env.cortex-locomo \
-  --version native_l1 --workers 2 --top-k 20 --num-runs 1 --to-step 2
+  --version native_l2 --workers 2 --top-k 20 --num-runs 1 --to-step 2
 ```
 
 Check the status counts and failures in each `*_search_status.json` before
@@ -58,7 +58,8 @@ Keep credential files and unredacted outputs out of Git.
 
 ## What reaches the reader
 
-The adapter writes timestamp, role and text per message. Oversized messages are
+The adapter writes timestamp, role and text per message. It escapes embedded
+U+FEFF characters in JSON so decoding recovers the original text. Oversized messages are
 split into ordered fragments with the same role and time when a serialized row
 exceeds 36,000 characters or 64 KiB. It uses the CLI's lexical session ranking
 with no embeddings, compaction or generated answers. `CORTEX_MAX_CHARS`
