@@ -66,6 +66,29 @@ Afloat16 于 2026 年 12 月 18 日使用[适配器固定版本](https://github.
 
 ### PersonaMem v2
 
+#### 2026 年 12 月 23 日 · 监督式选项排序
+
+Afloat16 使用与 12 月 18 日相同的 [32K 文本数据](https://huggingface.co/datasets/bowen-upenn/PersonaMem-v2/tree/ed956dea41521fc4499acbc63f966e0fd3c053ba)
+和 [OmniMemEval f3d8d35](https://github.com/MemTensor/OmniMemEval/tree/f3d8d35cfce8aead40e028eaea243f0fc25a162a)
+完成 200 名用户的 5,000 道题。[逐题记录与结果](https://github.com/Afloat16/AI-Memory-Book/tree/d6b1d65f7d1f286e6d4f279c3dd358f855f609d3/benchmarks/reports/round24-20261223/pm)
+和[复现说明](https://github.com/Afloat16/AI-Memory-Book/tree/d6b1d65f7d1f286e6d4f279c3dd358f855f609d3/benchmarks/reports/round24-20261223/pm/METHODS.md)提供离线校验程序、依赖版本、配置和两种输入准备方式。
+
+本地 CPU 检索为每名用户单独建立索引，按 20 条消息分块，仅用问题搜索，top-k 为 2000，历史上限为 58,000 字节。
+加速准备流程复用索引，省去适配器重复写入。所有 5,000 份最终提示的哈希均与上次适配器运行逐题一致，包含打乱顺序后的选项。
+另一次适配器准备过程在答题前中断，其输出已弃用。原版作答和评分程序按题等权匹配选项，答对 **4,153/5,000（83.06%）**。
+每题预测一次，无失败、重试、跳过或排除项，未使用托管模型或裁判。
+
+[固定的作答模型](https://github.com/Afloat16/AI-Memory-Book/tree/11ecb8ce913095604df4447dd36bbc377e737737/benchmarks/round24)
+先按对话历史分组做四折交叉预测，再用 LambdaRank 结合逻辑回归分数、选项措辞、与问题的重合度及检索到的用户陈述排序。
+剔除与评测用户重叠的 20 条、与开发用户重叠的 1,758 条和 10 条无效训练样本后，使用 721 人的 16,761 道训练题。
+在独立的 78 名验证用户、225 道题上，带历史答对 188 题，去掉历史答对 181 题。
+
+正式计分后，固定同一模型，另做全量去历史对照，答对 **4,061/5,000（81.22%）**。
+加入历史后，205 题由错变对，113 题由对变错，净增 1.84 个百分点。相对旧版 54.36% 的大幅提升主要来自监督式作答模型。
+此前开发用过公开评测集，与零样本作答模型直接比较时需考虑这些差异。
+
+#### 2026 年 12 月 18 日 · 旧版作答模型
+
 Afloat16 于 2026 年 12 月 18 日使用[固定版本地作答模型](https://github.com/Afloat16/AI-Memory-Book/tree/aab01d3872b17846aa3c694990cbdfb41cfdf56e/benchmarks/omni22/pm)
 和[同一适配器](https://github.com/Afloat16/OmniMemEval/tree/5b63b06416232e50b93c07e34193681d1ea90945)
 完成评测。[复现材料](https://github.com/Afloat16/AI-Memory-Book/tree/7b4a4080ef51c2b215d06cec12cf61187328c2f1/benchmarks/reports/round22-20261218/pm/)提供 `METHODS.md` 中的完整命令、数据校验值、
@@ -89,7 +112,7 @@ Afloat16 于 2026 年 12 月 18 日使用[固定版本地作答模型](https://g
 
 Afloat16 于 2026 年 12 月 18 日在公开开发集上测了四种更新后的检索方式。
 [上一版记录](https://github.com/Afloat16/OmniMemEval/blob/b8385a72132317c63a0a51c0b8c59fb0bfa6805c/docs/user_memory/aimemorybook_zh.md#共享对话检索)用于分析失分，本次更新 LoCoMo、BEAM 10M 和 HaluMem 三项完整成绩，BEAM 100K 保留此前完整成绩。
-LongMemEval-S 和 PersonaMem v2 保留上文所列的独立版本和原成绩，本次未重测。
+这四种模式的评测未包含 LongMemEval-S 和 PersonaMem v2。两者的独立评测见上文。
 
 四种模式可以从[统一检索版本](https://github.com/Afloat16/AI-Memory-Book/tree/fe403d194fc95a45bc31733a8428855133f7bdc8)加载，在 PYTHONPATH 中加入仓库根目录及其 src 目录。
 每项报告提供对应代码版本、数据来源、命令、题目覆盖、摘要和逐题复算脚本。
