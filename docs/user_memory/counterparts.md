@@ -43,7 +43,7 @@ Questions about the adapter or the runs: open an issue on the
 - HaluMem (`COUNTERPARTS_WRITER=beam`, with the person lines): one store per user. Each session is one
   `add` under its own session key and time, read by the same writer (the persona with an assistant) as one
   day, in parts of 24,000 characters.
-- LongMemEval-S (`COUNTERPARTS_WRITER=lme`): one store per question. Its haystack sessions go in time order (`lme_ingestion.py` sorts them for this
+- LongMemEval-S (`COUNTERPARTS_WRITER=lme`): one store per question. Its haystack sessions go in time order (`lme_ingestion.py` and `lme_streaming.py` sort them for this
   adapter; ties keep dataset order), each one `add` at its own date, read by BEAM's writer in one call. `search` also passes the question's date, which the
   bridge uses as the clock.
 - Searches go through `counterparts_search` (`search_helpers.py`), which is `generic_text_search` plus the question's date; the client sends that date in

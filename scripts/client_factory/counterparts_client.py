@@ -26,8 +26,8 @@ one ``add`` under its own session key, read by the bridge's BEAM writer (one
 user with an assistant) as one day, in parts of 24,000 characters.
 
 LongMemEval (``COUNTERPARTS_WRITER=lme``) uses one store per question: its
-haystack sessions go in time order (``lme_ingestion.py`` sorts them for this
-client), each one ``add`` at its own haystack date, read by the BEAM writer
+haystack sessions go in time order (``lme_ingestion.py`` and ``lme_streaming.py`` sort
+them for this client), each one ``add`` at its own haystack date, read by the BEAM writer
 (the same prompt) as one session of that day. ``search`` passes the
 question's ``question_date`` to the bridge as the clock. With
 ``COUNTERPARTS_SEARCH_AGAIN`` set, the bridge also lets a Claude model read

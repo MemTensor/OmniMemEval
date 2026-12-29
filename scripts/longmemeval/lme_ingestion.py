@@ -93,6 +93,20 @@ def _everos_lme_flush_once():
     return os.getenv("EVEROS_LME_FLUSH_ONCE", "false").lower() in ("true", "1", "yes")
 
 
+def session_order(frame, dates):
+    """Dataset indices of one conversation's sessions, in the order to add them.
+
+    Counterparts writes each session with the memories written so far, so it takes
+    them in time order (a stable sort: equal timestamps keep dataset order). Every
+    other backend keeps dataset order. Callers keep the dataset index for session
+    keys and checkpoints.
+    """
+    order = list(range(len(dates)))
+    if frame == "counterparts":
+        order.sort(key=lambda i: parse_lme_time(dates[i]))
+    return order
+
+
 def ingest_conv(lme_df, version, conv_idx, frame, success_records, f, clear=False):
     import time as _time
     conv_start = _time.time()
@@ -140,12 +154,7 @@ def ingest_conv(lme_df, version, conv_idx, frame, success_records, f, clear=Fals
 
     failed_sessions = []
     pending_success_records = []
-    order = range(len(sessions))
-    if frame == "counterparts":
-        # Counterparts writes each session with the memories written so far, so it takes
-        # them in time order (stable on ties); record keys keep the dataset index.
-        order = sorted(order, key=lambda i: parse_lme_time(dates[i]))
-    for idx in order:
+    for idx in session_order(frame, dates):
         session = sessions[idx]
         record_key = f"{conv_idx}_{idx}"
         if record_key not in success_records:
