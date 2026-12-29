@@ -25,7 +25,7 @@ from client_factory import SUPPORTED_LIBS, DEFAULT_LIB
 
 def _extract_item_score(text: str) -> tuple[float, str]:
     try:
-        m = re.search(r'\{[^{}]*"score"\s*:\s*([0-9.]+)[^{}]*\}', text)
+        m = re.search(r'\{[^{}]*"score"\s*:\s*"?([0-9.]+)"?[^{}]*\}', text)
         if m:
             parsed = json.loads(m.group(0))
             raw = float(parsed["score"])
@@ -47,7 +47,7 @@ def _extract_item_score(text: str) -> tuple[float, str]:
             return 0.5, text[:200]
         return 0.0, text[:200]
 
-    return 0.0, f"Failed to parse: {text[:200]}"
+    raise ValueError(f"could not extract judge score from response: {text[:200]}")
 
 
 async def _judge_rubric_item(llm_client, eval_model, question, rubric_item, response):
@@ -118,17 +118,20 @@ async def _judge_event_ordering(llm_client, eval_model, question, rubric_items, 
         temperature=0,
     )
     content = api_response.choices[0].message.content or ""
+    m = re.search(r'\{[^{}]*"positions"\s*:\s*\[.*?\]\s*\}', content, re.DOTALL)
+    if not m:
+        raise ValueError(
+            f"could not extract event positions from response: {content[:200]}"
+        )
     try:
-        m = re.search(r'\{[^{}]*"positions"\s*:\s*\[.*?\]\s*\}', content, re.DOTALL)
-        if not m:
-            return 0.0, f"Failed to parse ordering: {content[:300]}", []
-
         parsed = json.loads(m.group(0))
         positions_list = parsed.get("positions", [])
 
         detected = []
         for entry in positions_list:
             pos = entry.get("position", -1)
+            if isinstance(pos, str):
+                pos = int(pos)
             detected.append(pos)
 
         if len(detected) != len(rubric_items):
@@ -153,7 +156,9 @@ async def _judge_event_ordering(llm_client, eval_model, question, rubric_items, 
         return score, f"tau_b={tau_b:.4f}, coverage={coverage:.2f}, score={score:.4f}", detected
 
     except (json.JSONDecodeError, TypeError, ValueError, KeyError) as e:
-        return 0.0, f"Failed to parse ordering: {e}", []
+        raise ValueError(
+            f"could not extract event positions from response: {content[:200]}"
+        ) from e
 
 
 async def process_response(response_data, oai_client, eval_model, num_runs, semaphore):
