@@ -17,6 +17,7 @@ from beam.beam_common import STATUS_SKIPPED, STATUS_SUCCESS
 USER = "beam_exp_user_v1_1"
 FULL = '{"score": 1.0, "reason": "ok"}'
 ZERO = '{"score": 0.0, "reason": "missing"}'
+REASON_ONLY = '{"reason":"score: 1.0 would be too high"}'
 
 
 def _positions(*values):
@@ -55,8 +56,23 @@ class TestItemScore(unittest.TestCase):
             '{"score": 0.5, "reason": "partly"}': 0.5,
             ZERO: 0.0,
             '```json\n{"score": 1.0, "reason": "ok"}\n```': 1.0,
+            'My verdict:\n{"score": 0.5, "reason": "partly"}\nDone.': 0.5,
+            'Score notes:\n{"score": 0.0, "reason": "not score: 1.0"}': 0.0,
+            'The set {a: 1} is right.\n{"score": 1.0, "reason": "ok"}': 1.0,
+            '[{"score": 1.0, "reason": "ok"}]': 1.0,
+            '{"score": 1.0, "reason": "two\nlines"}': 1.0,
+            '{"score": 0.0, "reason": "not {\\"score\\": 1.0}"}': 0.0,
+            # Plain text.
             "score: 0.5": 0.5,
+            "Score: 0.5": 0.5,
+            "My verdict is score = 1": 1.0,
+            'score: 1.0 - it returns {} and {"a": 1} correctly': 1.0,
+            # Cut off, or not valid JSON, with the score field intact.
             '{"score": 1.0, "reason": "cut off': 1.0,
+            '{"score": "0.5", "reason": "score: 1.0 would': 0.5,
+            '{"reason": "score: 0.0 is too harsh", "score": 1.0': 1.0,
+            '{"score": 1.0, "reason": "it says "hi" {twice}"}': 1.0,
+            '{"score": 1.0, "reason": "ok",}': 1.0,
         }
         for reply, expected in cases.items():
             with self.subTest(reply=reply):
@@ -68,6 +84,7 @@ class TestItemScore(unittest.TestCase):
             '{"score": "0.5", "reason": "partly"}': 0.5,
             '{"score": "0", "reason": "missing"}': 0.0,
             '{"score": "1.0", "reason": "score: 0 would be too harsh"}': 1.0,
+            '{"score": "1.0", "reason": "set {a} is correct"}': 1.0,
         }
         for reply, expected in cases.items():
             with self.subTest(reply=reply):
@@ -85,9 +102,41 @@ class TestItemScore(unittest.TestCase):
             '{"score": "high", "reason": "ok"}',
             '{"score": "0,5", "reason": "ok"}',
         ):
-            with self.subTest(reply=reply):
-                with self.assertRaisesRegex(ValueError, "could not extract judge score"):
-                    beam_eval._extract_item_score(reply)
+            self.assert_unreadable(reply)
+
+    def assert_unreadable(self, reply):
+        with self.subTest(reply=reply):
+            with self.assertRaisesRegex(ValueError, "could not extract judge score"):
+                beam_eval._extract_item_score(reply)
+
+    def test_score_in_the_reason_is_not_the_grade(self):
+        for reply in (
+            REASON_ONLY,
+            "Score: " + REASON_ONLY,
+            "Score rationale: " + REASON_ONLY,
+            '{reason: "score: 1.0 would be too high"}',
+            '{"reason": "score: 1.0 would be',
+            '{"score": null, "reason": "score: 1.0 would be too high"}',
+            '{"reason": "the answer shows {"score": 1.0} only"}',
+            "{'score': 0.0, 'reason': 'score: 1.0 would be too high'}",
+        ):
+            self.assert_unreadable(reply)
+
+    def test_value_that_is_not_a_grade_is_an_error(self):
+        for value in ("true", "NaN", '"nan"', "Infinity", "-1", "5", "[1.0]"):
+            self.assert_unreadable('{"score": %s, "reason": "ok"}' % value)
+        # Cut off inside the number: this could have been 0.5.
+        self.assert_unreadable('{"score": 0')
+        self.assert_unreadable('{"score": 0.')
+
+    def test_scores_that_disagree_are_an_error(self):
+        for reply in (
+            '{"score": 0.0, "score": 1.0}',
+            ZERO + "\n" + FULL,
+            "score: 1.0 would be too high, so score: 0.5",
+        ):
+            self.assert_unreadable(reply)
+        self.assertEqual(beam_eval._extract_item_score(FULL + "\n" + FULL)[0], 1.0)
 
 
 class TestEventOrdering(unittest.TestCase):
@@ -105,6 +154,10 @@ class TestEventOrdering(unittest.TestCase):
             (-1, -1, -1): 0.0,
             # One of three events found: coverage 1/3, halved.
             (1, -1, -1): 1 / 6,
+            # Other text may come between the events.
+            (2, 5, 9): 1.0,
+            # Two events in one place: 2 of 3 pairs in order, tau-b = 2 / sqrt(6).
+            (1, 1, 2): (2 / 6**0.5 + 1) / 2,
         }
         for positions, expected in cases.items():
             with self.subTest(positions=positions):
@@ -118,6 +171,19 @@ class TestEventOrdering(unittest.TestCase):
         self.assertAlmostEqual(score, 2 / 3)
         self.assertEqual(detected, [1, 2, -1])
 
+    def test_positions_inside_other_text(self):
+        reply = _positions(1, 2, 3)
+        for wrapped in (
+            f"```json\n{reply}\n```",
+            f"The set {{a: 1}} is in order.\n{reply}\nDone.",
+            reply.replace("e0", "deploy {a} [v1]}"),
+            reply.replace("e0", "two\nlines"),
+            reply[:-1] + ', "notes": "ok"}',
+        ):
+            with self.subTest(reply=wrapped):
+                score, _, detected = self._judge(wrapped)
+                self.assertEqual((score, detected), (1.0, [1, 2, 3]))
+
     def test_unreadable_reply_is_an_error_not_a_zero(self):
         for reply in (
             "",
@@ -127,6 +193,21 @@ class TestEventOrdering(unittest.TestCase):
             '{"events": []}',
             _positions(1, None, 3),
             _positions("first", "second", "third"),
+            # Not one position per event.
+            '{"positions": []}',
+            '{"positions": [{"event": "alpha"}, {"event": "beta"}, {"event": "gamma"}]}',
+            '{"positions": [1, 2, 3]}',
+            _positions(1, 2),
+            _positions(1, 2, 3, 4),
+            # Neither a 1-based position nor -1.
+            _positions(0, 1, 2),
+            _positions(-2, 1, 2),
+            _positions(1.5, 2, 3),
+            _positions(True, 2, 3),
+            _positions(float("nan"), float("nan"), float("nan")),
+            # Two different answers.
+            _positions(1, 2, 3) + _positions(3, 2, 1),
+            '{"positions": [], "positions": [{"position": 1}, {"position": 2}, {"position": 3}]}',
         ):
             with self.subTest(reply=reply):
                 with self.assertRaisesRegex(
@@ -170,6 +251,14 @@ class TestEvaluationRun(unittest.TestCase):
     def write_responses(self, responses):
         with open(f"{self.results}/lib_beam_responses.json", "w") as f:
             json.dump({USER: responses}, f)
+
+    def write_ordering_question(self):
+        self.write_responses(
+            [
+                self.response(0, ["event A", "event B"], "event_ordering"),
+                self.response(1, ["point E"]),
+            ]
+        )
 
     def run_eval(self, replies, *, skip=False, num_runs=1):
         """Return (exit code, judged records by question, status file, judge)."""
@@ -260,12 +349,7 @@ class TestEvaluationRun(unittest.TestCase):
         self.assertEqual([f["key"] for f in status["failed_users"]], [f"{USER}__q1"])
 
     def test_unreadable_event_ordering_is_judged_again(self):
-        self.write_responses(
-            [
-                self.response(0, ["event A", "event B"], "event_ordering"),
-                self.response(1, ["point E"]),
-            ]
-        )
+        self.write_ordering_question()
         code, records, status, _ = self.run_eval({"event A": "", "point E": FULL})
         self.assertEqual(code, 1)
         self.assertEqual(list(records), [1])
@@ -276,6 +360,68 @@ class TestEvaluationRun(unittest.TestCase):
         )
         self.assertEqual((code, judge.asked), (0, ["event A"]))
         self.assertEqual(records[0]["nugget_score"], 1.0)
+
+    def check_failed_skipped_and_judged_again(self, marker, malformed, readable):
+        """q0 has one bad reply; q1 scores 0.5, so any grade for q0 moves the mean."""
+        bad = {marker: malformed, "point E": '{"score": 0.5, "reason": "partly"}'}
+        good = {**bad, marker: readable}
+
+        code, records, status, _ = self.run_eval(bad)
+        self.assertEqual((code, list(records)), (1, [1]))
+        self.assertEqual([f["key"] for f in status["failed_users"]], [f"{USER}__q0"])
+        code, records, _, judge = self.run_eval(good)
+        self.assertEqual((code, judge.asked), (0, [marker]))
+        self.assertEqual(records[0]["nugget_score"], 1.0)
+
+        os.remove(f"{self.results}/lib_beam_judged.json")
+        code, records, _, _ = self.run_eval(bad, skip=True)
+        self.assertEqual((code, records[0]["status"]), (0, STATUS_SKIPPED))
+        overall = beam_metric.calculate_scores(self.judged)["overall"]
+        self.assertEqual(overall["total_questions"], 1)
+        self.assertEqual(overall["nugget_score_mean"], 0.5)
+        code, records, _, judge = self.run_eval(good)
+        self.assertEqual((code, judge.asked), (0, [marker]))
+        self.assertEqual(records[0]["nugget_score"], 1.0)
+
+    def test_score_only_in_the_reason_fails_the_question(self):
+        self.write_responses([self.response(0, ["point A"]), self.response(1, ["point E"])])
+        self.check_failed_skipped_and_judged_again("point A", REASON_ONLY, FULL)
+
+    def test_empty_position_list_fails_the_question(self):
+        self.write_ordering_question()
+        self.check_failed_skipped_and_judged_again(
+            "event A", '{"positions":[]}', _positions(1, 2)
+        )
+
+    def test_entries_without_a_position_fail_the_question(self):
+        self.write_ordering_question()
+        self.check_failed_skipped_and_judged_again(
+            "event A",
+            '{"positions":[{"event":"event A"},{"event":"event B"}]}',
+            _positions(1, 2),
+        )
+
+    def test_absent_events_are_a_real_zero(self):
+        self.write_ordering_question()
+        code, records, _, _ = self.run_eval(
+            {"event A": _positions(-1, -1), "point E": FULL}
+        )
+        self.assertEqual((code, records[0]["nugget_score"]), (0, 0.0))
+        self.assertEqual(records[0]["run_positions"], [[-1, -1]])
+        code, _, _, judge = self.run_eval({"event A": "", "point E": ""})
+        self.assertEqual((code, judge.asked), (0, []))
+
+    def test_quoted_score_with_braces_in_the_reason_passes_at_once(self):
+        self.write_responses([self.response(0, ["point A"])])
+        code, records, status, judge = self.run_eval(
+            {"point A": '{"score":"1.0","reason":"set {a} is correct"}'}
+        )
+        self.assertEqual((code, judge.asked), (0, ["point A"]))
+        self.assertEqual(records[0]["nugget_score"], 1.0)
+        self.assertEqual(
+            records[0]["rubric_item_scores"][0]["run_reasons"], ["set {a} is correct"]
+        )
+        self.assertEqual(status["failed_users"], [])
 
 
 if __name__ == "__main__":
