@@ -237,6 +237,7 @@ DEFAULT_SEARCH_DISPATCH = {
     "aimemorybook": aimemorybook_search,
     "counterparts": counterparts_search,
     "loom": generic_text_search,
+    "kyb": generic_text_search,
 }
 
 

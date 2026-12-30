@@ -43,7 +43,7 @@ comparing these rows.
 | MemOS | cloud | 66.87 +/- 37.37 | 1,636 | 56.75 +/- 39.17 | 1,558 |
 | LCM-X | local/self-hosted | 71.84 +/- 34.86 | 11,926 | 63.32 +/- 40.02 | 9,625 |
 | Maasv | local/self-hosted | 76.38 +/- 32.50 | 8,526 | 65.09 +/- 38.85 | 8,656 |
-| cachly | local/self-hosted | 73.04 +/- 34.94 | 5,189 | - | - |
+| cachly | local/self-hosted | 75.70 +/- 32.84 | 6,597 | - | - |
 | ThreadAtlas | local/self-hosted | 73.12 +/- 34.41 | 5,664 | - | - |
 | Excellent | local | 75.88 +/- 33.82 | 22,372 | 62.87 +/- 39.23 | 25,137 |
 | Counterparts | local/self-hosted | 76.67 +/- 32.43 | 4,510 | - | - |
@@ -59,9 +59,13 @@ The LCM-X 10M cell is a single contributor run (200 questions, 2026-10-22); the
 +/- figure is the per-question standard deviation printed by the harness. See
 [LCM-X BEAM 10M run](../lcmx.md#beam-10m-run-2026-10-22).
 
-The cachly 100K cell is a single contributor run (400 questions, 2026-11-13).
-cachly's four earlier BEAM 100K runs (70.28 to 72.52) are listed in
-[cachly BEAM 100K provenance](../cachly.md#beam-100k).
+The cachly 100K cell is a single contributor run (400 questions, 2026-12-28);
+the +/- figure is the per-question standard deviation printed by the harness.
+Context Tokens is 2,638,979 answer prompt tokens / 400 calls, rounded to 6,597.
+The run of 2026-11-13 (73.04, 5,189 tokens) and its four predecessors (70.28 to
+72.52) are listed in [cachly BEAM 100K provenance](../cachly.md#beam-100k); the
+settings of the 2026-12-28 run and the internal runs in between are in
+[cachly 2026-12-28 run](../cachly.md#2026-12-28-run).
 
 The ThreadAtlas 100K cell is a single contributor run (400 questions,
 2026-11-16); the +/- figure is the per-question standard deviation printed by
