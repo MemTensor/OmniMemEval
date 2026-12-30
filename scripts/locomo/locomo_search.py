@@ -277,6 +277,7 @@ def search_query(client, query, metadata, frame, top_k=20):
         "counterparts": shared_conv_search,
         "loom": shared_conv_search,
         "kyb": shared_conv_search,
+        "cortex": letta_search,  # One store per conversation; takes plain text or a direct answer.
     }
     search_fn = _search_dispatch.get(frame)
     if search_fn is None:

@@ -260,6 +260,7 @@ LongMemEval、BEAM、PersonaMem v2 和 HaluMem 支持 `--streaming 1`，
 | `cachly` | [cachly 安装与运行配置](./cachly.md) |
 | `cpersona` | [CPersona 安装与运行配置](./cpersona.md) |
 | `excellent` | [Excellent 安装与运行配置](./excellent.md) |
+| `cortex` | [Cortex 安装与运行配置](./cortex.md) |
 | `counterparts` | [Counterparts 安装与运行配置](./counterparts.md) |
 | `aimemorybook` | [AI-Memory-Book 安装与运行配置](./aimemorybook_zh.md) |
 | `loom` | [ClickHouse Loom 安装与运行配置](./loom.md) |

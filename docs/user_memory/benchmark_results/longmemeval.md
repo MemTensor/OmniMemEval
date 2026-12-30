@@ -29,6 +29,7 @@ LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
 CPersona used a judge alias without per-call snapshot records and reused calibration
 from an earlier store of the same data. Its questions were used for development
 or release checks; the score is not a held-out estimate.
+The [Cortex](../cortex.md#result-provenance) row is contributor-run. `claude-opus-5-6` reads what Cortex found and answers the questions itself, all of which were used in development.
 See [run notes and limitations](../results.md#contributor-run-notes) before
 comparing these rows.
 
@@ -53,6 +54,7 @@ comparing these rows.
 | CPersona | local/self-hosted | 97.14 | 94.64 | 96.67 | 86.47 | 85.71 | 88.46 | 89.60 | 4,262 |
 | Excellent | local | 95.71 | 98.21 | 80.00 | 78.95 | 76.69 | 84.62 | 83.80 | 25,247 |
 | AI-Memory-Book | local | 100.00 | 100.00 | 96.67 | 96.24 | 90.23 | 98.72 | 96.00 | 13,381 |
+| Cortex | local/self-hosted | 100.00 | 100.00 | 100.00 | 99.25 | 100.00 | 98.72 | 99.60 | - |
 
 The cachly row is a single contributor run of 2026-12-28 (500 of 500 questions,
 no failed or skipped records). Context Tokens is 3,185,547 answer prompt tokens

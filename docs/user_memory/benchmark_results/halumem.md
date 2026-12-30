@@ -24,6 +24,7 @@ LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
 Counterparts has no writer model of its own; its memories were written by `claude-opus-5-6` (the deployment's assistant), not the recommended `gpt-4.1-mini-2025-04-14`.
 Its row (2026-12-23) replaces an earlier 86.79; the gain has a 95% range of -0.21 to +2.47 over the 20 users, and both the writer model and the package changed: see
 [the run](../counterparts.md#beam-100k-and-halumem-runs-2026-12-23).
+The [Cortex](../cortex.md#result-provenance) row is contributor-run. `claude-opus-5-6` reads what Cortex found and answers the questions itself.
 See [run notes and limitations](../results.md#contributor-run-notes) before
 comparing these rows.
 
@@ -46,6 +47,7 @@ comparing these rows.
 | ThreadAtlas | local/self-hosted | 75.34 | 92.63 | 88.43 | 86.06 | 78.28 | 55.56 | 83.82 | 3,052 |
 | Counterparts | local/self-hosted | 84.85 | 94.44 | 90.90 | 83.91 | 83.84 | 78.89 | 87.91 | 3,300 |
 | AI-Memory-Book | local | 77.48 | 94.69 | 82.18 | 86.46 | 81.82 | 57.22 | 83.76 | 5,603 |
+| Cortex | local/self-hosted | 91.55 | 91.67 | 85.96 | 93.43 | 89.39 | 84.44 | 90.25 | - |
 
 [AI-Memory-Book](../aimemorybook.md#halumem-medium) used gpt-6.1-terra high
 with added reader instructions and the standard judge. The first public run

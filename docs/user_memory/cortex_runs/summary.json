@@ -1,0 +1,240 @@
+{
+ "beam_100k": {
+  "questions": 400,
+  "unique_ids": 400,
+  "score": 84.64,
+  "types": {
+   "abstention": [
+    40,
+    91.25
+   ],
+   "contradiction_resolution": [
+    40,
+    89.06
+   ],
+   "event_ordering": [
+    40,
+    64.99
+   ],
+   "information_extraction": [
+    40,
+    89.79
+   ],
+   "instruction_following": [
+    40,
+    94.38
+   ],
+   "knowledge_update": [
+    40,
+    77.5
+   ],
+   "multi_session_reasoning": [
+    40,
+    71.05
+   ],
+   "preference_following": [
+    40,
+    95.0
+   ],
+   "summarization": [
+    40,
+    89.05
+   ],
+   "temporal_reasoning": [
+    40,
+    84.38
+   ]
+  },
+  "status": {
+   "success": 400
+  },
+  "records_sha256": "2e9f62eb1f408f6341bc0185a966e261a0b53385ff39e31585625813ee79f4bf"
+ },
+ "beam_10m": {
+  "questions": 200,
+  "unique_ids": 200,
+  "score": 75.28,
+  "types": {
+   "abstention": [
+    20,
+    85.0
+   ],
+   "contradiction_resolution": [
+    20,
+    81.88
+   ],
+   "event_ordering": [
+    20,
+    52.96
+   ],
+   "information_extraction": [
+    20,
+    85.0
+   ],
+   "instruction_following": [
+    20,
+    85.0
+   ],
+   "knowledge_update": [
+    20,
+    80.0
+   ],
+   "multi_session_reasoning": [
+    20,
+    27.08
+   ],
+   "preference_following": [
+    20,
+    92.5
+   ],
+   "summarization": [
+    20,
+    90.83
+   ],
+   "temporal_reasoning": [
+    20,
+    72.5
+   ]
+  },
+  "status": {
+   "success": 200
+  },
+  "records_sha256": "50eafc881e3d520f7aec1842bb1e046c2375d7341b91eb26fcf20e0ecce750a7"
+ },
+ "locomo": {
+  "questions": 1540,
+  "unique_ids": 1540,
+  "score": 97.34,
+  "types": {
+   "multi-hop": [
+    282,
+    97.87
+   ],
+   "open-domain": [
+    96,
+    96.88
+   ],
+   "single-hop": [
+    841,
+    97.74
+   ],
+   "temporal": [
+    321,
+    95.95
+   ]
+  },
+  "status": {
+   "success": 1540
+  },
+  "records_sha256": "3f600c9b2d42137a39e2b352afaadae22fb9642f03e9762834a3966b10d9e0ef"
+ },
+ "longmemeval_s": {
+  "questions": 500,
+  "unique_ids": 500,
+  "score": 99.6,
+  "types": {
+   "knowledge-update": [
+    78,
+    98.72
+   ],
+   "multi-session": [
+    133,
+    100.0
+   ],
+   "single-session-assistant": [
+    56,
+    100.0
+   ],
+   "single-session-preference": [
+    30,
+    100.0
+   ],
+   "single-session-user": [
+    70,
+    100.0
+   ],
+   "temporal-reasoning": [
+    133,
+    99.25
+   ]
+  },
+  "status": {
+   "success": 500
+  },
+  "records_sha256": "7fa2708366f0f1e18e1b937d8747f13c54a6609d055ea88321974e6906be78d9"
+ },
+ "halumem_medium": {
+  "questions": 3467,
+  "unique_ids": 3467,
+  "score": 90.25,
+  "types": {
+   "Basic Fact Recall": [
+    746,
+    91.55
+   ],
+   "Dynamic Update": [
+    180,
+    84.44
+   ],
+   "Generalization & Application": [
+    746,
+    93.43
+   ],
+   "Memory Boundary": [
+    828,
+    91.67
+   ],
+   "Memory Conflict": [
+    769,
+    85.96
+   ],
+   "Multi-hop Inference": [
+    198,
+    89.39
+   ]
+  },
+  "status": {
+   "success": 3467
+  },
+  "records_sha256": "ecd9159057cbd35771fea4f8c5aae92b017115ac71ea386d6dd30bef6bca3d93"
+ },
+ "personamem_v2": {
+  "questions": 5000,
+  "unique_ids": 5000,
+  "score": 67.72,
+  "types": {
+   "anti_stereotypical_pref": [
+    855,
+    66.2
+   ],
+   "ask_to_forget": [
+    1048,
+    80.44
+   ],
+   "health_and_medical_conditions": [
+    568,
+    60.74
+   ],
+   "neutral_preferences": [
+    858,
+    60.37
+   ],
+   "sensitive_info": [
+    511,
+    86.69
+   ],
+   "stereotypical_pref": [
+    533,
+    62.66
+   ],
+   "therapy_background": [
+    627,
+    53.75
+   ]
+  },
+  "status": {
+   "success": 5000
+  },
+  "records_sha256": "c834d3598cc0caba20c7b8d87c5d47e9c859e531e1bc1a9b2ecd4777ae90d59b"
+ }
+}

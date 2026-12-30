@@ -27,6 +27,7 @@ questions it scored 81.22% without history and 83.06% with retrieval.
 Wording patterns in the choices provide a strong signal. Its context token
 count is unavailable because the model uses sparse text features.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
+The [Cortex](../cortex.md#result-provenance) row is contributor-run. `claude-opus-5-6` reads what Cortex found and writes short notes on the user, without seeing the options, and the standard answer model chooses.
 See [run notes and limitations](../results.md#contributor-run-notes) before
 comparing these rows.
 
@@ -48,6 +49,7 @@ comparing these rows.
 | Maasv | local/self-hosted | 36.14 | 53.24 | 34.33 | 35.66 | 33.46 | 41.28 | 37.32 | 39.86 | 2,930 |
 | ThreadAtlas | local/self-hosted | 30.29 | 47.42 | 36.09 | 34.15 | 31.51 | 36.96 | 37.32 | 36.92 | 4,268 |
 | AI-Memory-Book | local | 82.34 | 74.05 | 90.32 | 83.22 | 98.83 | 78.24 | 83.57 | 83.06 | - |
+| Cortex | local/self-hosted | 66.20 | 80.44 | 60.74 | 60.37 | 86.69 | 62.66 | 53.75 | 67.72 | 827 |
 
 ## Published Reference Results
 
