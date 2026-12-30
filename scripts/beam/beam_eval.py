@@ -23,31 +23,81 @@ from utils.response_options import parse_bool
 from client_factory import SUPPORTED_LIBS, DEFAULT_LIB
 
 
+def _reject_repeated_fields(pairs):
+    names = [name for name, _ in pairs]
+    for field in ("score", "positions", "position"):
+        if names.count(field) > 1:
+            raise ValueError(f"field {field!r} is given more than once")
+    return dict(pairs)
+
+
+# strict=False accepts a raw line break inside the reason.
+_REPLY_DECODER = json.JSONDecoder(strict=False, object_pairs_hook=_reject_repeated_fields)
+# Braces in prose, such as "the set {a}" or "{a: 1}", do not open a reply object.
+_OBJECT_START = re.compile(r"""\{\s*(?:["'\\]|(?:score|reason|positions)\s*:)""")
+# The score field of an object that is cut off or not valid JSON: first, or after
+# a complete reason. A number cut at "0" or "0." could have been 0.5.
+_BROKEN_OBJECT_SCORE = re.compile(
+    r"""\{\s*(?:"reason"\s*:\s*"(?:[^"\\]|\\.)*"\s*,\s*)?"?score"?\s*[:=]\s*"?"""
+    r"""(\d*\.\d+(?=["\s,}]|$)|\d+\.?(?=["\s,}]))""",
+    re.DOTALL,
+)
+_PLAIN_TEXT_SCORE = re.compile(r'\bscore"?\s*[:=]\s*"?(\d*\.\d+|\d+)', re.IGNORECASE)
+
+
+def _reply_objects(text: str) -> tuple[list[dict], str]:
+    """Return the complete JSON objects in a reply, and the text from a broken one on.
+
+    An object inside another one, or inside a broken one, is not a reply.
+    """
+    objects = []
+    pos = 0
+    while start := _OBJECT_START.search(text, pos):
+        try:
+            parsed, pos = _REPLY_DECODER.raw_decode(text, start.start())
+        except json.JSONDecodeError:
+            return objects, text[start.start():]
+        objects.append(parsed)
+    return objects, ""
+
+
+def _item_grade(value) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise ValueError(f"not a score: {value!r}")
+    raw = float(value)
+    if not 0.0 <= raw <= 1.0:
+        raise ValueError(f"score out of range: {value!r}")
+    if raw >= 0.75:
+        return 1.0
+    elif raw >= 0.25:
+        return 0.5
+    return 0.0
+
+
 def _extract_item_score(text: str) -> tuple[float, str]:
     try:
-        m = re.search(r'\{[^{}]*"score"\s*:\s*([0-9.]+)[^{}]*\}', text)
-        if m:
-            parsed = json.loads(m.group(0))
-            raw = float(parsed["score"])
-            reason = parsed.get("reason", "")
-            if raw >= 0.75:
-                return 1.0, reason
-            elif raw >= 0.25:
-                return 0.5, reason
-            return 0.0, reason
-    except (json.JSONDecodeError, KeyError, ValueError, TypeError):
-        pass
-
-    m = re.search(r'"?score"?\s*[:=]\s*([0-9.]+)', text)
-    if m:
-        raw = float(m.group(1))
-        if raw >= 0.75:
-            return 1.0, text[:200]
-        elif raw >= 0.25:
-            return 0.5, text[:200]
-        return 0.0, text[:200]
-
-    return 0.0, f"Failed to parse: {text[:200]}"
+        objects, broken = _reply_objects(text)
+        found = [
+            (_item_grade(parsed["score"]), parsed.get("reason", ""))
+            for parsed in objects
+            if "score" in parsed
+        ]
+        if m := _BROKEN_OBJECT_SCORE.match(broken):
+            found.append((_item_grade(m.group(1)), text[:200]))
+        # Plain text: no JSON, or a reply that opens with "score: <number>".
+        opens_with_score = _PLAIN_TEXT_SCORE.match(text.lstrip('" \n'))
+        if not found and (opens_with_score or not (objects or broken)):
+            found = [
+                (_item_grade(m.group(1)), text[:200])
+                for m in _PLAIN_TEXT_SCORE.finditer(text)
+            ]
+        if len({grade for grade, _ in found}) != 1:
+            raise ValueError("no score, or scores that disagree")
+        return found[0]
+    except ValueError as e:
+        raise ValueError(
+            f"could not extract judge score from response: {text[:200]}"
+        ) from e
 
 
 async def _judge_rubric_item(llm_client, eval_model, question, rubric_item, response):
@@ -101,6 +151,35 @@ def _kendall_tau_b(ref_order: list[int], pred_order: list[int]) -> float:
     return (concordant - discordant) / denom
 
 
+def _event_position(entry) -> int:
+    """Return a 1-based position, or -1 for an event the judge reports as absent."""
+    value = entry.get("position") if isinstance(entry, dict) else None
+    if isinstance(value, str) or (isinstance(value, float) and value.is_integer()):
+        value = int(value)
+    if type(value) is not int or not (value == -1 or value >= 1):
+        raise ValueError(f"not an event position: {entry!r}")
+    return value
+
+
+def _extract_event_positions(text: str, event_count: int) -> list[int]:
+    """Return one position per event, in the order of the reference list."""
+    try:
+        objects, _ = _reply_objects(text)
+        found = [parsed["positions"] for parsed in objects if "positions" in parsed]
+        if not found or not all(isinstance(entries, list) for entries in found):
+            raise ValueError("no list of positions")
+        readings = [[_event_position(entry) for entry in entries] for entries in found]
+        if any(reading != readings[0] for reading in readings):
+            raise ValueError("positions that disagree")
+        if len(readings[0]) != event_count:
+            raise ValueError(f"{len(readings[0])} positions for {event_count} events")
+        return readings[0]
+    except ValueError as e:
+        raise ValueError(
+            f"could not extract event positions from response: {text[:200]}"
+        ) from e
+
+
 async def _judge_event_ordering(llm_client, eval_model, question, rubric_items, response):
     """Use LLM to detect event positions in the response, then compute Kendall tau-b."""
     ref_listing = "\n".join(f"{i+1}. {item}" for i, item in enumerate(rubric_items))
@@ -118,42 +197,23 @@ async def _judge_event_ordering(llm_client, eval_model, question, rubric_items, 
         temperature=0,
     )
     content = api_response.choices[0].message.content or ""
-    try:
-        m = re.search(r'\{[^{}]*"positions"\s*:\s*\[.*?\]\s*\}', content, re.DOTALL)
-        if not m:
-            return 0.0, f"Failed to parse ordering: {content[:300]}", []
+    detected = _extract_event_positions(content, len(rubric_items))
 
-        parsed = json.loads(m.group(0))
-        positions_list = parsed.get("positions", [])
+    found = [(i, p) for i, p in enumerate(detected) if p > 0]
+    coverage = len(found) / len(rubric_items)
 
-        detected = []
-        for entry in positions_list:
-            pos = entry.get("position", -1)
-            detected.append(pos)
+    if len(found) < 2:
+        score = 0.0 if coverage == 0 else coverage * 0.5
+        return score, f"Too few events detected (coverage={coverage:.2f})", detected
 
-        if len(detected) != len(rubric_items):
-            detected = detected[:len(rubric_items)]
-            while len(detected) < len(rubric_items):
-                detected.append(-1)
+    ref_ranks = [i for i, _ in found]
+    pred_ranks = [p for _, p in found]
+    tau_b = _kendall_tau_b(ref_ranks, pred_ranks)
+    tau_b_norm = max(0.0, (tau_b + 1.0) / 2.0)
 
-        found = [(i, p) for i, p in enumerate(detected) if p > 0]
-        coverage = len(found) / len(rubric_items)
+    score = tau_b_norm * coverage
 
-        if len(found) < 2:
-            score = 0.0 if coverage == 0 else coverage * 0.5
-            return score, f"Too few events detected (coverage={coverage:.2f})", detected
-
-        ref_ranks = [i for i, _ in found]
-        pred_ranks = [p for _, p in found]
-        tau_b = _kendall_tau_b(ref_ranks, pred_ranks)
-        tau_b_norm = max(0.0, (tau_b + 1.0) / 2.0)
-
-        score = tau_b_norm * coverage
-
-        return score, f"tau_b={tau_b:.4f}, coverage={coverage:.2f}, score={score:.4f}", detected
-
-    except (json.JSONDecodeError, TypeError, ValueError, KeyError) as e:
-        return 0.0, f"Failed to parse ordering: {e}", []
+    return score, f"tau_b={tau_b:.4f}, coverage={coverage:.2f}, score={score:.4f}", detected
 
 
 async def process_response(response_data, oai_client, eval_model, num_runs, semaphore):
