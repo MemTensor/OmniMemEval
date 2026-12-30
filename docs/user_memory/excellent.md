@@ -56,12 +56,12 @@ with the next-ranked sessions, where 1.9.3 stopped short.
 | Item | Value |
 | --- | --- |
 | Scored build | Commit `db75c20b469f7e96f3e333af25b6dc88fe141b6f`, engine SHA-256 `ff693442ff17a693a12b72effbf5d8390bc6495fec4339588862c9080efef850`, engine defaults. It is an untagged build from before 1.17.9, so its `version` prints the crate version, `1.0.7` |
-| Public build | Excellent 1.17.9, DMG `{{dmg url}}`, SHA-256 `{{dmg sha}}`; engine SHA-256 `{{engine sha}}` |
-| Same packets | {{match result: N of 1,700}} packets from 1.17.9 with rule learning off are identical to the scored ones, over all five parts, checked {{date}} with no model calls. With 1.17.9's default settings most packets differ by a few lines, so these scores are for rule learning off |
+| Public build | Excellent 1.17.9, DMG `https://excellent-downloads.nyc3.cdn.digitaloceanspaces.com/mac/Excellent-1.17.9.dmg`, SHA-256 `7974dc2243eb09f243bf4fc31764c2c02e90b422aaa385197b5e97b14008c50c`; engine SHA-256 `9da723fa7f6abd034ce3c07f09c3136fb35278854d8d82f9f1e8076a5c28fe2b` |
+| Same packets | 1,700 of 1,700 packets from 1.17.9 with rule learning off are identical to the scored ones, over all five parts, checked 2026-12-30 with no model calls. With 1.17.9's default settings most packets differ by a few lines, so these scores are for rule learning off |
 | Harness | OmniMemEval `f231d8c` plus this adapter at [`bce29441`](https://github.com/excellent-so/OmniMemEval/commit/bce29441920a2711d321c9136f704efc176a0e5d), which adds optional settings that this run left off; `--workers 2 --llm-workers 10` |
 | Datasets | The same files as the 1.9.3 run (SHA-256s below); `longmemeval_s_cleaned.json` SHA-256 `d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442`. Answer keys unmodified |
 | Pre-registration | `PREREG-FULLRUN.md`, SHA-256 `c48e23f80306a006329ebf7a1f84317ee3b9b7fd34835928aae254cee1843d34`, fixed before the first answer or judge call |
-| Records | {{records release url}}: search packets, answers, judgments, grades, token use, configuration and the analysis script |
+| Records | https://github.com/excellent-so/omnimemeval-results/releases/tag/fullrun-20261225: search packets, answers, judgments, grades, token use, configuration and the analysis script |
 
 ### 8,000-token budget
 
