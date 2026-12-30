@@ -39,7 +39,7 @@ from longmemeval.lme_common import (
     user_id_for,
 )
 from longmemeval.lme_data import load_lme_dataframe, sanitize_lme_message_content
-from longmemeval.lme_ingestion import ingest_session, session_order
+from longmemeval.lme_ingestion import check_session_dates, ingest_session, session_order
 from utils.checkpoint import atomic_json_dump, fsync_write_line
 from utils.duration_stats import update_unit_duration_list
 from utils.env import load_env
@@ -542,6 +542,7 @@ def add_conversation(
     row = lme_df.iloc[conv_idx]
     sessions = row["haystack_sessions"]
     dates = row["haystack_dates"]
+    check_session_dates(conv_idx, sessions, dates)
     user_id = user_id_for(version, conv_idx)
 
     timer = AddCallTimer(client)

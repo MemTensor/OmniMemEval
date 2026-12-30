@@ -93,6 +93,19 @@ def _everos_lme_flush_once():
     return os.getenv("EVEROS_LME_FLUSH_ONCE", "false").lower() in ("true", "1", "yes")
 
 
+def check_session_dates(conv_idx, sessions, dates):
+    """Raise unless one conversation has exactly one date per session.
+
+    Ingestion walks the dates and looks sessions up by index, so a missing date
+    would drop a session without an error. Call this before anything is written.
+    """
+    if len(sessions) != len(dates):
+        raise ValueError(
+            f"Conversation {conv_idx}: haystack_sessions has {len(sessions)} entries "
+            f"but haystack_dates has {len(dates)}"
+        )
+
+
 def session_order(frame, dates):
     """Dataset indices of one conversation's sessions, in the order to add them.
 
@@ -114,6 +127,7 @@ def ingest_conv(lme_df, version, conv_idx, frame, success_records, f, clear=Fals
     conversation = lme_df.iloc[conv_idx]
     sessions = conversation["haystack_sessions"]
     dates = conversation["haystack_dates"]
+    check_session_dates(conv_idx, sessions, dates)
 
     user_id = f"lme_exper_user_{version}_{conv_idx}"
 
