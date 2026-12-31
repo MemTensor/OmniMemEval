@@ -10,7 +10,7 @@ Excellent is not open source. The engine runs on macOS on Apple silicon.
 | --- | --- |
 | Backend | Excellent 1.17.9, local, one private engine home and index per evaluation user |
 | Engine | `Excellent.app/Contents/MacOS/excellent-engine` from the public DMG (below), signed (Team ID X3P47YKV7W); `excellent-engine version` reports `1.17.9` |
-| Rule learning | Off: `excellent-engine recall feed self off`, run once in each evaluation user's home before the first `add`. By default 1.17.9 also saves rules it infers from a person's sessions as short lessons in the same index, which moves a few lines of most packets |
+| Rule learning | Off: `EXCELLENT_RULE_LEARNING=off`, already set in `env_examples/.env.excellent`. The adapter runs `excellent-engine recall feed self off` in each evaluation user's new store, after any cleanup and before its first ingest. By default 1.17.9 also saves rules it infers from a person's sessions as short lessons in the same index, which can change a packet |
 | Ingest | Each `add` writes one session as one session log and indexes it before returning; messages keep their `chat_time` (messages sharing a time are spaced 1 ms apart to keep their order) |
 | Search | `excellent-engine recall context` with the question verbatim, `--scope all`, `--as-of` one day after the newest stored message (`EXCELLENT_AS_OF=last+1d`). It returns one reading packet: whole past sessions, dated and in time order, cut to a token budget (default 25,000; `EXCELLENT_BUDGET` sets it). The harness's `top_k` is not used |
 | LoCoMo store layout | One store per conversation: each session once, under the speaker A user ID, searched once per question (`shared_conv_search`) |
@@ -22,10 +22,26 @@ Install Excellent, or mount the DMG and point `EXCELLENT_ENGINE` at the
 engine inside it:
 
 ```bash
-cp env_examples/.env.excellent .env.excellent   # fill ANSWER_* and EVAL_* credentials
-./scripts/run_beam_eval.sh --lib excellent --env .env.excellent --workers 2 --scale 100k --version my_run
-./scripts/run_beam_eval.sh --lib excellent --env .env.excellent --workers 2 --scale 10m --version my_run
+cp env_examples/.env.excellent .env.excellent   # fill ANSWER_* and EVAL_* credentials; rule learning is off in this file
+./scripts/run_beam_eval.sh --lib excellent --env .env.excellent --workers 2 --scale 100k --version my_run --clear 1
+./scripts/run_beam_eval.sh --lib excellent --env .env.excellent --workers 2 --scale 10m --version my_run --clear 1
+./scripts/run_lme_eval.sh --lib excellent --env .env.excellent --workers 2 --version my_run --clear 1
 ```
+
+These commands build the configuration in the results below. To run the engine's
+default instead, with rule learning on, remove `EXCELLENT_RULE_LEARNING` from the
+env file. A store keeps the setting it was built with, and adding to it under
+another setting is an error.
+
+Checked 2026-12-31 through `run_beam_eval.sh` on empty stores, with the engine
+from the public 1.17.9 DMG and no model calls (`--scale 100k --to-step 2`).
+Packets identical to the scored BEAM 100K run:
+
+| Setup | Identical |
+| --- | ---: |
+| `EXCELLENT_RULE_LEARNING=off`, `--clear 1` | 400 of 400 |
+| `EXCELLENT_RULE_LEARNING=off`, `--streaming 1 --restart-unit 1` | 400 of 400 |
+| Unset (engine default), `--clear 1` | 343 of 400 |
 
 The offline adapter tests are `scripts/tests/unit/test_excellent_client.py`;
 a stand-in program plays the engine, so they need no Mac.
@@ -57,7 +73,7 @@ with the next-ranked sessions, where 1.9.3 stopped short.
 | --- | --- |
 | Scored build | Commit `db75c20b469f7e96f3e333af25b6dc88fe141b6f`, engine SHA-256 `ff693442ff17a693a12b72effbf5d8390bc6495fec4339588862c9080efef850`, engine defaults. It is an untagged build from before 1.17.9, so its `version` prints the crate version, `1.0.7` |
 | Public build | Excellent 1.17.9, DMG `https://excellent-downloads.nyc3.cdn.digitaloceanspaces.com/mac/Excellent-1.17.9.dmg`, SHA-256 `7974dc2243eb09f243bf4fc31764c2c02e90b422aaa385197b5e97b14008c50c`; engine SHA-256 `9da723fa7f6abd034ce3c07f09c3136fb35278854d8d82f9f1e8076a5c28fe2b` |
-| Same packets | 1,700 of 1,700 packets from 1.17.9 with rule learning off are identical to the scored ones, over all five parts, checked 2026-12-30 with no model calls. With 1.17.9's default settings most packets differ by a few lines, so these scores are for rule learning off |
+| Same packets | 1,700 of 1,700 packets from 1.17.9 with rule learning off are identical to the scored ones, over all five parts, checked 2026-12-30 with no model calls. With 1.17.9's default settings some packets differ (see [Running](#running)), so these scores are for rule learning off |
 | Harness | OmniMemEval `f231d8c` plus this adapter at [`bce29441`](https://github.com/excellent-so/OmniMemEval/commit/bce29441920a2711d321c9136f704efc176a0e5d), which adds optional settings that this run left off; `--workers 2 --llm-workers 10` |
 | Datasets | The same files as the 1.9.3 run (SHA-256s below); `longmemeval_s_cleaned.json` SHA-256 `d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442`. Answer keys unmodified |
 | Pre-registration | `PREREG-FULLRUN.md`, SHA-256 `c48e23f80306a006329ebf7a1f84317ee3b9b7fd34835928aae254cee1843d34`, fixed before the first answer or judge call |
