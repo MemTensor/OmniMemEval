@@ -84,6 +84,7 @@ once. LongMemEval-S also holds making each history's vectors, before its only qu
 | Answer prompt tokens | BEAM 100K 375,856 in 400 calls (940 each); BEAM 10M 201,993 in 200 calls (1,010 each); PersonaMem v2 4,133,828 in 5,000 calls (827 each); none where Claude answers. Claude reads up to 200,000 characters of extracts per question; its tokens were not recorded |
 | Cost | OpenAI about 0.66 USD (BEAM 100K), 0.35 (BEAM 10M), 1.70 (PersonaMem v2), under 0.30 each for the others; Claude's subscription use is not included |
 | Records | [`cortex_runs`](./cortex_runs/README.md): one line per question, every final answer with what the judge returned for it, and a verifier |
+| Judge-only replay | On 31 December 2026 the LoCoMo, LongMemEval-S and HaluMem answers were marked a second time to record the judge's literal replies: 5,493 of 5,507 labels are the same as in the first marking (HaluMem 3,453 of 3,467). The scores above are those of the first marking; the [replay](./cortex_runs/README.md#judge-only-replay) is not used for any row |
 
 ### Disclosures
 

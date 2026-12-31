@@ -1,0 +1,53 @@
+{
+ "locomo": {
+  "lines": 1540,
+  "sha256": "458e632abce5149deb085ef2e4668c4a98b7ca2bdd42f85a28562d3776fd6ed4",
+  "same_as_first": 1540,
+  "correct_first": 1499,
+  "correct_replay": 1499,
+  "models": {
+   "gpt-4o-mini-2024-07-18": 1540
+  },
+  "output_tokens": {
+   "6": 1540
+  },
+  "replies": {
+   "{\"label\":\"CORRECT\"}": 1499,
+   "{\"label\":\"WRONG\"}": 41
+  }
+ },
+ "longmemeval_s": {
+  "lines": 500,
+  "sha256": "74ccc42ef0e56d0f63e83cf7d5cd3d6b002353c4f2f043254b6a1802265adff7",
+  "same_as_first": 500,
+  "correct_first": 498,
+  "correct_replay": 498,
+  "models": {
+   "gpt-4o-mini-2024-07-18": 500
+  },
+  "output_tokens": {
+   "6": 500
+  },
+  "replies": {
+   "{\"label\":\"CORRECT\"}": 498,
+   "{\"label\":\"WRONG\"}": 2
+  }
+ },
+ "halumem_medium": {
+  "lines": 3467,
+  "sha256": "a776d74e0dd4dd42678b7eb1cd3cb9def51b990f0f2560df69828e9ae10d4723",
+  "same_as_first": 3453,
+  "correct_first": 3129,
+  "correct_replay": 3133,
+  "models": {
+   "gpt-4o-mini-2024-07-18": 3467
+  },
+  "output_tokens": {
+   "6": 3467
+  },
+  "replies": {
+   "{\"label\":\"CORRECT\"}": 3133,
+   "{\"label\":\"WRONG\"}": 334
+  }
+ }
+}

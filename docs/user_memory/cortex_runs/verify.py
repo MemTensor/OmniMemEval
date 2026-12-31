@@ -3,6 +3,7 @@ published hash and each score against what the judge returned. No model calls.""
 import collections
 import hashlib
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -71,6 +72,28 @@ def answers(run, rows):
         require(abs(from_judge(row) - record["score"]) < 1e-5, f"{name}: score does not follow from the judge output")
         if record.get("items"):
             require([i["score"] for i in row["judge"]["items"]] == record["items"], f"{name}: rubric items")
+    return said
+
+
+def judge_replay(run, said):
+    """judge_replay/<run>.jsonl: a second marking of the same answers, made later, with the literal reply of the judge.
+    The scores are those of the first marking; this only reports how far the second agrees with it."""
+    expected = json.loads((ROOT / "judge_replay" / "summary.json").read_text(encoding="utf-8")).get(run)
+    if expected is None:
+        return ""
+    raw = (ROOT / "judge_replay" / f"{run}.jsonl").read_bytes().replace(b"\r\n", b"\n")
+    require(hashlib.sha256(raw).hexdigest() == expected["sha256"], f"{run}: judge replay changed")
+    again = [json.loads(line) for line in raw.decode("utf-8").splitlines()]
+    require(len(again) == expected["lines"] == len(said), f"{run}: judge replay coverage")
+    for row, first in zip(again, said):
+        name = f"{run} {first['id']}"
+        require(row["id"] == first["id"] and row["first"] == first["judge"]["label"], f"{name}: judge replay line")
+        require(len(row["calls"]) == 1, f"{name}: one judge call")
+        label = re.search(r'\{\s*"label"\s*:\s*["\']([^"\']*)["\']\s*\}', row["calls"][0]["reply"])  # as utils/nlp_metrics.py reads it
+        require(label and label.group(1).strip().upper() == row["replay"], f"{name}: label of the reply")
+    same = sum(row["replay"] == row["first"] for row in again)
+    require(same == expected["same_as_first"], f"{run}: judge replay agreement")
+    return f"; judge replay: {same} of {len(again)} labels as in the first marking"
 
 
 def main():
@@ -91,8 +114,8 @@ def main():
             require([len(scores), round(100 * sum(scores) / len(scores), 2)] == summary[run]["types"][name], f"{run}: {name}")
         score = round(100 * sum(r["score"] for r in rows) / count, 2)
         require(score == summary[run]["score"], f"{run}: score")
-        answers(run, rows)
-        print(f"{run}: {count} questions, {score:.2f}; answers match their hashes, scores follow from the judge output")
+        replay = judge_replay(run, answers(run, rows))
+        print(f"{run}: {count} questions, {score:.2f}; answers match their hashes, scores follow from the judge output{replay}")
 
 
 if __name__ == "__main__":
