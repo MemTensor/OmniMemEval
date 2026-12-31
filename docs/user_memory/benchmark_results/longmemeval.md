@@ -21,8 +21,13 @@ questions; it is not the unweighted mean of the six category percentages.
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
 [cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance),
-[CPersona](../cpersona.md#result-provenance), [Excellent](../excellent.md#result-provenance) and
+[CPersona](../cpersona.md#result-provenance), [Excellent](../excellent.md#result-provenance),
+[Counterparts](../counterparts.md#longmemeval-s-run-2026-12-28) and
 [AI-Memory-Book](../aimemorybook.md#result-provenance) rows are contributor-run.
+Counterparts uses `claude-opus-5-6` to write its memories, to search a second time and to answer
+(high effort, no temperature setting), not the recommended models. It was tuned on 273 of these
+500 questions, and earlier development runs had covered all 500. Its Context Tokens leave out the
+second search's own model call.
 AI-Memory-Book uses a different answer model and prompt (gpt-6.2-sol high),
 a larger history budget and a public split used for development.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
@@ -53,6 +58,7 @@ comparing these rows.
 | ThreadAtlas | local/self-hosted | 100.00 | 96.43 | 93.33 | 84.21 | 77.44 | 87.18 | 87.00 | 4,351 |
 | CPersona | local/self-hosted | 97.14 | 94.64 | 96.67 | 86.47 | 85.71 | 88.46 | 89.60 | 4,262 |
 | Excellent | local | 95.71 | 98.21 | 80.00 | 78.95 | 76.69 | 84.62 | 83.80 | 25,247 |
+| Counterparts | local/self-hosted | 98.57 | 100.00 | 100.00 | 97.74 | 97.74 | 98.72 | 98.40 | 8,757 |
 | AI-Memory-Book | local | 100.00 | 100.00 | 96.67 | 96.24 | 90.23 | 98.72 | 96.00 | 13,381 |
 | Cortex | local/self-hosted | 100.00 | 100.00 | 100.00 | 99.25 | 100.00 | 98.72 | 99.60 | - |
 

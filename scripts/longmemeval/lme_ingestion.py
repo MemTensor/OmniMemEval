@@ -93,6 +93,33 @@ def _everos_lme_flush_once():
     return os.getenv("EVEROS_LME_FLUSH_ONCE", "false").lower() in ("true", "1", "yes")
 
 
+def check_session_dates(conv_idx, sessions, dates):
+    """Raise unless one conversation has exactly one date per session.
+
+    Ingestion walks the dates and looks sessions up by index, so a missing date
+    would drop a session without an error. Call this before anything is written.
+    """
+    if len(sessions) != len(dates):
+        raise ValueError(
+            f"Conversation {conv_idx}: haystack_sessions has {len(sessions)} entries "
+            f"but haystack_dates has {len(dates)}"
+        )
+
+
+def session_order(frame, dates):
+    """Dataset indices of one conversation's sessions, in the order to add them.
+
+    Counterparts writes each session with the memories written so far, so it takes
+    them in time order (a stable sort: equal timestamps keep dataset order). Every
+    other backend keeps dataset order. Callers keep the dataset index for session
+    keys and checkpoints.
+    """
+    order = list(range(len(dates)))
+    if frame == "counterparts":
+        order.sort(key=lambda i: parse_lme_time(dates[i]))
+    return order
+
+
 def ingest_conv(lme_df, version, conv_idx, frame, success_records, f, clear=False):
     import time as _time
     conv_start = _time.time()
@@ -100,6 +127,7 @@ def ingest_conv(lme_df, version, conv_idx, frame, success_records, f, clear=Fals
     conversation = lme_df.iloc[conv_idx]
     sessions = conversation["haystack_sessions"]
     dates = conversation["haystack_dates"]
+    check_session_dates(conv_idx, sessions, dates)
 
     user_id = f"lme_exper_user_{version}_{conv_idx}"
 
@@ -140,7 +168,8 @@ def ingest_conv(lme_df, version, conv_idx, frame, success_records, f, clear=Fals
 
     failed_sessions = []
     pending_success_records = []
-    for idx, session in enumerate(sessions):
+    for idx in session_order(frame, dates):
+        session = sessions[idx]
         record_key = f"{conv_idx}_{idx}"
         if record_key not in success_records:
             session_id = user_id + "_lme_exper_session_" + str(idx)

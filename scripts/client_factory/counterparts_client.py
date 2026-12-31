@@ -6,7 +6,7 @@ memories (each dated, with its status and source session) and a journal
 chapter, through the product's own deposit road; every memory is embedded by
 the package's local static embedder (potion-base-8M). ``search`` is the
 product's own ``recall`` tool in ``facts`` mode, called in process with no
-LLM, on a fresh copy of the user's store (recall writes bookkeeping, so one
+LLM (but see LongMemEval below), on a fresh copy of the user's store (recall writes bookkeeping, so one
 search never changes the next), with the clock at the day after the latest
 session. It returns the tool's rendered answer text: one numbered entry per
 memory with its dates, status and the memory itself, paged 10 at a time
@@ -25,6 +25,14 @@ BEAM session (a batch of user/assistant turns, dated by its time_anchor) is
 one ``add`` under its own session key, read by the bridge's BEAM writer (one
 user with an assistant) as one day, in parts of 24,000 characters.
 
+LongMemEval (``COUNTERPARTS_WRITER=lme``) uses one store per question: its
+haystack sessions go in time order (``lme_ingestion.py`` and ``lme_streaming.py`` sort
+them for this client), each one ``add`` at its own haystack date, read by the BEAM writer
+(the same prompt) as one session of that day. ``search`` passes the
+question's ``question_date`` to the bridge as the clock. With
+``COUNTERPARTS_SEARCH_AGAIN`` set, the bridge also lets a Claude model read
+that first result and ask recall a few more questions, once.
+
 User ids name store directories, so only ids made of lowercase letters,
 digits, ``_``, ``.`` and ``-`` (starting with a letter or digit, not
 ending with ``.``) are accepted, and each id is its own directory, unchanged. Any other id is
@@ -35,8 +43,9 @@ Configurable env vars:
     COUNTERPARTS_BRIDGE            - the bridge checkout (required; never modified)
     COUNTERPARTS_STATE_DIR         - root for per-user stores (required)
     COUNTERPARTS_WRITER            - locomo (default: two friends, one call per
-                                     session) or beam (a user and an assistant);
-                                     read by the bridge
+                                     session), beam (a user and an assistant) or
+                                     lme (LongMemEval: beam's writer, one call per
+                                     session); read by the bridge
     COUNTERPARTS_BUN               - the bun binary (default: bun on PATH)
     COUNTERPARTS_WRITER_MODEL      - the writer (default claude-haiku-5-5)
     COUNTERPARTS_WRITER_TRANSPORT  - claude-p (Claude Code print mode, a Claude
@@ -124,8 +133,10 @@ class CounterpartsClient:
         }
         return self._call("add", user_id, payload)
 
-    def search(self, query, user_id, top_k=20, **kwargs):
+    def search(self, query, user_id, top_k=20, question_date=None, **kwargs):
         payload = {"query": query}
+        if question_date and os.getenv("COUNTERPARTS_WRITER", "locomo") == "lme":
+            payload["question_date"] = str(question_date)
         result = self._call("search", user_id, payload, ("--top-k", str(int(top_k))))
         return result.get("text", "")
 

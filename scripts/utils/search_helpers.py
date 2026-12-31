@@ -79,6 +79,22 @@ def generic_text_search(
     return context, duration_ms, None, raw_context
 
 
+def counterparts_search(
+    client: Any,
+    query: str,
+    user_id: str,
+    top_k: int,
+    **kw: Any,
+) -> tuple[str, float, None, str]:
+    """As ``generic_text_search``, passing on ``question_date`` (LongMemEval's
+    search sends it; the Counterparts client uses it as the clock in LME mode)."""
+    start = time()
+    results = client.search(query, user_id, top_k, question_date=kw.get("question_date"))
+    context, raw_context = format_search_context(results)
+    duration_ms = (time() - start) * 1000
+    return context, duration_ms, None, raw_context
+
+
 def cortex_search(client, query, user_id, top_k, *, question_date=None, **_kw):
     """Plain text, or with CORTEX_BRIEFER_MODE=answer Claude's own answer and its reasons."""
     start = time()
@@ -228,7 +244,7 @@ DEFAULT_SEARCH_DISPATCH = {
     "cpersona": generic_text_search,
     "excellent": generic_text_search,
     "aimemorybook": aimemorybook_search,
-    "counterparts": generic_text_search,
+    "counterparts": counterparts_search,
     "loom": generic_text_search,
     "kyb": generic_text_search,
     "cortex": cortex_search,

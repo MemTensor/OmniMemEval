@@ -159,6 +159,19 @@ def _read_xlsx_content(path: str) -> str:
     return "\n".join(parts)
 
 
+# The prompt asks for "**OVERALL SCORE:** [0-10]". Models vary the markdown and may
+# repeat the scale, so skip both, and never read the scale itself as a score.
+_SCORE_VALUE = (
+    r"[\s*_`:]*(?:[\[(]\s*(?:[01]\s*[-–]\s*10|out of 10)\s*[\])][\s*_`:]*)?"
+    r"[\[(]?(?![01][ \t]*[-–][ \t]*10\b)(\d+(?:\.\d+)?)"
+)
+_SCORE_PATTERNS = [
+    re.compile(r"\boverall\s+score\b" + _SCORE_VALUE, re.IGNORECASE),
+    re.compile(r"\bfinal\s+score\b" + _SCORE_VALUE, re.IGNORECASE),
+    re.compile(r"^[\s*_#>-]*score\b" + _SCORE_VALUE + r"[\s*_`]*/\s*10\b", re.IGNORECASE | re.MULTILINE),
+]
+
+
 # ── Core evaluator ────────────────────────────────────────────────
 
 class LLMEvaluator:
@@ -355,22 +368,14 @@ Please evaluate this work according to the rubric above. Output your evaluation 
     # ── score extraction ──
 
     @staticmethod
-    def _extract_score(text: str) -> float:
-        for pat in [r"OVERALL SCORE:\s*(\d+(?:\.\d+)?)",
-                    r"Overall Score:\s*(\d+(?:\.\d+)?)",
-                    r"Score:\s*(\d+(?:\.\d+)?)/10",
-                    r"Final Score:\s*(\d+(?:\.\d+)?)"]:
-            m = re.search(pat, text, re.IGNORECASE)
-            if m:
-                return max(0.0, min(10.0, float(m.group(1))))
-        # fallback
-        nums = re.findall(r"\b(\d+(?:\.\d+)?)\b", text[:200])
-        for n in nums:
-            v = float(n)
-            if 0 <= v <= 10:
-                return v
-        log.warning("Could not extract score from evaluation, defaulting to 5.0")
-        return 5.0
+    def _extract_score(text: str | None) -> float:
+        """Read the labelled overall score; raise ValueError if there is none."""
+        for pat in _SCORE_PATTERNS:
+            m = pat.search(text or "")
+            if m and float(m.group(1)) <= 10:
+                return float(m.group(1))
+        log.warning("No overall score from 0 to 10 in the evaluation: %.500r", text)
+        raise ValueError("no overall score from 0 to 10 in the evaluation")
 
     # ── main entry point ──
 
