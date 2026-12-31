@@ -118,7 +118,7 @@ scripts/clbench/.venv/bin/python scripts/clbench/bench.py up
 scripts/clbench/.venv/bin/python scripts/clbench/bench.py resume --batch matrix-k5 --workers 4
 ```
 
-<!-- sample -->
+如需使用 Qwen 分别付费验证一道题，请参考 [MemOS 单题验证](./samples_zh.md)。
 
 ## 输出与结果
 

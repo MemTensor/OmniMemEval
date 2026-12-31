@@ -148,7 +148,7 @@ scripts/clbench/.venv/bin/python scripts/clbench/bench.py up
 scripts/clbench/.venv/bin/python scripts/clbench/bench.py resume --batch matrix-k5 --workers 4
 ```
 
-<!-- sample -->
+For a paid check of one task per benchmark, see the [MemOS single-task checks](./samples.md).
 
 ## Outputs and results
 
