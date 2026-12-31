@@ -78,3 +78,24 @@ relicense external datasets.
 - Notes: HaluMem data is not committed to this repository. Run
   `python data/halumem/prepare_halumem.py` to download the default Medium
   variant.
+
+## TeamStateBench / Collaborative Memory Evaluation
+
+The [TeamStateBench source and task files](./scripts/teamstatebench/) match
+[main at 85e50b81](https://github.com/wanghai673/TeamStateBench/tree/85e50b81)
+and include the [MIT license](./scripts/teamstatebench/LICENSE).
+See the [adapter notices](./scripts/teamstatebench/memory/NOTICE.md) for
+GrepMem, StateMem, MemoryArena and external dependencies. The
+[workspace setup](./scripts/teamstatebench/docs/commands.md#prepare-the-selected-workspaces)
+uses external repositories, container images and database files.
+
+## CL-Bench / Collaborative Memory Evaluation
+
+The [CLBench-MultiHarness package](./scripts/clbench/) includes the
+[benchmark source](./scripts/clbench/vendor/benchmark/) at `5f8c50eb`
+([Apache License 2.0](./scripts/clbench/vendor/benchmark/LICENSE)) and
+[MemOS](./scripts/clbench/vendor/MemOS/) at `66f2fb78`
+([Apache License 2.0](./scripts/clbench/vendor/MemOS/LICENSE)).
+The [Database Exploration dataset](https://huggingface.co/datasets/continual-learning-bench/database-exploration)
+supplies `products.db` and `products_drifted.db`. Setup downloads and verifies
+these SQLite files separately. TeamStateBench also uses `products.db`.
