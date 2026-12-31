@@ -442,3 +442,52 @@ def test_delete_keeps_store_when_forget_confirmation_fails(
     assert alice_dir.is_dir() and (alice_dir / "canonical.db").is_file()
     assert len(client.search("yirgacheffe", "alice", top_k=5)) == 1
     assert len(client.search("sencha", "bob", top_k=5)) == 1
+
+
+def test_open_rejects_empty_chunk_for_nonzero_total(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_bin = _make_fake_binary(tmp_path)
+    monkeypatch.setenv("SHILU_BINARY", str(fake_bin))
+    monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
+    client = ShiluClient()
+    user_dir = client._user_store_dir("alice")
+    user_dir.mkdir(parents=True)
+    (user_dir / "canonical.db").write_text("", encoding="utf-8")
+    (user_dir / "trust").mkdir()
+
+    def fake_run(cmd, *, input=None, **_kw):
+        subcmd = cmd[cmd.index("--allow") + 2]
+        if subcmd == "locate":
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=json.dumps({"cursor": "c1", "evidence": [{"w": 1, "quote_sha256": "0" * 64}]}), stderr=""
+            )
+        if subcmd == "open":
+            empty_sha = hashlib.sha256(b"").hexdigest()
+            return subprocess.CompletedProcess(
+                cmd,
+                0,
+                stdout=json.dumps(
+                    {
+                        "cursor": "c1",
+                        "evidence": [
+                            {
+                                "w": 1,
+                                "derived": False,
+                                "offset": 0,
+                                "length": 0,
+                                "total_bytes": 12,
+                                "range_sha256": empty_sha,
+                                "quote_sha256": "0" * 64,
+                                "text": "",
+                            }
+                        ],
+                    }
+                ),
+                stderr="",
+            )
+        return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="bad cmd")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    with pytest.raises(RuntimeError, match="Empty chunk returned"):
+        client.search("anything", "alice", top_k=5)
