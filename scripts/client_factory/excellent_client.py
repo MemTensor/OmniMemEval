@@ -19,12 +19,17 @@ user's sessions.
   asked just after the history it is about). The packet text is returned as one block. The
   harness's ``top_k`` is not passed: the token budget decides how much comes back.
 - ``delete`` removes the user's folder.
+- With ``EXCELLENT_RULE_LEARNING=off``, the first write to an empty store runs ``excellent-engine recall
+  feed self off`` before anything is ingested. ``delete`` removes that choice with the folder, and the
+  next ``add`` makes it again, so it also holds after ``--clear 1`` and in streaming mode.
 
 Configurable env vars:
     EXCELLENT_ENGINE           - path to the ``excellent-engine`` program (required)
     EXCELLENT_WORK_DIR         - folder for the per-user homes and indexes (required)
     EXCELLENT_BUDGET           - ``--budget`` in tokens; unset, the engine's default (25,000)
     EXCELLENT_AS_OF            - ``last+1d`` (default) or ``now``: the engine's own clock
+    EXCELLENT_RULE_LEARNING    - ``off`` turns rule learning off in every new store (Excellent 1.17.8 or
+                                 later); unset, the engine's default
     EXCELLENT_TIMEOUT_SECONDS  - per engine call (default 1800)
 """
 
@@ -81,6 +86,9 @@ class ExcellentClient:
         self.as_of = env_str("EXCELLENT_AS_OF", "last+1d")
         if self.as_of not in ("last+1d", "now"):
             raise ValueError("EXCELLENT_AS_OF must be last+1d or now")
+        self.rule_learning = env_str("EXCELLENT_RULE_LEARNING", "")
+        if self.rule_learning not in ("", "off"):
+            raise ValueError("EXCELLENT_RULE_LEARNING must be off or unset")
         self.timeout = env_float("EXCELLENT_TIMEOUT_SECONDS", 1800.0, min_value=1)
         self._locks: dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
@@ -150,6 +158,7 @@ class ExcellentClient:
             logs.mkdir(parents=True, exist_ok=True)
             meta_path = place / "meta.json"
             meta = json.loads(meta_path.read_text()) if meta_path.exists() else {"sessions": 0, "last": None}
+            self._set_rule_learning(place, meta, meta_path)
             meta["sessions"] += 1
             sid = _name(session_key) if session_key is not None else f"session-{meta['sessions']:06d}"
             path = logs / f"{sid}.jsonl"
@@ -178,6 +187,20 @@ class ExcellentClient:
             meta_path.write_text(json.dumps(meta))
             self._ingest(place)
         return {"messages": len(lines), "session": sid}
+
+    def _set_rule_learning(self, place: Path, meta: dict, meta_path: Path) -> None:
+        """Turns rule learning off in an empty store, before its first ingest. A store that already
+        holds sessions keeps the setting it was built with; a different one is an error."""
+        if meta["sessions"]:
+            if meta.get("rule_learning", "") != self.rule_learning:
+                raise RuntimeError("excellent: this store was built with another EXCELLENT_RULE_LEARNING; clear it first")
+            return
+        if self.rule_learning == "off":
+            reply = self.run(place, "feed", "self", "off")
+            if reply.get("self_feed") != "off":
+                raise RuntimeError("excellent: the engine did not turn rule learning off")
+            meta["rule_learning"] = "off"
+            meta_path.write_text(json.dumps(meta))
 
     def _ingest(self, place: Path) -> None:
         meta_path = place / "meta.json"

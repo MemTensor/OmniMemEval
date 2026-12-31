@@ -45,7 +45,7 @@ comparing these rows.
 | Maasv | local/self-hosted | 76.38 +/- 32.50 | 8,526 | 65.09 +/- 38.85 | 8,656 |
 | cachly | local/self-hosted | 75.70 +/- 32.84 | 6,597 | - | - |
 | ThreadAtlas | local/self-hosted | 73.12 +/- 34.41 | 5,664 | - | - |
-| Excellent | local | 75.88 +/- 33.82 | 22,372 | 62.87 +/- 39.23 | 25,137 |
+| Excellent | local | 76.26 +/- 33.64 | 20,329 | 68.99 +/- 37.34 | 25,129 |
 | Counterparts | local/self-hosted | 76.67 +/- 32.43 | 4,510 | - | - |
 | AI-Memory-Book | local | 75.90 +/- 30.55 | 13,353 | 68.29 +/- 36.22 | 26,540 |
 
