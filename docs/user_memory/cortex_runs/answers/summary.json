@@ -1,0 +1,26 @@
+{
+ "beam_100k": {
+  "lines": 400,
+  "sha256": "4eb317323cd74efcb2bbda75880d993b9e9c2b24756576d06edf904326fe1a47"
+ },
+ "beam_10m": {
+  "lines": 200,
+  "sha256": "477018c42477467c6e6ffb34ea9bb2a91adc80636fe16a892058039a14253beb"
+ },
+ "locomo": {
+  "lines": 1540,
+  "sha256": "96a064132ea94e59f7f96ca6e13059e4edc8c981a698d7c94a294926ddae7c74"
+ },
+ "longmemeval_s": {
+  "lines": 500,
+  "sha256": "cfcadf8e122c7ff17de8b8de0c5b94ca91f432a3a3ac758fa314b6946e37009a"
+ },
+ "halumem_medium": {
+  "lines": 3467,
+  "sha256": "69f4949bff48fe80b91c3e04e868f9816caaac61686fa8a562987b2d6635efc8"
+ },
+ "personamem_v2": {
+  "lines": 5000,
+  "sha256": "0235f37d3d7fcd43af7865ecf252d54e6347a9d8d8fc01c4f543381c53e6737f"
+ }
+}

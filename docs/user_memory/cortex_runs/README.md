@@ -2,8 +2,27 @@
 
 One line per question for each run in [Cortex: result provenance](../cortex.md#result-provenance): the question's ID in
 the dataset, its type, its score, how long search and answer took, and the first 16 characters of the SHA-256 of the
-answer. The files hold no question, chat, reference or answer text. BEAM lines also hold the mark of each rubric
+answer. These files hold no question, chat, reference or answer text. BEAM lines also hold the mark of each rubric
 item; event ordering has one score per question. `summary.json` holds the totals.
+
+## Answers and judge outputs
+
+[`answers/`](./answers) has one file per run with the same questions in the same order. Each line has the ID, the score,
+the final answer as it was marked, and what the judge returned for it:
+
+- **BEAM:** for each rubric item, the judge's score and its reason. Items are numbered in the order of the dataset's
+  rubric. For event ordering: the position the judge found for each reference event (`-1`: not in the answer) and the
+  harness's line with tau-b and coverage. The harness computes that score from the positions, and so does the verifier.
+- **LoCoMo, LongMemEval-S, HaluMem:** the judge's label. The judge prompt asks for the label alone, and the harness keeps
+  the label, not the text of the reply. Our usage log shows 6 output tokens for every judge call of these three runs,
+  which is the length of the label object alone.
+- **PersonaMem v2:** there is no judge. `predicted` is the answer model's choice and `reference` the dataset's.
+
+The verifier checks every answer against the hash in the first record files, which have not changed since they were
+first published here, and recomputes every score from the judge output or the two choices.
+
+The answers and the judge's reasons quote or restate benchmark material. They are published so that these results
+can be checked; the licence of each benchmark applies to that material.
 
 ```bash
 python docs/user_memory/cortex_runs/verify.py
