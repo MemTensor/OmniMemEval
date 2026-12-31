@@ -1,0 +1,182 @@
+{
+ "DB-01": {
+  "chars": 361613,
+  "sha256": "eb93c9da1db59fe0a48041245a0cb19f5a12859f2dd9e88341632297c57a3c6f",
+  "writes": 21
+ },
+ "WH-02": {
+  "chars": 297384,
+  "sha256": "ac26e6ba68846429cf921bfbe4961d723032d2d7028aadbd866625501bf91e71",
+  "writes": 22
+ },
+ "WH-03": {
+  "chars": 333479,
+  "sha256": "b0c69bbb91621935efe825436aa1fce22061f9bd702336334623860673680f03",
+  "writes": 26
+ },
+ "WH-04": {
+  "chars": 306071,
+  "sha256": "80663c00ed3ec27af10797d55a550527ac87acad8732b3333bef0d86def68367",
+  "writes": 24
+ },
+ "WH-11": {
+  "chars": 272756,
+  "sha256": "e2fd8ce96c1bde26387d948350c01c121b02ea1346d8cfb08d08517dcbd7b596",
+  "writes": 22
+ },
+ "WH-13": {
+  "chars": 285001,
+  "sha256": "dceb6da0b23a0bdc8317a481074e89cc20e036061955eeb7bb9a008e4b1e3f53",
+  "writes": 24
+ },
+ "WH-14": {
+  "chars": 292672,
+  "sha256": "206f618439e03d5f7906bdab5bf3bb5aea510eafb18bad016eed75860577c74f",
+  "writes": 25
+ },
+ "WH-15": {
+  "chars": 276775,
+  "sha256": "04fdacd4ecf47bb3576f820cd89b38bb539be8297433bb594d3eaf8cd1398484",
+  "writes": 23
+ },
+ "WH-16": {
+  "chars": 302817,
+  "sha256": "7c9d5dd2bee0cdddbcc5183a4bca9011ab57454cfbc520f835d957e60b093b23",
+  "writes": 25
+ },
+ "WR-02": {
+  "chars": 300465,
+  "sha256": "b76169e225c1cd97018cc21069c13285c11bbd6398f169afad04fda26f132331",
+  "writes": 21
+ },
+ "WR-04": {
+  "chars": 303166,
+  "sha256": "aab4dc7ca82058c8f28f4f95b32dc8358bad3407ab73b9582cfb9e750921f8fb",
+  "writes": 22
+ },
+ "WR-06": {
+  "chars": 285397,
+  "sha256": "19599426048c3e1638947e54d3bfe62f4d16986d6acdb09b6e05399519603d3d",
+  "writes": 21
+ },
+ "WR-07": {
+  "chars": 291647,
+  "sha256": "1a8df634bf7b4a6bfbe739b385f5b2bf62dfc7d1dfc6718116edc06fef12e4d3",
+  "writes": 22
+ },
+ "WR-08": {
+  "chars": 309313,
+  "sha256": "cea2529cdd096f7b5030182734721754537c7b504c2339e27331451218931398",
+  "writes": 25
+ },
+ "WR-09": {
+  "chars": 264258,
+  "sha256": "1b0f753818b8ff79b813fe2eaee47c36305f1c16c49019c727b8eaf6e45f9aae",
+  "writes": 21
+ },
+ "WR-13": {
+  "chars": 294138,
+  "sha256": "c6237a4498deb86269b32cf0701e992da38ca7ec854804d3c6edc8756a733158",
+  "writes": 23
+ },
+ "WR-16": {
+  "chars": 285916,
+  "sha256": "bdba3b6c73d7cf6b66812444a8726b5dfdd33e964f4e939e1ac4ed7d5b21e5cc",
+  "writes": 21
+ },
+ "astropy-03": {
+  "chars": 730829,
+  "sha256": "52cb5ae79c33d0e1cc74ac56e9a350d365918b223b44c47e1243962a9d75fc53",
+  "writes": 42
+ },
+ "click-11": {
+  "chars": 748225,
+  "sha256": "40c2cf6876952c50cd73d020eed0f44d0e80b092cbb7a8ec9bdd57ce453e48fd",
+  "writes": 44
+ },
+ "click-12": {
+  "chars": 702022,
+  "sha256": "b7be24c51b496faca1d9e2d083c21864e46adda3b48fd214ada6fc2734fff593",
+  "writes": 41
+ },
+ "django-04": {
+  "chars": 1153472,
+  "sha256": "c0336e6378c9f26072c8bf97089ae8e42badf4b7460a165ee26517daa492c660",
+  "writes": 63
+ },
+ "django-08": {
+  "chars": 1072684,
+  "sha256": "f709032449c8ec776a53a233fab05fbcb35bd122420a76a4187a7785603d34d9",
+  "writes": 62
+ },
+ "django-11": {
+  "chars": 715366,
+  "sha256": "c96f78ac4fbc8481b8c9f0b57f818bd94d47e472bc455ae9353ac194a391e597",
+  "writes": 42
+ },
+ "jinja-07": {
+  "chars": 709653,
+  "sha256": "bbc5f2a39323290b7d0ad4450e6a097f11c3b706bf2fcdfd68f26de86de10814",
+  "writes": 41
+ },
+ "jinja-08": {
+  "chars": 690900,
+  "sha256": "29b705933676b5baa5d85a68ad7fb28f30190c3f06a4c582e346c725c74ad696",
+  "writes": 37
+ },
+ "jinja-09": {
+  "chars": 681727,
+  "sha256": "6e194bf5a3e8758ac5f417bb7e03a537f865456376bde397d3e437d976487338",
+  "writes": 40
+ },
+ "jinja-14": {
+  "chars": 699131,
+  "sha256": "75092f40fbe0a37846de5c5e91065b0ed6548715cff330d0d9fbdae059d2f98d",
+  "writes": 39
+ },
+ "matplotlib-01": {
+  "chars": 1159483,
+  "sha256": "a460481c18c6cf094772c03b5e152c93d8922d175d0d56ead86c646218006e30",
+  "writes": 65
+ },
+ "matplotlib-02": {
+  "chars": 1082997,
+  "sha256": "5acb9c738f59fba67ce2b9a5f6fdd2ce3d9963a6cd2c86c4189c99182d4a8a0f",
+  "writes": 62
+ },
+ "pytest-03": {
+  "chars": 316075,
+  "sha256": "3f3b7e6b7de99a8628350fd52d4b3cafc1e4d3df88ec9ae5e5761d1b2a731a1d",
+  "writes": 17
+ },
+ "scikit-learn-03": {
+  "chars": 719185,
+  "sha256": "31cda047ca81478066cc3dd6973079caa701862d9460941b9321e56c8180b98b",
+  "writes": 41
+ },
+ "sphinx-04": {
+  "chars": 707633,
+  "sha256": "bfd67b09cc5b823ea6edb8f75e7b84b548fd089956b4d938ae0067e9a3174888",
+  "writes": 39
+ },
+ "sphinx-05": {
+  "chars": 371898,
+  "sha256": "d297d560c8126525e233b24e394eee32735a3385f5e381d7ba8ea9bd03ad1305",
+  "writes": 23
+ },
+ "sympy-05": {
+  "chars": 1235296,
+  "sha256": "f8fee4d925c893745bdf5c3d9592f83334747cd1c3cf430472e00c741dcb2802",
+  "writes": 68
+ },
+ "sympy-08": {
+  "chars": 320415,
+  "sha256": "c1540fa2ca884b85d7fb8895dc7fbb2c1385f23595e29ad1599a85580fcafc1f",
+  "writes": 19
+ },
+ "xarray-01": {
+  "chars": 1104395,
+  "sha256": "ee979fc04ec268883599f2128fed38360f8567a819d44c173559e53f98968d2b",
+  "writes": 61
+ }
+}

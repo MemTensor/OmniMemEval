@@ -1,0 +1,100 @@
+{
+  "Long Context Avg": {
+    "qw120": {
+      "label": "Qwen3.8-Flash",
+      "agent": "qwen",
+      "adapter": "long_context/adapter.py",
+      "environment": "base"
+    },
+    "gpt120": {
+      "label": "GPT-6-Luna",
+      "agent": "gpt",
+      "adapter": "long_context/adapter.py",
+      "environment": "base"
+    },
+    "ds120": {
+      "label": "DeepSeek-V4.1-Flash",
+      "agent": "deepseek",
+      "adapter": "long_context/adapter.py",
+      "environment": "base"
+    }
+  },
+  "Memory Avg": {
+    "mem0": {
+      "label": "Mem0",
+      "agent": "deepseek",
+      "adapter": "mem0/adapter.py",
+      "environment": "mem0"
+    },
+    "letta": {
+      "label": "Letta MemFS",
+      "agent": "deepseek",
+      "adapter": "letta/fresh.py",
+      "environment": "letta"
+    },
+    "hindsight": {
+      "label": "Hindsight",
+      "agent": "deepseek",
+      "adapter": "hindsight/adapter.py",
+      "environment": "hindsight"
+    },
+    "grep": {
+      "label": "GrepMem",
+      "agent": "deepseek",
+      "adapter": "grepmem/adapter.py",
+      "environment": "base"
+    },
+    "state": {
+      "label": "StateMem",
+      "agent": "deepseek",
+      "adapter": "statemem/adapter.py",
+      "environment": "base"
+    },
+    "everos": {
+      "label": "EverOS",
+      "agent": "deepseek",
+      "adapter": "everos/adapter.py",
+      "environment": "everos"
+    }
+  },
+  "RAG Avg": {
+    "graphrag": {
+      "label": "GraphRAG",
+      "agent": "deepseek",
+      "adapter": "graphrag/adapter.py",
+      "environment": "rag"
+    },
+    "dense": {
+      "label": "Text-Embedding-3-Small",
+      "agent": "deepseek",
+      "adapter": "dense/adapter.py",
+      "environment": "base"
+    },
+    "bm25": {
+      "label": "BM25",
+      "agent": "deepseek",
+      "adapter": "bm25/adapter.py",
+      "environment": "base"
+    },
+    "memorag": {
+      "label": "MemoRAG",
+      "agent": "deepseek",
+      "adapter": "memorag/adapter.py",
+      "environment": "rag"
+    }
+  },
+  "Controls": {
+    "none": {
+      "label": "No Memory",
+      "agent": "deepseek",
+      "adapter": "none",
+      "environment": "base"
+    },
+    "oracle": {
+      "label": "Oracle",
+      "agent": "deepseek",
+      "adapter": "oracle",
+      "environment": "base"
+    }
+  }
+}

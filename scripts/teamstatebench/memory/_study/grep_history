@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+import argparse, json, urllib.request, os
+
+p = argparse.ArgumentParser(
+    description="Regex search over prior team sessions (oldest first, case insensitive)."
+)
+p.add_argument("pattern")
+p.add_argument("--max-matches", "--max_matches", "-m", type=int, default=10)
+p.add_argument("--offset", type=int, default=0)
+p.add_argument("--context-lines", "--context_lines", "-C", type=int, default=1)
+p.add_argument("--count", "-c", action="store_true")
+req = urllib.request.Request(
+    os.environ["TSB_GREP_URL"],
+    headers={"Authorization": "Bearer " + os.environ["TSB_GREP_TOKEN"]},
+    data=json.dumps(vars(p.parse_args())).encode(),
+)
+with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=40) as f:
+    print(f.read().decode())

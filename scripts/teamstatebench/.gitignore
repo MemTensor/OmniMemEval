@@ -1,0 +1,54 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.coverage
+htmlcov/
+build/
+dist/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+# Local runs and score exports
+/work/
+/outputs/
+/my_memory.py
+/results/
+/reports/
+/result.json
+/turn.jsonl
+/patch.diff
+/inject.jsonl
+/mysys.json
+# Ignore workspaces left from checkouts before the directory rename.
+/env/
+environments/repos/
+environments/cache/
+environments/snap/
+environments/bin/
+environments/db/
+*.egg-info/
+# Local service credentials, indexes and run receipts (also for custom --work roots)
+*.key
+*.pem
+/.venvs/
+.ruff_cache/
+**/attempt-*/
+**/turn.jsonl
+**/receipt.json
+**/result.json
+**/evidence.json
+**/inject.jsonl
+**/patch.diff
+**/input-sha.json
+**/timeout-review.json
+**/failure.json
+**/mem_tokens.json
+# Verified reports also stay local when using a custom --output directory.
+**/gateway-usage.json
+**/summary.json
+**/summary.json.tmp
+**/scores.csv
+**/scores.csv.tmp

@@ -2,13 +2,14 @@
 
 [中文版](./README_zh.md)
 
-OmniMemEval has two complementary evaluation tracks. Choose the track that
+OmniMemEval has three complementary evaluation tracks. Choose the track that
 matches the system you want to evaluate:
 
 | Track | Evaluation target | Guide | Results |
 |---|---|---|---|
 | User Memory Evaluation | Memory backend APIs exposed through `add()` and `search()` | [Guide](./user_memory/README.md) | [Results](./user_memory/results.md) |
 | Agent Memory Evaluation | Agent runtimes with or without memory plugins | [Guide](./agent_memory/README.md) | [Results](./agent_memory/results.md) |
+| Collaborative Memory Evaluation | Memory shared across users and reused across tasks | [Guide](./collaborative_memory/README.md) | — |
 
 Agent Memory contributors can also read the current
 [architecture and extension contracts](./agent_memory/architecture.md).
@@ -17,8 +18,8 @@ Agent Memory contributors can also read the current
 
 Each track guide follows the same sequence: overview, environment/configuration,
 data preparation, quick start, advanced runs, outputs/results, and contribution.
-User Memory additionally introduces its five benchmarks. Start with the bounded
-quick-start check before launching complete runs; both call real services.
+User Memory additionally introduces its five benchmarks. The Collaborative Memory quick start
+previews both workloads offline. Full evaluations call real services.
 
 English and Chinese guides maintain matching sections and runnable commands.
 Numeric result tables are maintained only in the English result pages; Chinese

@@ -1,0 +1,6 @@
+hindsight-client==1.3.0
+hindsight-api==1.3.0
+openai==3.60.0
+tiktoken==0.14.0
+litellm==1.111.1
+-c hindsight.constraints

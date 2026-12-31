@@ -1,0 +1,4 @@
+# Official prebundled runtime wheels (Linux x86-64, macOS arm64).
+letta==0.34.12 \
+    --hash=sha256:f98c16343995c46a5047deed7f1314bd3aff9affd69b8c2e105ae454b6d18b24 \
+    --hash=sha256:e8aebda3bfb10c6d84db2e777313a83b9f117dd3dc9eaef784072f70cf61b3c7

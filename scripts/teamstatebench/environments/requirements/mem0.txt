@@ -1,0 +1,6 @@
+mem0ai==2.2.1
+qdrant-client==1.20.0
+openai==3.60.0
+numpy==2.5.5
+tiktoken==0.14.0
+-c mem0.constraints

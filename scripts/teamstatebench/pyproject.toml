@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "team-state-bench"
+version = "0.5.0"
+description = "Evaluating cross-user memory in collaborative AI agents"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [{name = "TeamStateBench"}]
+keywords = ["benchmark", "agent-memory", "coding-agents", "team-state", "evaluation"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Software Development :: Testing",
+]
+
+[project.urls]
+Homepage = "https://github.com/wanghai673/TeamStateBench"
+Repository = "https://github.com/wanghai673/TeamStateBench"
+Documentation = "https://github.com/wanghai673/TeamStateBench/tree/main/docs"
+Issues = "https://github.com/wanghai673/TeamStateBench/issues"
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "regex", "numpy", "pyyaml", "tiktoken", "openai>=2", "semantic-text-splitter"]
+context = ["tiktoken>=0.7"]
+
+[project.scripts]
+tsb = "teamstatebench.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,8 @@
+{
+  "default": "deepseek",
+  "models": {
+    "deepseek": "deepseek-v4.1-flash-1017",
+    "qwen": "qwen3.8-flash",
+    "gpt": "gpt-6-luna"
+  }
+}

@@ -1,0 +1,39 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  self-check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Keep credentials and local artifacts out of the checkout
+        run: |
+          if git ls-files | grep -E '^(results|reports|work|outputs|environments/(bin|db|repos|cache|snap))/|(^|/)(attempt-[^/]+/|[a-zA-Z0-9_.-]+\.(key|pem)$|\.env$|patch\.diff$|scores\.csv(\.tmp)?$|(turn|inject)\.jsonl$|(input-sha|result|receipt|evidence|timeout-review|failure|mem_tokens|mysys|summary|gateway-usage)\.json(\.tmp)?$)'; then
+            echo "Remove tracked run artifacts before merging."
+            exit 1
+          fi
+      - name: Install test dependencies
+        run: python -m pip install -e '.[dev]'
+      - name: Validate the pack, adapters, scorer and offline replays
+        run: make verify
+      - name: Inspect a timeline and test the installed command
+        run: |
+          tsb run --memory bm25 --model deepseek-v4.1-flash-1017 --workers 4 --plan
+          tsb run --memory mem0 --task-model task-test --memory-model memory-test --embedding-model vector-test --output outputs --plan
+          tsb run --memory bm25 --category team_handoff --plan
+          tsb run --memory examples/my_memory.py --category team_update --plan
+          tsb paper plan --timelines click-11
+          bash -n scripts/setup_paper.sh
+          bash -n scripts/run_paper.sh
