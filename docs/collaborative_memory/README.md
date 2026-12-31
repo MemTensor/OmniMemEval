@@ -101,6 +101,33 @@ timeline with 5 tasks and 13 checks. CL-Bench lists the 70 planned runs
 and recomputes the historical summary from the
 [run totals](../../scripts/clbench/reference/historical.json).
 
+### Check one task per method
+
+The [launcher](../../scripts/run_collaborative_eval.sh) uses each benchmark's
+`.venv` or the interpreter specified by `PYTHON`. Use `plan` and `run` for
+the regular protocol. Use `smoke --plan` to see exactly which single-task
+checks would run. **Removing `--plan` spends model quota.** A single task
+can involve multiple model requests.
+
+```bash
+./scripts/run_collaborative_eval.sh teamstatebench smoke --memory bm25 grep --parallel 2 --task-model qwen3.8-flash --plan
+./scripts/run_collaborative_eval.sh clbench smoke --models ds --harnesses icl codex --arms none --workers 2 --plan
+```
+
+- **TeamStateBench** runs WR-09/T1 after M1–M6, skipping 13 intervening
+  sessions. The two controls skip writes. Each preset gets its own
+  `outputs/sample-*/<preset>/sample.json` under `scripts/teamstatebench/`.
+  Check the printed model roles. `--task-model` only changes the agent.
+  Set `--memory-model` and `--embedding-model` separately where applicable.
+- **CL-Bench** runs the first question of run 0 for each valid combination
+  in a fresh `scripts/clbench/runs/sample-*/` batch. Inspect `state.json`
+  for ICLSystem and `actions.jsonl` for the CLIs. The bundled profiles
+  support `ds` and `luna`. Start MemOS with `bench.py up` before using
+  `--arms full`. The first question starts with empty memory.
+
+For Qwen with MemOS, follow the [single-task checks](./samples.md).
+Keep all single-task outputs separate from the benchmark results.
+
 ## Advanced runs
 
 **These runs use model quota.** Complete the configuration and data

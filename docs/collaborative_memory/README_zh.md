@@ -80,6 +80,26 @@ scripts/clbench/.venv/bin/python scripts/clbench/bench.py reference
 TeamStateBench 列出 15 组论文配置，并预览一条包含 5 个任务和 13 个检查点的办公时间线。
 CL-Bench 展示 70 轮计划，并从[逐轮数据](../../scripts/clbench/reference/historical.json)重算历史主表。
 
+### 每种方法检查一题
+
+[统一入口](../../scripts/run_collaborative_eval.sh)默认使用各基准的 `.venv`，也可用 `PYTHON` 指定解释器。
+`plan` 和 `run` 对应常规评测的预览和执行。`smoke --plan` 只预览单题检查。
+**去掉 `--plan` 会消耗模型额度。** 一题可能包含多次模型请求。
+
+```bash
+./scripts/run_collaborative_eval.sh teamstatebench smoke --memory bm25 grep --parallel 2 --task-model qwen3.8-flash --plan
+./scripts/run_collaborative_eval.sh clbench smoke --models ds --harnesses icl codex --arms none --workers 2 --plan
+```
+
+- **TeamStateBench** 保留 M1–M6，略过 13 段干扰会话后运行 WR-09/T1。两个对照组跳过记忆写入。
+  每个预设的结果保存在 `scripts/teamstatebench/outputs/sample-*/<preset>/sample.json`。
+  运行前核对各角色的模型。`--task-model` 只改变任务模型，按需另设 `--memory-model` 和 `--embedding-model`。
+- **CL-Bench** 为每个有效组合运行第 0 轮首题，每次新建 `scripts/clbench/runs/sample-*/` 批次。
+  ICLSystem 查看 `state.json`，CLI 查看 `actions.jsonl`。原版预设支持 `ds` 和 `luna`。
+  使用 `--arms full` 前先用 `bench.py up` 启动 MemOS。首题没有跨题历史。
+
+Qwen 搭配 MemOS 的步骤见[单题验证](./samples_zh.md)。单题结果与正式评测分开保存。
+
 ## 进阶运行
 
 **以下运行会产生模型费用。** 请先完成相应基准的配置和数据准备。
