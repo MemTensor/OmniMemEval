@@ -7,6 +7,7 @@ import tempfile
 import textwrap
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
@@ -141,10 +142,48 @@ class TestCortexClient(unittest.TestCase):
         self.assertNotIn("\ufeff", raw)
         self.assertTrue(json.loads(raw)["text"].endswith("a\ufeffb\x85c"))
 
-    def test_delete_and_failure(self):
-        client = self.filled()
-        self.assertTrue(delete_user_data("cortex", client, "u1")[0])
+    def test_delete_through_the_harness_removes_one_user_only(self):
+        client = self.filled("u1")
+        self.filled("u2")
+        self.assertEqual(delete_user_data("cortex", client, "u1"), (True, None))
+        self.assertFalse(client.place("u1").exists())
         self.assertEqual(client.search("teal", "u1"), [])
+        self.assertIn("painted the kitchen teal", client.search("Which teal?", "u2")[0])
+
+    def test_deleting_an_absent_store_is_safe_and_repeatable(self):
+        client = self.filled("u2")
+        self.assertEqual(delete_user_data("cortex", client, "never-stored"), (True, None))
+        self.filled("u1")
+        for _ in range(3):
+            self.assertEqual(delete_user_data("cortex", client, "u1"), (True, None))
+        self.assertFalse(client.place("u1").exists())
+        self.assertIn("painted the kitchen teal", client.search("Which teal?", "u2")[0])
+
+    def test_a_failed_delete_is_reported_and_leaves_the_other_user_alone(self):
+        client = self.filled("u1")
+        self.filled("u2")
+        kept = sorted(p.name for p in client.place("u1").iterdir())
+        with mock.patch("os.unlink", side_effect=PermissionError(13, "Permission denied")):
+            with self.assertRaises(PermissionError):
+                delete_user_data("cortex", client, "u1")
+            ok, error = delete_user_data("cortex", client, "u1", skip_errors=True)
+            self.assertFalse(ok)
+            self.assertIn("Permission denied", error)
+        self.assertEqual(sorted(p.name for p in client.place("u1").iterdir()), kept)  # nothing was reported as deleted, and nothing was
+        self.assertIn("painted the kitchen teal", client.search("Which teal?", "u2")[0])
+        self.assertEqual(delete_user_data("cortex", client, "u1"), (True, None))  # once the fault is gone
+        self.assertEqual(client.search("teal", "u1"), [])
+        self.assertIn("painted the kitchen teal", client.search("Which teal?", "u2")[0])
+
+    def test_a_store_that_is_still_there_after_delete_is_an_error(self):
+        client = self.filled("u1")
+        with mock.patch("shutil.rmtree", side_effect=FileNotFoundError(2, "a file went while the folder was read")):
+            with self.assertRaisesRegex(OSError, "could not be deleted"):
+                delete_user_data("cortex", client, "u1")
+        self.assertIn("painted the kitchen teal", client.search("Which teal?", "u1")[0])
+
+    def test_program_failure(self):
+        client = self.filled()
         Path(os.environ["CORTEX_PROGRAM"]).write_text(f"#!{sys.executable}\nimport sys; print('no'); sys.exit(3)\n")
         with self.assertRaisesRegex(RuntimeError, "ended with 3"):
             client.add([{"role": "user", "content": "x"}], "u3", session_key="s")

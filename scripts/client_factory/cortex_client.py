@@ -148,6 +148,14 @@ class CortexClient:
         return [found]
 
     def delete(self, user_id):
+        """Removes this user's store. A store that is not there is fine. One that cannot be removed is an error:
+        a later run must not find data that was reported as deleted."""
+        place = self.place(user_id)
         with self.lock(user_id):
-            shutil.rmtree(self.place(user_id), ignore_errors=True)
+            try:
+                shutil.rmtree(place)
+            except FileNotFoundError:
+                pass  # never stored, deleted before, or a file went while the folder was read: the check below decides
+            if place.exists():
+                raise OSError(f"cortex: the store of {user_id} could not be deleted: {place} is still there")
         return {"deleted": str(user_id)}
