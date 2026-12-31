@@ -91,7 +91,6 @@ hf download EverMind-AI/EvoAgentBench \
 
 - User Memory 评测结果：[中文说明与结果表入口](./docs/user_memory/results_zh.md)
 - Agent Memory 评测结果：[中文说明与结果表入口](./docs/agent_memory/results_zh.md)
-- Collaborative Memory 评测结果：[中文说明与结果表入口](./docs/collaborative_memory/results_zh.md)
 
 文档索引：[docs/README_zh.md](./docs/README_zh.md)
 
@@ -107,12 +106,12 @@ docs/
   README.md / README_zh.md    # 文档索引
   user_memory/                # User Memory 指南和结果
   agent_memory/               # Agent Memory 指南、架构和结果
-  collaborative_memory/       # 协作记忆指南和结果
+  collaborative_memory/       # 协作记忆评测指南
 env_examples/                 # 环境变量模板和参数说明
 scripts/
   agentbench/                 # AgentBench runner 实现
-  teamstatebench/ clbench/    # 协作记忆评测原始实现
-  collaborative_memory/       # MemOS 单题验证
+  teamstatebench/ clbench/    # 协作记忆评测实现
+  collaborative_memory/       # 两个基准的单题验证
   client_factory/             # User Memory backend 适配器
   locomo/ longmemeval/ beam/  # User Memory benchmark 流水线
   personamem_v2/ halumem/

@@ -4,8 +4,8 @@
 
 These **paid** checks exercise one task per benchmark. One task can make many
 model requests. Both task execution and memory extraction use `qwen3.8-flash`.
-Ollama supplies local 1,024-dimensional `qwen3-embedding:0.6b` vectors. Keep
-these checks separate from the [historical results](./results.md).
+Ollama supplies local 1,024-dimensional `qwen3-embedding:0.6b` vectors. Store
+these checks separately from full benchmark runs.
 
 ## Local service
 

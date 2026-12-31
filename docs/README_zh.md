@@ -8,7 +8,7 @@ OmniMemEval 包含三条互补的评测线。请根据待评测对象选择对�
 |---|---|---|---|
 | User Memory Evaluation（用户记忆评测） | 通过 `add()` 和 `search()` 暴露能力的记忆后端 API | [指南](./user_memory/README_zh.md) | [结果](./user_memory/results_zh.md) |
 | Agent Memory Evaluation（智能体记忆评测） | 有无记忆插件时的智能体运行时 | [指南](./agent_memory/README_zh.md) | [结果](./agent_memory/results_zh.md) |
-| Collaborative Memory Evaluation（协作记忆评测） | 跨用户共享和跨任务复用的记忆 | [指南](./collaborative_memory/README_zh.md) | [结果](./collaborative_memory/results_zh.md) |
+| Collaborative Memory Evaluation（协作记忆评测） | 跨用户共享和跨任务复用的记忆 | [指南](./collaborative_memory/README_zh.md) | — |
 
 参与 Agent Memory 开发时，还可以阅读当前的
 [架构与扩展契约](./agent_memory/architecture_zh.md)。

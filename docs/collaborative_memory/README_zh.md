@@ -1,6 +1,6 @@
 # Collaborative Memory Evaluation（协作记忆评测）
 
-[English](./README.md) · [文档索引](../README_zh.md) · [评测结果](./results_zh.md)
+[English](./README.md) · [文档索引](../README_zh.md)
 
 ## 概述
 
@@ -33,7 +33,7 @@ cp -n scripts/teamstatebench/.env.example scripts/teamstatebench/.env
 ### CL-Bench
 
 使用带 `venv` 的 Python 3.13 或 3.14。若选择 3.14，请将下文的 `python3.13` 统一替换为 `python3.14`。
-以下命令安装两条预览命令所需的依赖。
+以下命令安装预览 CL-Bench 评测计划所需的依赖。
 真实评测的其余依赖由[安装脚本](../../scripts/clbench/bootstrap.sh)在准备数据时安装。
 
 ```bash
@@ -74,11 +74,10 @@ PYTHON=python3.13 bash scripts/clbench/bootstrap.sh --with-cli
 scripts/teamstatebench/.venv/bin/tsb paper plan
 scripts/teamstatebench/.venv/bin/tsb run --memory mem0 --timelines WH-02 --plan
 scripts/clbench/.venv/bin/python scripts/clbench/bench.py plan
-scripts/clbench/.venv/bin/python scripts/clbench/bench.py reference
 ```
 
 TeamStateBench 列出 15 组论文配置，并预览一条包含 5 个任务和 13 个检查点的办公时间线。
-CL-Bench 展示 70 轮计划，并从[逐轮数据](../../scripts/clbench/reference/historical.json)重算历史主表。
+CL-Bench 展示两个模型和七种执行器与记忆配置组合的 70 轮计划。
 
 ### 每种方法检查一题
 
@@ -140,14 +139,19 @@ scripts/clbench/.venv/bin/python scripts/clbench/bench.py resume --batch matrix-
 
 如需使用 Qwen 分别付费验证一道题，请参考 [MemOS 单题验证](./samples_zh.md)。
 
-## 输出与结果
+## 评分与本地输出
+
+- **TeamStateBench** 按计划内任务计算[任务完成率和进度分](../../scripts/teamstatebench/docs/evaluation.md#metrics)。
+  所有适用检查项均通过才算完成。先计算每个任务通过的适用检查项占比，再对任务取平均，得到进度分。
+  没有适用检查项的任务在两项指标中均记零。
+- **CL-Bench** 答对时得分为 15 减去 SQL 查询次数，答错记零。每轮 40 题的总分除以 600 得到该轮 Reward。
+  [汇总报告](../../scripts/clbench/METHOD.md)对所选模型和轮次的 Reward 取平均。
 
 | Benchmark | 示例输出目录 | 重点文件 |
 |---|---|---|
-| [TeamStateBench 结果](./results_zh.md#teamstatebench) | `scripts/teamstatebench/outputs/mem0/` | `scores.csv` 列出任务数、SR 和 PS，`summary.json` 记录所选任务、各环节模型和用量。 |
-| [CL-Bench 结果](./results_zh.md#cl-bench) | `scripts/clbench/runs/matrix-k5/report/` | `summary.md` 和 `CLBench.xlsx` 汇总批次结果，`rounds.csv` 和 `questions.csv` 可查看逐轮和逐题明细。 |
+| TeamStateBench | `scripts/teamstatebench/outputs/mem0/` | `scores.csv` 列出任务数、SR 和 PS，`summary.json` 记录所选任务、各环节模型和用量。 |
+| CL-Bench | `scripts/clbench/runs/matrix-k5/report/` | `summary.md` 和 `CLBench.xlsx` 汇总批次结果，`rounds.csv` 和 `questions.csv` 可查看逐轮和逐题明细。 |
 
-[结果页](./results_zh.md)将 TeamStateBench 论文预设与 MemOS 补测分开列示。
 CL-Bench 在全部轮次通过校验后生成本批报告。可在仓库根目录查看进度。
 
 ```bash

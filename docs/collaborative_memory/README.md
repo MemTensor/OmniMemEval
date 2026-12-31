@@ -1,6 +1,6 @@
 # Collaborative Memory Evaluation
 
-[中文版](./README_zh.md) · [Documentation index](../README.md) · [Results](./results.md)
+[中文版](./README_zh.md) · [Documentation index](../README.md)
 
 ## Overview
 
@@ -40,7 +40,7 @@ and the [adapter requirements](../../scripts/teamstatebench/README.md#supported-
 
 Use Python 3.13 or 3.14 with `venv`. Replace `python3.13` with `python3.14`
 throughout if needed. The following installs the one dependency required
-by the two preview commands. For live runs, the
+to preview the CL-Bench workload. For live runs, the
 [bootstrap script](../../scripts/clbench/bootstrap.sh) installs the
 remaining packages during data preparation.
 
@@ -93,13 +93,11 @@ requests.
 scripts/teamstatebench/.venv/bin/tsb paper plan
 scripts/teamstatebench/.venv/bin/tsb run --memory mem0 --timelines WH-02 --plan
 scripts/clbench/.venv/bin/python scripts/clbench/bench.py plan
-scripts/clbench/.venv/bin/python scripts/clbench/bench.py reference
 ```
 
 The TeamStateBench commands list 15 paper presets and preview one office
 timeline with 5 tasks and 13 checks. CL-Bench lists the 70 planned runs
-and recomputes the historical summary from the
-[run totals](../../scripts/clbench/reference/historical.json).
+across two models and seven harness and memory combinations.
 
 ### Check one task per method
 
@@ -177,15 +175,23 @@ scripts/clbench/.venv/bin/python scripts/clbench/bench.py resume --batch matrix-
 
 For a paid check of one task per benchmark, see the [MemOS single-task checks](./samples.md).
 
-## Outputs and results
+## Scoring and local outputs
+
+- **TeamStateBench** computes [success rate and progress](../../scripts/teamstatebench/docs/evaluation.md#metrics)
+  over scheduled tasks. A task succeeds when it passes every applicable
+  check. Progress is the fraction of applicable checks passed, averaged
+  across tasks. A task with no applicable checks contributes zero to both.
+- **CL-Bench** awards a correct answer 15 points minus the number of SQL
+  queries used. An incorrect answer earns zero. Divide the total points for
+  a 40-question round by 600 to obtain its Reward. The [report](../../scripts/clbench/METHOD.md)
+  averages Reward across the selected models and rounds.
 
 | Benchmark | Output directory for the examples | What to inspect |
 |---|---|---|
-| [TeamStateBench results](./results.md#teamstatebench) | `scripts/teamstatebench/outputs/mem0/` | `scores.csv` lists task counts, SR and PS. `summary.json` records the selection, model roles and usage. |
-| [CL-Bench results](./results.md#cl-bench) | `scripts/clbench/runs/matrix-k5/report/` | `summary.md` and `CLBench.xlsx` summarize the batch. Check `rounds.csv` and `questions.csv` for individual results. |
+| TeamStateBench | `scripts/teamstatebench/outputs/mem0/` | `scores.csv` lists task counts, SR and PS. `summary.json` records the selection, model roles and usage. |
+| CL-Bench | `scripts/clbench/runs/matrix-k5/report/` | `summary.md` and `CLBench.xlsx` summarize the batch. Check `rounds.csv` and `questions.csv` for individual results. |
 
-The [results page](./results.md) separates the TeamStateBench paper presets
-from the supplemental MemOS run. CL-Bench generates a new report once all
+CL-Bench generates a local report once all
 scheduled runs pass verification. Check progress from the repository root.
 
 ```bash

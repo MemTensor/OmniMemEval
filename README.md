@@ -93,7 +93,6 @@ Preview the workloads from the repository root without calling a model API.
 
 - User Memory public result snapshot: [docs/user_memory/results.md](./docs/user_memory/results.md)
 - Agent Memory evaluation results: [docs/agent_memory/results.md](./docs/agent_memory/results.md)
-- [Collaborative Memory evaluation results](./docs/collaborative_memory/results.md)
 
 Documentation index: [docs/README.md](./docs/README.md)
 
@@ -109,12 +108,12 @@ docs/
   README.md / README_zh.md    # Documentation index
   user_memory/                # User Memory guides and results
   agent_memory/               # Agent Memory guides, architecture, and results
-  collaborative_memory/       # Collaborative Memory guides and results
+  collaborative_memory/       # Collaborative Memory evaluation guides
 env_examples/                 # Environment templates and parameter docs
 scripts/
   agentbench/                 # AgentBench runner implementation
-  teamstatebench/ clbench/    # Original collaborative benchmark runners
-  collaborative_memory/       # Single-task MemOS checks
+  teamstatebench/ clbench/    # Collaborative benchmark runners
+  collaborative_memory/       # Single-task checks for both benchmarks
   client_factory/             # User Memory backend adapters
   locomo/ longmemeval/ beam/  # User Memory benchmark pipelines
   personamem_v2/ halumem/

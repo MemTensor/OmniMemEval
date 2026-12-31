@@ -9,7 +9,7 @@ matches the system you want to evaluate:
 |---|---|---|---|
 | User Memory Evaluation | Memory backend APIs exposed through `add()` and `search()` | [Guide](./user_memory/README.md) | [Results](./user_memory/results.md) |
 | Agent Memory Evaluation | Agent runtimes with or without memory plugins | [Guide](./agent_memory/README.md) | [Results](./agent_memory/results.md) |
-| Collaborative Memory Evaluation | Memory shared across users and reused across tasks | [Guide](./collaborative_memory/README.md) | [Results](./collaborative_memory/results.md) |
+| Collaborative Memory Evaluation | Memory shared across users and reused across tasks | [Guide](./collaborative_memory/README.md) | — |
 
 Agent Memory contributors can also read the current
 [architecture and extension contracts](./agent_memory/architecture.md).
