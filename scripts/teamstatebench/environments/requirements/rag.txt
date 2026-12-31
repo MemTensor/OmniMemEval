@@ -1,0 +1,11 @@
+# Used for both MemoRAG and GraphRAG. Separate from the dense-only baseline.
+graphrag==3.3.0
+openai==2.54.0
+numpy==2.5.5
+tiktoken==0.14.0
+semantic-text-splitter==0.33.6
+pandas==3.1.2
+pyyaml==6.0.4
+lancedb==0.38.0
+litellm==1.100.1
+-c rag.constraints

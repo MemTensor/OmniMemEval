@@ -1,0 +1,79 @@
+x-defaults: &defaults
+  restart: "no"
+  init: true
+  logging:
+    driver: json-file
+    options: {max-size: "5m", max-file: "2"}
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 950
+services:
+  db:
+    <<: *defaults
+    image: pgvector/pgvector:pg17@sha256:5b07d56d9dff59b4dcfa6bb385f1870c9c4a2f30389bab4444e8d361e0739061
+    mem_limit: 3g
+    cpus: ${PG_CPUS:-2}
+    environment:
+      POSTGRES_DB: project_server
+      POSTGRES_PASSWORD_FILE: /run/secret/dbpass
+      POSTGRES_USER: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./state/dbpass:/run/secret/dbpass:ro
+      - ./server/init.sql:/docker-entrypoint-initdb.d/01-pm.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "project_server"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+  product:
+    <<: *defaults
+    build: ./server
+    depends_on:
+      db: {condition: service_healthy}
+    user: "${KIT_UID:-1000}:${KIT_GID:-1000}"
+    read_only: true
+    cap_drop: ["ALL"]
+    mem_limit: 5g
+    cpus: ${PM_CPUS:-2}
+    tmpfs: ["/tmp:size=512m,mode=1777"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    working_dir: /srv
+    environment:
+      HOME: /srv/.memos-local
+      MEMOS_BASE_PATH: /srv/.memos-local
+      PYTHONPATH: /srv/MemOS/src
+      PYTHONDONTWRITEBYTECODE: "1"
+      MEMOS_ENABLED_PLUGINS: project_memory
+      PROJECT_MEMORY_ENABLE_FLUSH: "true"
+      PROJECT_MEMORY_POSTGRES_SCHEMA: project_api
+      PROJECT_MEMORY_EMBEDDER_DIMENSION: "1024"
+      MOS_EMBEDDER_MODEL: "bge-m3"
+      MOS_EMBEDDER_API_BASE: "${MOS_EMBEDDER_API_BASE:-}"
+      MOS_EMBEDDER_API_KEY: "${MOS_EMBEDDER_API_KEY:-EMPTY}"
+      PM_CHAT_BASE: "${PM_CHAT_BASE:-${DS_BASE:-}}"
+      PM_CHAT_KEY: "${PM_CHAT_KEY:-${DS_KEY:-}}"
+      PM_CHAT_MODEL: "deepseek-v4.1-flash"
+      FILE_LOCAL_PATH: /tmp/files
+      HF_HUB_OFFLINE: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      MEMOS_RELEASE: "66f2fb786d60a2a2d13944ba182982a5064f9801"
+      PYTHONUNBUFFERED: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      PROJECT_MEMORY_ADD_IDLE_MAX_SECONDS: "2"
+      PROJECT_DB_TEXT_SEARCH_PARSER: simple
+      MEMOS_PROJECT_RETRIEVAL_TIME_SCALE: "1200"
+      PROJECT_MEMORY_ADD_S1_THREADS: "8"
+      PROJECT_MEMORY_ADD_S2_THREADS: "8"
+      PROJECT_MEMORY_ADD_S3_THREADS: "8"
+      PROJECT_MEMORY_ADD_S4_THREADS: "8"
+    command: ["python", "local-run/start.py"]
+    volumes:
+      - ./vendor/MemOS/src:/srv/MemOS/src:ro
+      - ./server:/srv/local-run:ro
+      - ./state/product:/srv/.memos-local
+      - ./state/dbpass:/run/pm/dbpass:ro
+
+
+volumes:
+  pgdata:

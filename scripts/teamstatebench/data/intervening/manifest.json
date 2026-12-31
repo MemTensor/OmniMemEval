@@ -1,0 +1,1416 @@
+{
+  "bank_sha256": "d5eb957ba678271b032d194733b15c78c40be1c7c4658002319d70e0be270b0f",
+  "format": "teamstatebench-intervening-v1",
+  "max_tokens": 160000,
+  "min_tokens": 128000,
+  "original_protocol_sha256": "84f57cf619262cfa2e26042db0dae43ea6e7a8744e01ca6b2f0df5a4f529c139",
+  "placements": {
+    "personal_interference": {
+      "intervening": 407,
+      "original": 48,
+      "total": 455
+    },
+    "team_handoff": {
+      "intervening": 160,
+      "original": 63,
+      "total": 223
+    },
+    "team_recall": {
+      "intervening": 220,
+      "original": 59,
+      "total": 279
+    },
+    "team_update": {
+      "intervening": 407,
+      "original": 48,
+      "total": 455
+    }
+  },
+  "seed": 20261219,
+  "source": "authored maintenance exercises with captured subprocess output",
+  "target": 136000,
+  "timelines": {
+    "DB-01": [
+      {
+        "after": "M2",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wordwheel/initials",
+          "wordwheel/joiner",
+          "tileworks/bands",
+          "meadow/hours",
+          "wavekit/sign_changes",
+          "wordwheel/tally",
+          "wordwheel/fold",
+          "meadow/ascent",
+          "tileworks/outline",
+          "wavekit/energy",
+          "wavekit/integrator",
+          "wavekit/peaks",
+          "meadow/waypoints",
+          "wavekit/median",
+          "wavekit/pulse"
+        ],
+        "sha256": "993338ab92ba1c1c284667ba5823719bfcfb4a2a94da7899d22065924b9f3de8",
+        "tokens": 141856
+      }
+    ],
+    "WH-02": [
+      {
+        "after": "M6",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wavekit/median",
+          "meadow/histogram",
+          "tileworks/contrast",
+          "meadow/hours",
+          "wavekit/sign_changes",
+          "wordwheel/suffix",
+          "meadow/compost",
+          "meadow/waypoints",
+          "tileworks/wrap",
+          "meadow/sprouts",
+          "wordwheel/bigrams",
+          "meadow/capacity",
+          "tileworks/bands"
+        ],
+        "sha256": "8a76c7de929e1437cee98a297bba3174bdc0fb2c2fbf799e4124513164690e32",
+        "tokens": 143026
+      }
+    ],
+    "WH-03": [
+      {
+        "after": "M7",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wavekit/sign_changes",
+          "wordwheel/slug",
+          "wordwheel/layout",
+          "wordwheel/spaces",
+          "meadow/compost",
+          "tileworks/bands",
+          "meadow/capacity",
+          "wordwheel/joiner",
+          "meadow/hours",
+          "wordwheel/bigrams",
+          "wordwheel/buckets",
+          "tileworks/wrap",
+          "tileworks/flip"
+        ],
+        "sha256": "7ad2cd85dde1726d2ff39e38d4980f253155b88ff6957ed7b075f023d61cdf3d",
+        "tokens": 147625
+      }
+    ],
+    "WH-04": [
+      {
+        "after": "M7",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wordwheel/initials",
+          "meadow/bearings",
+          "wavekit/rolling",
+          "tileworks/flip",
+          "wordwheel/common",
+          "wavekit/peaks",
+          "tileworks/contrast",
+          "tileworks/decimate",
+          "wordwheel/bigrams",
+          "wordwheel/dedupe",
+          "meadow/sprouts",
+          "tileworks/channels",
+          "meadow/compost",
+          "meadow/markers"
+        ],
+        "sha256": "0e4481b59d9a42345317e1d30fc35f8242c3c61b724ef19d735eb3378c44fe79",
+        "tokens": 141429
+      }
+    ],
+    "WH-11": [
+      {
+        "after": "M7",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "meadow/ascent",
+          "wordwheel/slug",
+          "wavekit/floor_band",
+          "wavekit/sign_changes",
+          "wavekit/rolling",
+          "wavekit/deglitch",
+          "meadow/periodic",
+          "wavekit/integrator",
+          "meadow/capacity",
+          "tileworks/run_lengths",
+          "tileworks/centroid",
+          "tileworks/palette",
+          "wavekit/saturation"
+        ],
+        "sha256": "e661b86d598f477cd1ac494c25c786da660f874f7d5b8b9caaf39fc42703dd78",
+        "tokens": 139377
+      }
+    ],
+    "WH-13": [
+      {
+        "after": "M7",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wordwheel/suffix",
+          "meadow/bearings",
+          "meadow/ascent",
+          "tileworks/wrap",
+          "meadow/hours",
+          "meadow/capacity",
+          "wavekit/floor_band",
+          "wavekit/peaks",
+          "tileworks/outline",
+          "meadow/markers",
+          "wavekit/integrator",
+          "wordwheel/fold",
+          "wavekit/energy"
+        ],
+        "sha256": "25637af064c3bb71ee24e6a12dfc3f116ab62d8752873355d3d171bffaf8dade",
+        "tokens": 141603
+      }
+    ],
+    "WH-14": [
+      {
+        "after": "M7",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "meadow/turn",
+          "wavekit/median",
+          "wavekit/pulse",
+          "meadow/bearings",
+          "wordwheel/layout",
+          "wavekit/saturation",
+          "meadow/sprouts",
+          "wavekit/slew",
+          "wordwheel/slug",
+          "tileworks/wrap",
+          "wordwheel/common",
+          "meadow/hours",
+          "wavekit/quiet",
+          "wavekit/deglitch"
+        ],
+        "sha256": "902e9c4ad4aaa7a9aeee3e2acf5ef3614589bd857878ab25f28bd082efaec82d",
+        "tokens": 146111
+      }
+    ],
+    "WH-15": [
+      {
+        "after": "M7",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wordwheel/suffix",
+          "tileworks/flip",
+          "meadow/bearings",
+          "tileworks/bands",
+          "meadow/capacity",
+          "tileworks/resample",
+          "meadow/histogram",
+          "wordwheel/layout",
+          "meadow/waypoints",
+          "meadow/periodic",
+          "wordwheel/dedupe",
+          "tileworks/run_lengths"
+        ],
+        "sha256": "b6e17348451dedf2036c501e32ded2c4c72d5bde717b8cc0b5b5a2669b1f0826",
+        "tokens": 137346
+      }
+    ],
+    "WH-16": [
+      {
+        "after": "M7",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "meadow/turn",
+          "wavekit/quiet",
+          "meadow/valleys",
+          "meadow/markers",
+          "wavekit/deglitch",
+          "tileworks/flip",
+          "wordwheel/buckets",
+          "wavekit/pulse",
+          "tileworks/resample",
+          "wordwheel/bigrams",
+          "wordwheel/joiner",
+          "meadow/histogram",
+          "wordwheel/suffix"
+        ],
+        "sha256": "6d5d8048b365b4674efe5016462d242d8a7f4fea48217baa0471d8067a4fa34e",
+        "tokens": 141964
+      }
+    ],
+    "WR-02": [
+      {
+        "after": "M5",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "meadow/valleys",
+          "wordwheel/initials",
+          "wordwheel/fold",
+          "wordwheel/tally",
+          "wavekit/peaks",
+          "meadow/waypoints",
+          "wavekit/saturation",
+          "wavekit/energy",
+          "tileworks/centroid",
+          "wordwheel/dedupe",
+          "meadow/bearings",
+          "wordwheel/layout",
+          "wavekit/rolling",
+          "tileworks/palette"
+        ],
+        "sha256": "05f0c8020232791fa8235d8229099c8fb4cefd86d6d54452cc0d859a18b9e241",
+        "tokens": 137025
+      }
+    ],
+    "WR-04": [
+      {
+        "after": "M6",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "meadow/valleys",
+          "wordwheel/bigrams",
+          "tileworks/channels",
+          "meadow/ascent",
+          "wavekit/deglitch",
+          "tileworks/decimate",
+          "meadow/compost",
+          "meadow/bearings",
+          "meadow/histogram",
+          "wordwheel/tally",
+          "meadow/turn",
+          "tileworks/contrast",
+          "tileworks/resample",
+          "wavekit/floor_band"
+        ],
+        "sha256": "51176422335f7d2d710fad9d7b446c9c297ee382c5af7d3ea29e34505a73ebbd",
+        "tokens": 146013
+      }
+    ],
+    "WR-06": [
+      {
+        "after": "M6",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wavekit/energy",
+          "wordwheel/suffix",
+          "wordwheel/spaces",
+          "meadow/valleys",
+          "meadow/histogram",
+          "wavekit/deglitch",
+          "wavekit/peaks",
+          "tileworks/flip",
+          "wordwheel/dedupe",
+          "tileworks/decimate",
+          "tileworks/outline",
+          "meadow/ascent",
+          "tileworks/resample",
+          "tileworks/palette"
+        ],
+        "sha256": "cb05b1ba0303cd9394871d3e9df323ae1676ed4fc3366f1f563bad48a6fe9e8f",
+        "tokens": 136661
+      }
+    ],
+    "WR-07": [
+      {
+        "after": "M6",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wordwheel/bigrams",
+          "tileworks/channels",
+          "wordwheel/buckets",
+          "meadow/valleys",
+          "tileworks/centroid",
+          "meadow/histogram",
+          "wavekit/slew",
+          "meadow/compost",
+          "tileworks/border",
+          "wordwheel/layout",
+          "wavekit/peaks",
+          "meadow/hours"
+        ],
+        "sha256": "41d93898a27f87f673014068d7e4151af6413fb041ad215455e3da263c3325da",
+        "tokens": 137875
+      }
+    ],
+    "WR-08": [
+      {
+        "after": "M6",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wordwheel/tally",
+          "wavekit/integrator",
+          "tileworks/centroid",
+          "wordwheel/dedupe",
+          "meadow/ascent",
+          "tileworks/flip",
+          "meadow/markers",
+          "wordwheel/suffix",
+          "wordwheel/joiner",
+          "tileworks/bands",
+          "wavekit/median",
+          "wordwheel/layout",
+          "wavekit/deglitch",
+          "meadow/bearings"
+        ],
+        "sha256": "7600626ab355b112bf7db8e75266f1388bc0a36a8a93406a76d65f6de9988ab5",
+        "tokens": 147188
+      }
+    ],
+    "WR-09": [
+      {
+        "after": "M6",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "meadow/sprouts",
+          "meadow/hours",
+          "wavekit/median",
+          "meadow/waypoints",
+          "tileworks/run_lengths",
+          "wavekit/quiet",
+          "wordwheel/fold",
+          "meadow/turn",
+          "wavekit/deglitch",
+          "wavekit/saturation",
+          "wavekit/floor_band",
+          "wavekit/energy",
+          "meadow/compost"
+        ],
+        "sha256": "3cb7e15d4de111fff86170151bf1c5e282bcb7ba4f81310bdc18d14092b336ab",
+        "tokens": 137121
+      }
+    ],
+    "WR-13": [
+      {
+        "after": "M6",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wordwheel/common",
+          "tileworks/flip",
+          "wavekit/median",
+          "meadow/valleys",
+          "wavekit/slew",
+          "tileworks/outline",
+          "meadow/waypoints",
+          "wordwheel/slug",
+          "wordwheel/initials",
+          "wavekit/deglitch",
+          "meadow/histogram",
+          "tileworks/bands",
+          "wordwheel/layout",
+          "wordwheel/joiner"
+        ],
+        "sha256": "681df8a7e02ca04784cbe2c802f44c91d49275950d4817a52e20ddb73768d057",
+        "tokens": 141224
+      }
+    ],
+    "WR-16": [
+      {
+        "after": "M6",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wordwheel/dedupe",
+          "wordwheel/spaces",
+          "tileworks/flip",
+          "wordwheel/initials",
+          "wordwheel/tally",
+          "wavekit/integrator",
+          "tileworks/resample",
+          "meadow/compost",
+          "wordwheel/common",
+          "tileworks/outline",
+          "tileworks/border",
+          "wavekit/sign_changes",
+          "wavekit/median",
+          "wavekit/quiet",
+          "wavekit/saturation"
+        ],
+        "sha256": "c580d326d216250a082d354d53df53a67f85190bab6f74e037f79d20cf1dbab1",
+        "tokens": 142053
+      }
+    ],
+    "astropy-03": [
+      {
+        "after": "M2",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wavekit/floor_band",
+          "wavekit/peaks",
+          "meadow/periodic",
+          "wavekit/quiet",
+          "meadow/compost",
+          "tileworks/channels",
+          "tileworks/contrast",
+          "wavekit/pulse",
+          "wordwheel/bigrams",
+          "meadow/bearings",
+          "tileworks/flip",
+          "wavekit/sign_changes",
+          "wordwheel/dedupe",
+          "wavekit/slew"
+        ],
+        "sha256": "9f0de9eb3208867c9a4e9f5beb8d0ac1e180b70af719d6f486ea1ea25a0baea4",
+        "tokens": 144300
+      },
+      {
+        "after": "M3",
+        "before": "T3",
+        "phase": 2,
+        "sessions": [
+          "wavekit/median",
+          "meadow/markers",
+          "wordwheel/joiner",
+          "wavekit/saturation",
+          "meadow/histogram",
+          "tileworks/border",
+          "wordwheel/initials",
+          "wordwheel/layout",
+          "tileworks/palette",
+          "wavekit/energy",
+          "meadow/turn",
+          "wordwheel/fold",
+          "wordwheel/slug"
+        ],
+        "sha256": "78f67961df079a46bdd0c25b6f5fc1491f493bc5590d1c97746e42c95ada307d",
+        "tokens": 136445
+      }
+    ],
+    "click-11": [
+      {
+        "after": "T2",
+        "before": "T3",
+        "phase": 1,
+        "sessions": [
+          "tileworks/channels",
+          "wavekit/peaks",
+          "wavekit/median",
+          "tileworks/decimate",
+          "meadow/capacity",
+          "meadow/ascent",
+          "wordwheel/buckets",
+          "wordwheel/fold",
+          "wavekit/saturation",
+          "wavekit/floor_band",
+          "wordwheel/initials",
+          "meadow/bearings",
+          "wordwheel/tally",
+          "tileworks/wrap"
+        ],
+        "sha256": "d4b7251ac2e9571b038f0d44c7e093d27dab765bc684e1ef857a97de3040f143",
+        "tokens": 136231
+      },
+      {
+        "after": "T5",
+        "before": "T6",
+        "phase": 2,
+        "sessions": [
+          "wordwheel/spaces",
+          "wordwheel/joiner",
+          "wavekit/integrator",
+          "wordwheel/common",
+          "meadow/markers",
+          "wavekit/rolling",
+          "meadow/hours",
+          "wavekit/sign_changes",
+          "meadow/compost",
+          "wordwheel/slug",
+          "wavekit/energy",
+          "wordwheel/layout",
+          "tileworks/run_lengths"
+        ],
+        "sha256": "fc8c700893c9ba50ac01163c848752d62454b22fe24ca5db1f7f47458732fb86",
+        "tokens": 139120
+      }
+    ],
+    "click-12": [
+      {
+        "after": "T2",
+        "before": "T3",
+        "phase": 1,
+        "sessions": [
+          "tileworks/bands",
+          "wordwheel/layout",
+          "wordwheel/tally",
+          "meadow/turn",
+          "tileworks/decimate",
+          "wavekit/slew",
+          "wordwheel/buckets",
+          "wavekit/pulse",
+          "wavekit/peaks",
+          "wordwheel/slug",
+          "meadow/periodic",
+          "wordwheel/spaces",
+          "wavekit/floor_band",
+          "wordwheel/fold"
+        ],
+        "sha256": "b59a57d0ce9a38bee3ca0b20d1412c204a65a00e74924aecca9f3620946681e5",
+        "tokens": 141058
+      },
+      {
+        "after": "T5",
+        "before": "T6",
+        "phase": 2,
+        "sessions": [
+          "meadow/bearings",
+          "wordwheel/joiner",
+          "wordwheel/suffix",
+          "wavekit/sign_changes",
+          "meadow/histogram",
+          "meadow/markers",
+          "wavekit/rolling",
+          "tileworks/wrap",
+          "wavekit/deglitch",
+          "meadow/valleys",
+          "tileworks/border",
+          "tileworks/resample",
+          "meadow/ascent"
+        ],
+        "sha256": "fe6c01854f005ffab7a11f95967dfc171d8f5c644f2783d88d541587a728db3e",
+        "tokens": 143382
+      }
+    ],
+    "django-04": [
+      {
+        "after": "B1",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "tileworks/contrast",
+          "wavekit/deglitch",
+          "meadow/bearings",
+          "wavekit/saturation",
+          "wordwheel/fold",
+          "tileworks/centroid",
+          "wordwheel/spaces",
+          "wordwheel/suffix",
+          "wavekit/slew",
+          "wavekit/median",
+          "tileworks/wrap",
+          "wavekit/integrator",
+          "wavekit/energy",
+          "wordwheel/layout"
+        ],
+        "sha256": "348c6599cf68bdad3eead07f8528cf660617fcaf24035c817c117ee27b629f14",
+        "tokens": 146209
+      },
+      {
+        "after": "M3",
+        "before": "T3",
+        "phase": 2,
+        "sessions": [
+          "wavekit/quiet",
+          "meadow/sprouts",
+          "wavekit/floor_band",
+          "tileworks/channels",
+          "wordwheel/common",
+          "wordwheel/dedupe",
+          "tileworks/outline",
+          "wordwheel/joiner",
+          "meadow/periodic",
+          "meadow/turn",
+          "meadow/waypoints",
+          "wavekit/pulse",
+          "tileworks/run_lengths",
+          "meadow/histogram",
+          "meadow/markers"
+        ],
+        "sha256": "35db8b34ecda773109d19c253c0fdf333117747097f3efbecba5d3b4dc0a61e1",
+        "tokens": 148892
+      },
+      {
+        "after": "M4",
+        "before": "T5",
+        "phase": 3,
+        "sessions": [
+          "tileworks/border",
+          "tileworks/bands",
+          "wordwheel/buckets",
+          "wordwheel/tally",
+          "tileworks/decimate",
+          "meadow/ascent",
+          "wordwheel/initials",
+          "meadow/compost",
+          "tileworks/resample",
+          "tileworks/palette",
+          "wavekit/peaks",
+          "wordwheel/bigrams",
+          "meadow/capacity"
+        ],
+        "sha256": "c02229503a710481f8e9b9f1ee154fd2d34bf78156716ccc09333e7aa8e3eb6e",
+        "tokens": 137372
+      }
+    ],
+    "django-08": [
+      {
+        "after": "B1",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wordwheel/slug",
+          "meadow/ascent",
+          "tileworks/outline",
+          "wordwheel/common",
+          "tileworks/bands",
+          "wavekit/slew",
+          "wavekit/deglitch",
+          "meadow/capacity",
+          "wordwheel/layout",
+          "tileworks/centroid",
+          "wordwheel/suffix",
+          "meadow/markers",
+          "wordwheel/fold",
+          "meadow/valleys"
+        ],
+        "sha256": "6dec138b90977382ba168b2773ca4fd528e23a26bd4a5ff3b69790e4cb9f4e1f",
+        "tokens": 142109
+      },
+      {
+        "after": "M3",
+        "before": "T3",
+        "phase": 2,
+        "sessions": [
+          "meadow/periodic",
+          "wavekit/saturation",
+          "wavekit/floor_band",
+          "meadow/compost",
+          "tileworks/channels",
+          "wavekit/integrator",
+          "wavekit/pulse",
+          "meadow/waypoints",
+          "wavekit/sign_changes",
+          "wordwheel/spaces",
+          "wordwheel/initials",
+          "wordwheel/joiner",
+          "meadow/hours",
+          "meadow/histogram"
+        ],
+        "sha256": "8cf85263359538a1a6938fa2bb1ef0b8d0fd4c2a187e3e80158fa0015f7bba4f",
+        "tokens": 144076
+      },
+      {
+        "after": "M4",
+        "before": "T5",
+        "phase": 3,
+        "sessions": [
+          "tileworks/palette",
+          "wavekit/median",
+          "tileworks/border",
+          "tileworks/resample",
+          "tileworks/run_lengths",
+          "wavekit/peaks",
+          "meadow/bearings",
+          "wavekit/energy",
+          "tileworks/flip",
+          "wordwheel/dedupe",
+          "tileworks/wrap",
+          "tileworks/contrast",
+          "wordwheel/bigrams"
+        ],
+        "sha256": "a6f9689fa08dc3b7528efb808f3823a7b32f7f008190ec1fa894d9b3d2ca2540",
+        "tokens": 148770
+      }
+    ],
+    "django-11": [
+      {
+        "after": "M2",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wavekit/floor_band",
+          "meadow/histogram",
+          "wordwheel/tally",
+          "wavekit/quiet",
+          "wordwheel/joiner",
+          "wavekit/energy",
+          "tileworks/outline",
+          "meadow/valleys",
+          "wordwheel/initials",
+          "wordwheel/layout",
+          "meadow/markers",
+          "meadow/ascent",
+          "wavekit/saturation",
+          "wordwheel/slug"
+        ],
+        "sha256": "07ee6b5c184df588c21b53c23668c320bdc846049e3ba1531f43cffa6ebb64c1",
+        "tokens": 137451
+      },
+      {
+        "after": "M3",
+        "before": "T3",
+        "phase": 2,
+        "sessions": [
+          "tileworks/contrast",
+          "wordwheel/fold",
+          "wordwheel/dedupe",
+          "wordwheel/common",
+          "meadow/turn",
+          "meadow/bearings",
+          "meadow/sprouts",
+          "tileworks/palette",
+          "meadow/hours",
+          "wavekit/rolling",
+          "wavekit/median",
+          "wavekit/integrator",
+          "meadow/waypoints",
+          "wavekit/deglitch"
+        ],
+        "sha256": "9d531255816efe2336db44c9090318b5fbdabfae1ea6e8252812969b8861a63b",
+        "tokens": 146724
+      }
+    ],
+    "jinja-07": [
+      {
+        "after": "T2",
+        "before": "T3",
+        "phase": 1,
+        "sessions": [
+          "tileworks/palette",
+          "meadow/markers",
+          "meadow/sprouts",
+          "wordwheel/layout",
+          "tileworks/outline",
+          "tileworks/decimate",
+          "wordwheel/buckets",
+          "wavekit/pulse",
+          "wavekit/sign_changes",
+          "wordwheel/dedupe",
+          "tileworks/contrast",
+          "wordwheel/joiner",
+          "tileworks/wrap",
+          "wordwheel/spaces"
+        ],
+        "sha256": "784eb5182a2ad82bc50c8ff4057361742742d3039313326a47434b9dc743b647",
+        "tokens": 138762
+      },
+      {
+        "after": "T5",
+        "before": "T6",
+        "phase": 2,
+        "sessions": [
+          "meadow/periodic",
+          "wavekit/integrator",
+          "meadow/waypoints",
+          "wordwheel/fold",
+          "meadow/compost",
+          "wordwheel/slug",
+          "meadow/histogram",
+          "wordwheel/bigrams",
+          "meadow/hours",
+          "meadow/valleys",
+          "wavekit/slew",
+          "wordwheel/common",
+          "wavekit/rolling"
+        ],
+        "sha256": "1e52a6c27ea42a1cf02ae613ad1d8392721021eac74a4352d37cf3cb24d382ab",
+        "tokens": 141805
+      }
+    ],
+    "jinja-08": [
+      {
+        "after": "T2",
+        "before": "T3",
+        "phase": 1,
+        "sessions": [
+          "tileworks/decimate",
+          "tileworks/wrap",
+          "tileworks/contrast",
+          "meadow/waypoints",
+          "tileworks/centroid",
+          "tileworks/border",
+          "wavekit/floor_band",
+          "wordwheel/layout",
+          "meadow/hours",
+          "wavekit/energy",
+          "wordwheel/tally",
+          "wavekit/integrator"
+        ],
+        "sha256": "ba0351cac6f5e0edc6835e8448f966510c64df2f3a7f674aa4a417ad0821ccff",
+        "tokens": 138616
+      },
+      {
+        "after": "T5",
+        "before": "T6",
+        "phase": 2,
+        "sessions": [
+          "wordwheel/buckets",
+          "meadow/sprouts",
+          "meadow/periodic",
+          "tileworks/flip",
+          "tileworks/run_lengths",
+          "wavekit/quiet",
+          "meadow/ascent",
+          "meadow/turn",
+          "wordwheel/spaces",
+          "wavekit/deglitch",
+          "wavekit/rolling",
+          "tileworks/resample",
+          "wavekit/peaks",
+          "wordwheel/slug"
+        ],
+        "sha256": "67478f2b5f75cb970d17af5c427bbbbdcf375a8ab12ca821bdc10ff526e9857f",
+        "tokens": 143629
+      }
+    ],
+    "jinja-09": [
+      {
+        "after": "T2",
+        "before": "T3",
+        "phase": 1,
+        "sessions": [
+          "wavekit/median",
+          "meadow/histogram",
+          "tileworks/palette",
+          "wavekit/integrator",
+          "meadow/periodic",
+          "wavekit/slew",
+          "wordwheel/joiner",
+          "tileworks/flip",
+          "wordwheel/spaces",
+          "wordwheel/buckets",
+          "tileworks/border",
+          "tileworks/run_lengths",
+          "meadow/compost"
+        ],
+        "sha256": "ca21f33d1eed2e479392ae2bfee80ab549c7a5d1deed2eb7091251bc1c56f52c",
+        "tokens": 143990
+      },
+      {
+        "after": "T5",
+        "before": "T6",
+        "phase": 2,
+        "sessions": [
+          "tileworks/outline",
+          "wordwheel/suffix",
+          "meadow/hours",
+          "meadow/valleys",
+          "wavekit/saturation",
+          "meadow/sprouts",
+          "tileworks/wrap",
+          "meadow/markers",
+          "tileworks/contrast",
+          "meadow/ascent",
+          "wavekit/deglitch",
+          "wavekit/rolling",
+          "wavekit/pulse"
+        ],
+        "sha256": "5e2854379d7fb2dcaae93e424fc7a130d3a7b8e78e85fa6eb07b65a88daa6f19",
+        "tokens": 140995
+      }
+    ],
+    "jinja-14": [
+      {
+        "after": "T2",
+        "before": "T3",
+        "phase": 1,
+        "sessions": [
+          "tileworks/resample",
+          "wavekit/rolling",
+          "meadow/sprouts",
+          "meadow/capacity",
+          "wavekit/pulse",
+          "wordwheel/bigrams",
+          "meadow/bearings",
+          "wavekit/slew",
+          "wavekit/integrator",
+          "wordwheel/dedupe",
+          "wavekit/energy",
+          "tileworks/outline",
+          "wordwheel/spaces",
+          "wavekit/peaks"
+        ],
+        "sha256": "c8d8274b40d42c578bff5faf7438e581049d7189c182771844d548fae59f80bb",
+        "tokens": 141372
+      },
+      {
+        "after": "T5",
+        "before": "T6",
+        "phase": 2,
+        "sessions": [
+          "tileworks/channels",
+          "wavekit/median",
+          "wordwheel/layout",
+          "wordwheel/joiner",
+          "meadow/turn",
+          "tileworks/flip",
+          "wordwheel/buckets",
+          "tileworks/wrap",
+          "meadow/markers",
+          "meadow/compost",
+          "wordwheel/common",
+          "tileworks/border",
+          "wordwheel/tally"
+        ],
+        "sha256": "e9d3f9af94a67ed8af2b9f9c19247176ebff2984c3da05528187bbf13cd1db68",
+        "tokens": 137547
+      }
+    ],
+    "matplotlib-01": [
+      {
+        "after": "B1",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wordwheel/suffix",
+          "meadow/markers",
+          "tileworks/palette",
+          "wordwheel/spaces",
+          "wordwheel/layout",
+          "wordwheel/slug",
+          "tileworks/run_lengths",
+          "tileworks/outline",
+          "meadow/hours",
+          "wordwheel/common",
+          "meadow/compost",
+          "wordwheel/tally",
+          "wordwheel/buckets"
+        ],
+        "sha256": "67fea102ccae9e719f59caa1ce271dccdeee4d42c266c0e32a7916dc0e7cacb6",
+        "tokens": 137717
+      },
+      {
+        "after": "M3",
+        "before": "T3",
+        "phase": 2,
+        "sessions": [
+          "wavekit/slew",
+          "meadow/valleys",
+          "meadow/bearings",
+          "wordwheel/fold",
+          "tileworks/wrap",
+          "wavekit/saturation",
+          "meadow/turn",
+          "meadow/periodic",
+          "wavekit/pulse",
+          "wavekit/deglitch",
+          "wordwheel/initials",
+          "wavekit/energy",
+          "wavekit/median",
+          "wavekit/floor_band"
+        ],
+        "sha256": "2661ea84d9294ac92434947b36aacc6313e12fbd4782ac014e5c02242ebf5772",
+        "tokens": 144963
+      },
+      {
+        "after": "M4",
+        "before": "T5",
+        "phase": 3,
+        "sessions": [
+          "wavekit/rolling",
+          "wordwheel/bigrams",
+          "tileworks/centroid",
+          "tileworks/contrast",
+          "wavekit/quiet",
+          "tileworks/bands",
+          "meadow/sprouts",
+          "meadow/capacity",
+          "meadow/ascent",
+          "tileworks/border",
+          "meadow/waypoints",
+          "wavekit/sign_changes",
+          "tileworks/flip"
+        ],
+        "sha256": "397a706c00ae6292927053b9c81028b243be5eb1c4eae5541aa421814a20501d",
+        "tokens": 140219
+      }
+    ],
+    "matplotlib-02": [
+      {
+        "after": "B1",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wavekit/slew",
+          "wordwheel/common",
+          "wordwheel/layout",
+          "meadow/valleys",
+          "wavekit/peaks",
+          "tileworks/decimate",
+          "tileworks/wrap",
+          "wordwheel/slug",
+          "tileworks/resample",
+          "wavekit/floor_band",
+          "tileworks/centroid",
+          "tileworks/outline",
+          "wavekit/median",
+          "tileworks/border"
+        ],
+        "sha256": "c3af99368d5df61b67106a4b119b9194dd79fb1a5b2aa227c14da9c9c8a4a875",
+        "tokens": 143715
+      },
+      {
+        "after": "M3",
+        "before": "T3",
+        "phase": 2,
+        "sessions": [
+          "wavekit/deglitch",
+          "meadow/capacity",
+          "wordwheel/joiner",
+          "meadow/compost",
+          "meadow/markers",
+          "meadow/histogram",
+          "meadow/waypoints",
+          "tileworks/flip",
+          "wordwheel/buckets",
+          "wavekit/quiet",
+          "tileworks/contrast",
+          "meadow/hours"
+        ],
+        "sha256": "3ec5b00cd2478313e1b8afb6d318daf6140cf1dc2806b18f15c9d4f5b38b0e19",
+        "tokens": 136222
+      },
+      {
+        "after": "M4",
+        "before": "T5",
+        "phase": 3,
+        "sessions": [
+          "meadow/bearings",
+          "wavekit/rolling",
+          "meadow/turn",
+          "wordwheel/fold",
+          "wordwheel/tally",
+          "wavekit/integrator",
+          "tileworks/palette",
+          "wavekit/sign_changes",
+          "meadow/periodic",
+          "wordwheel/dedupe",
+          "meadow/ascent",
+          "wordwheel/initials",
+          "wavekit/energy",
+          "tileworks/channels",
+          "meadow/sprouts"
+        ],
+        "sha256": "3faa0d52efe645d70ace096ab15f8196f2abdb74a81a13ec932d7fd6b6d72cd1",
+        "tokens": 140634
+      }
+    ],
+    "pytest-03": [
+      {
+        "after": "M2",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "meadow/capacity",
+          "wordwheel/common",
+          "wordwheel/initials",
+          "meadow/valleys",
+          "wavekit/integrator",
+          "tileworks/resample",
+          "wordwheel/fold",
+          "wavekit/saturation",
+          "wavekit/rolling",
+          "wavekit/floor_band",
+          "wavekit/pulse",
+          "wavekit/deglitch",
+          "wavekit/quiet",
+          "tileworks/decimate"
+        ],
+        "sha256": "da1907afd9aad9c86f567bc5c8d753acc99edbfc98c60e28d384ec11ad83f900",
+        "tokens": 138135
+      }
+    ],
+    "scikit-learn-03": [
+      {
+        "after": "M2",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "meadow/turn",
+          "wordwheel/dedupe",
+          "tileworks/outline",
+          "meadow/markers",
+          "wordwheel/slug",
+          "wavekit/sign_changes",
+          "meadow/valleys",
+          "wavekit/quiet",
+          "wordwheel/common",
+          "wavekit/pulse",
+          "wordwheel/joiner",
+          "tileworks/wrap",
+          "tileworks/centroid",
+          "wavekit/peaks",
+          "wavekit/rolling"
+        ],
+        "sha256": "6ffb95ffded94fb8dbd73e0e639c5420e1c707717fe2643f1088ff2419a2d02c",
+        "tokens": 142001
+      },
+      {
+        "after": "M3",
+        "before": "T3",
+        "phase": 2,
+        "sessions": [
+          "meadow/compost",
+          "meadow/ascent",
+          "tileworks/contrast",
+          "wavekit/slew",
+          "wordwheel/bigrams",
+          "wordwheel/spaces",
+          "meadow/hours",
+          "meadow/waypoints",
+          "wavekit/median",
+          "wordwheel/tally",
+          "wordwheel/fold",
+          "tileworks/channels",
+          "wavekit/deglitch",
+          "tileworks/flip"
+        ],
+        "sha256": "2c3228b002237982722e27100bdbd3b6b0ed5a01289c795d4bd2a117841d603f",
+        "tokens": 146033
+      }
+    ],
+    "sphinx-04": [
+      {
+        "after": "M2",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wordwheel/bigrams",
+          "wavekit/quiet",
+          "wavekit/energy",
+          "meadow/markers",
+          "wordwheel/suffix",
+          "wavekit/rolling",
+          "meadow/sprouts",
+          "wavekit/floor_band",
+          "wavekit/deglitch",
+          "wordwheel/spaces",
+          "meadow/hours",
+          "meadow/capacity",
+          "wordwheel/tally"
+        ],
+        "sha256": "229cf071de4a71a7aa9d545042024ccf395dafbfa4e2953e2c982278245c6fd8",
+        "tokens": 143184
+      },
+      {
+        "after": "M3",
+        "before": "T3",
+        "phase": 2,
+        "sessions": [
+          "tileworks/decimate",
+          "tileworks/contrast",
+          "tileworks/outline",
+          "meadow/valleys",
+          "tileworks/wrap",
+          "tileworks/run_lengths",
+          "wavekit/sign_changes",
+          "meadow/waypoints",
+          "meadow/compost",
+          "tileworks/centroid",
+          "tileworks/border",
+          "tileworks/bands",
+          "wordwheel/common"
+        ],
+        "sha256": "97ac16dc92ffa8e29ffd21456843f7c9b22aef6b52e5a5d86a4592a3df3d86d2",
+        "tokens": 136916
+      }
+    ],
+    "sphinx-05": [
+      {
+        "after": "M2",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wordwheel/fold",
+          "wordwheel/slug",
+          "meadow/bearings",
+          "tileworks/decimate",
+          "wavekit/rolling",
+          "meadow/markers",
+          "wordwheel/bigrams",
+          "wavekit/integrator",
+          "wavekit/energy",
+          "tileworks/palette",
+          "wavekit/median",
+          "meadow/waypoints",
+          "meadow/hours"
+        ],
+        "sha256": "ab9519bae6ac983d0448b1a70c47cbe0f098ad8490fad14fd541a05cb8a944d0",
+        "tokens": 144509
+      }
+    ],
+    "sympy-05": [
+      {
+        "after": "B1",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "wordwheel/tally",
+          "wordwheel/buckets",
+          "wordwheel/layout",
+          "tileworks/wrap",
+          "meadow/compost",
+          "wavekit/peaks",
+          "wordwheel/initials",
+          "tileworks/contrast",
+          "wavekit/deglitch",
+          "meadow/waypoints",
+          "tileworks/bands",
+          "wavekit/quiet",
+          "meadow/valleys",
+          "wordwheel/bigrams"
+        ],
+        "sha256": "e91b1c53d07434e52e6790868490562b65769501ad3fb0547f63f4930838d869",
+        "tokens": 149138
+      },
+      {
+        "after": "M3",
+        "before": "T3",
+        "phase": 2,
+        "sessions": [
+          "tileworks/run_lengths",
+          "meadow/periodic",
+          "tileworks/decimate",
+          "wordwheel/common",
+          "tileworks/channels",
+          "wordwheel/dedupe",
+          "wordwheel/spaces",
+          "tileworks/centroid",
+          "tileworks/flip",
+          "tileworks/resample",
+          "tileworks/palette",
+          "wordwheel/suffix",
+          "wavekit/rolling",
+          "meadow/markers"
+        ],
+        "sha256": "01dd12db5f12ca5cdb24570d5728bc6ae771325b6a9544cc58fd82a06c030200",
+        "tokens": 144066
+      },
+      {
+        "after": "M4",
+        "before": "T5",
+        "phase": 3,
+        "sessions": [
+          "meadow/bearings",
+          "wavekit/energy",
+          "meadow/histogram",
+          "tileworks/border",
+          "wavekit/median",
+          "wavekit/integrator",
+          "wordwheel/fold",
+          "meadow/turn",
+          "wavekit/slew",
+          "wordwheel/joiner",
+          "wordwheel/slug",
+          "wavekit/saturation",
+          "meadow/sprouts",
+          "wavekit/pulse"
+        ],
+        "sha256": "c419b2666577c685edbc89db930fbd8cfbbedde0f42a066c4a915b74560513ed",
+        "tokens": 143155
+      }
+    ],
+    "sympy-08": [
+      {
+        "after": "M2",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "tileworks/contrast",
+          "meadow/hours",
+          "wavekit/peaks",
+          "meadow/markers",
+          "meadow/capacity",
+          "meadow/histogram",
+          "meadow/compost",
+          "wavekit/integrator",
+          "wavekit/pulse",
+          "wordwheel/suffix",
+          "tileworks/palette",
+          "tileworks/flip",
+          "meadow/ascent"
+        ],
+        "sha256": "fd57bfc723575df8d010e9709949c6db3c9d5802eb7b4e4abbe5a745f475088d",
+        "tokens": 141204
+      }
+    ],
+    "xarray-01": [
+      {
+        "after": "B1",
+        "before": "T1",
+        "phase": 1,
+        "sessions": [
+          "meadow/valleys",
+          "wavekit/deglitch",
+          "wordwheel/common",
+          "wordwheel/spaces",
+          "wavekit/slew",
+          "wordwheel/layout",
+          "tileworks/border",
+          "meadow/histogram",
+          "wordwheel/joiner",
+          "tileworks/contrast",
+          "meadow/sprouts",
+          "tileworks/flip",
+          "wordwheel/buckets"
+        ],
+        "sha256": "11b14bf8f4436b66d87001e4d9aa26cdfdfae830b0355ff78ea2efd9e22ea559",
+        "tokens": 140547
+      },
+      {
+        "after": "M3",
+        "before": "T3",
+        "phase": 2,
+        "sessions": [
+          "meadow/ascent",
+          "wordwheel/bigrams",
+          "meadow/markers",
+          "wordwheel/tally",
+          "tileworks/outline",
+          "meadow/waypoints",
+          "wavekit/saturation",
+          "wavekit/floor_band",
+          "wavekit/rolling",
+          "wordwheel/slug",
+          "wavekit/quiet",
+          "wavekit/integrator",
+          "wavekit/peaks",
+          "tileworks/decimate"
+        ],
+        "sha256": "e307d9f29c3ffba469d22332e7c98717952fc520c55c865b9c98cdfe32a624f4",
+        "tokens": 144286
+      },
+      {
+        "after": "M4",
+        "before": "T5",
+        "phase": 3,
+        "sessions": [
+          "wavekit/sign_changes",
+          "wordwheel/dedupe",
+          "wavekit/median",
+          "wordwheel/initials",
+          "tileworks/run_lengths",
+          "wavekit/pulse",
+          "meadow/capacity",
+          "tileworks/channels",
+          "tileworks/resample",
+          "tileworks/palette",
+          "tileworks/wrap",
+          "meadow/periodic",
+          "wordwheel/suffix",
+          "meadow/turn"
+        ],
+        "sha256": "05f7aacd0405e0f1950ddc48751acbfcaca5326ab72407de1c17037869166971",
+        "tokens": 141843
+      }
+    ]
+  },
+  "tokenizer": "o200k_base"
+}

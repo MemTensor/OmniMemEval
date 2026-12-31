@@ -1,0 +1,5 @@
+# Paper environment, CPython 3.12. The core benchmark uses the standard library.
+tiktoken==0.14.0
+numpy==1.26.4
+regex==2026.12.19
+-c base.constraints

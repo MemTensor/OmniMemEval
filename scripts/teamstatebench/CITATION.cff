@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "TeamStateBench: Evaluating Cross-User Memory in Collaborative AI Agents"
+type: software
+authors:
+  - family-names: Wang
+    given-names: Hai
+year: 2026
+url: "https://github.com/wanghai673/TeamStateBench"
+license: MIT

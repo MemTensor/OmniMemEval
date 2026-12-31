@@ -1,0 +1,58 @@
+{
+  "team_handoff": [
+    "DB-01",
+    "WH-02",
+    "WH-03",
+    "WH-04",
+    "WH-11",
+    "WH-13",
+    "WH-14",
+    "WH-15",
+    "WH-16",
+    "pytest-03",
+    "sphinx-05",
+    "sympy-08"
+  ],
+  "team_recall": [
+    "WR-02",
+    "WR-04",
+    "WR-06",
+    "WR-07",
+    "WR-08",
+    "WR-09",
+    "WR-13",
+    "WR-16",
+    "astropy-03",
+    "django-11",
+    "scikit-learn-03",
+    "sphinx-04"
+  ],
+  "team_update": [
+    "click-11",
+    "click-12",
+    "django-04",
+    "django-08",
+    "jinja-07",
+    "jinja-08",
+    "jinja-09",
+    "jinja-14",
+    "matplotlib-01",
+    "matplotlib-02",
+    "sympy-05",
+    "xarray-01"
+  ],
+  "personal_interference": [
+    "click-11",
+    "click-12",
+    "django-04",
+    "django-08",
+    "jinja-07",
+    "jinja-08",
+    "jinja-09",
+    "jinja-14",
+    "matplotlib-01",
+    "matplotlib-02",
+    "sympy-05",
+    "xarray-01"
+  ]
+}

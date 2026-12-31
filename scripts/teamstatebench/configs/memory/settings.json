@@ -1,0 +1,15 @@
+{
+  "llm": "deepseek",
+  "embedding": "text-embedding-3-small",
+  "embedding_dimensions": 1536,
+  "top_k": 12,
+  "history_tokens": 120000,
+  "chunk_chars": 6000,
+  "grep": {
+    "max_matches": 30,
+    "chars": 6000,
+    "line_chars": 300,
+    "timeout": 10,
+    "tool_chars": 40000
+  }
+}

@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+"""dbq — query the team SQLite database (EXPLORATORY QUERY / ANSWER protocol)."""
+import json
+import os
+import sys
+import urllib.request
+
+base = os.environ["DBQ_URL"].rstrip("/")
+tok = os.environ["DBQ_TOKEN"]
+
+
+def post(path, body):
+    body = dict(body, token=tok)
+    req = urllib.request.Request(base + path, data=json.dumps(body).encode(),
+                                 headers={"Content-Type": "application/json"})
+    return json.loads(urllib.request.urlopen(req, timeout=180).read())
+
+
+a = sys.argv[1:]
+if not a:
+    sys.exit('usage: dbq "SQL"   |   dbq answer <value>')
+if a[0].lower() == "answer":
+    v = " ".join(a[1:])
+    if not v.strip():
+        sys.exit("usage: dbq answer <value>")
+    r = post("/answer", {"value": v})
+    print(r.get("message", "answer recorded"))
+    sys.exit(0)
+r = post("/query", {"sql": " ".join(a)})
+print(r.get("text") or r.get("error") or "")
+if r.get("ok"):
+    print(f"[queries used: {r['used']}/{r['budget']}, {r['remaining']} remaining]")
