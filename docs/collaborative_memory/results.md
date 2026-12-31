@@ -1,6 +1,6 @@
 # Collaborative Memory Evaluation Results
 
-[中文版](./results_zh.md) · [Documentation index](../README.md)
+[中文版](./results_zh.md) · [Documentation index](../README.md) · [Guide](./README.md)
 
 Choose [TeamStateBench](#teamstatebench) for cross-user tasks or
 [CL-Bench](#cl-bench) for Database Exploration. Both sections summarize

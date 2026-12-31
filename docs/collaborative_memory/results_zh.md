@@ -1,6 +1,6 @@
 # Collaborative Memory Evaluation（协作记忆评测）结果
 
-[English / 完整结果表](./results.md) · [文档索引](../README_zh.md)
+[English / 完整结果表](./results.md) · [文档索引](../README_zh.md) · [运行指南](./README_zh.md)
 
 数值表统一维护在[英文结果页](./results.md)。本页说明 [TeamStateBench](#teamstatebench) 和 [CL-Bench](#cl-bench) 的指标、对照条件和复核范围。
 
