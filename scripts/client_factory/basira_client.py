@@ -90,6 +90,8 @@ class BasiraClient:
             events.append(event)
         if not events:
             return
+        # A long turn can produce a manifest and several fragments across requests.
+        expected_count = sum(len(self.api.prepare_document(event)) for event in events)
         eid = self.entity_id(user_id, create=True)
         receipts = self.api.events_batch(events, entity_id=eid, batch_size=batch_size or 100)
         if not receipts or any(
@@ -98,6 +100,8 @@ class BasiraClient:
             for r in receipts
         ):
             raise RuntimeError("Unexpected Basira batch receipt")
+        if sum(r["accepted_count"] for r in receipts) != expected_count:
+            raise RuntimeError("Basira batch count mismatch")
         jobs = self.api.wait_jobs(receipts, timeout=300)
         if len(jobs) != len(receipts) or any(
             job.get("entity_id") != eid or job.get("status") != "completed"

@@ -45,6 +45,7 @@ def sdk(monkeypatch, tmp_path):
         assert (space, key) == ("space", "synthetic")
         api = Mock()
         api.create_entity.side_effect = create
+        api.prepare_document.side_effect = lambda event: [event]
         api.events_batch.side_effect = add
         api.wait_jobs.side_effect = wait
         api.recall.side_effect = recall
@@ -103,6 +104,43 @@ def test_turns_keep_source_time_session_and_order(sdk):
     assert all(t["occurred_at"] == stamp for t in turns)
     assert len(client.api.wait_jobs.call_args.args[0]) == 2
     assert client.search("test", "alice", 2) == ["Jane: café", "assistant: OK"]
+
+
+@pytest.mark.parametrize("sizes, accepted", [
+    ([1, 1], [1]), ([1, 1], [3]), ([3], [2]), ([3, 1], [2, 1]),
+])
+def test_mismatched_event_total_fails_before_polling(sdk, sizes, accepted):
+    client = create_client("basira")
+    eid = client.entity_id("alice", create=True)
+    client.api.prepare_document.side_effect = [[{}] * size for size in sizes]
+    client.api.events_batch.side_effect = None
+    client.api.events_batch.return_value = [
+        dict(entity_id=eid, job_id=str(i), accepted_count=n) for i, n in enumerate(accepted)
+    ]
+    with pytest.raises(RuntimeError, match="batch count mismatch"):
+        client.add([{"content": "x"} for _ in sizes], "alice")
+    client.api.wait_jobs.assert_not_called()
+
+
+def test_long_document_split_across_requests(sdk):
+    client = create_client("basira")
+    eid = client.entity_id("alice", create=True)
+    # With the speaker prefix this is 65,537 characters. Model the SDK's
+    # manifest and two fragments, sent in batches of two and one.
+    content = "x" * 65_531
+    client.api.prepare_document.side_effect = [[{}, {}, {}]]
+    client.api.events_batch.side_effect = None
+    receipts = [
+        dict(entity_id=eid, job_id="a", accepted_count=2),
+        dict(entity_id=eid, job_id="b", accepted_count=1),
+    ]
+    client.api.events_batch.return_value = receipts
+    client.add([{"content": content}], "alice", batch_size=2)
+    events = client.api.events_batch.call_args.args[0]
+    assert len(events) == 1 and events[0]["content"] == "user: " + content
+    client.api.prepare_document.assert_called_once_with(events[0])
+    client.api.events_batch.assert_called_once_with(events, entity_id=eid, batch_size=2)
+    client.api.wait_jobs.assert_called_once_with(receipts, timeout=300)
 
 
 def test_paged_recall_checks_every_page(sdk):
