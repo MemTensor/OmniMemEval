@@ -6,6 +6,22 @@ import sys
 import tempfile
 
 
+def read_sample(bench, batch, job):
+    """The full-run report is unavailable at the first checkpoint."""
+    folder = bench.location(batch, job)
+    harness, model, arm, _ = job
+    if harness == "icl":
+        traces = bench.read(folder / "state.json")["traces"]
+    else:
+        traces = bench.rows(folder / "actions.jsonl")
+    if (not traces or not traces[-1]["done"] or any(t["done"] for t in traces[:-1])
+            or any(t["j"] != 1 or t["qid"] != traces[0]["qid"] for t in traces)):
+        raise SystemExit(f"{folder} must contain exactly one completed first question")
+    final = traces[-1]
+    return dict(harness=harness, model=bench.models[model], arm=arm, qid=final["qid"],
+                queries=final["queries"], correct=final["correct"], points=final["points"])
+
+
 def main(bench, argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--models", required=True, choices=bench.models, nargs="+")
@@ -31,6 +47,12 @@ def main(bench, argv=None):
     args.batch = batch.name
     print(f"Paid single-question checks under {batch}", flush=True)
     bench.run(batch, plan, args)
+    results = [read_sample(bench, batch, job) for job in plan["jobs"]]
+    bench.save(batch / "sample.json", results)
+    print(f"Single-question checks completed for {len(results)} profiles. See {batch / 'sample.json'}")
+    for item in results:
+        print(f"{item['harness']} {item['model']} {item['arm']} "
+              f"{item['queries']} queries, {item['points']}/15 points, correct={item['correct']}")
 
 
 if __name__ == "__main__":

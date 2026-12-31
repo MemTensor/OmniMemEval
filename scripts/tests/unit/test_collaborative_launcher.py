@@ -40,6 +40,7 @@ def test_cl_smoke_refuses_larger_or_existing_run(option):
 
 def test_each_check_has_new_batch_and_stops_at_one(tmp_path):
     batches = []
+    saved = {}
 
     def run_batch(batch, plan, args):
         assert args.k == args.stop_after == 1
@@ -48,7 +49,23 @@ def test_each_check_has_new_batch_and_stops_at_one(tmp_path):
 
     bench = SimpleNamespace(ROOT=tmp_path, models={"test": "local"}, kinds={"icl": "ICL"},
                             labels={"none": "None"}, run=run_batch,
+                            location=lambda batch, _: batch / "test-none-r0",
+                            save=saved.__setitem__,
+                            read=lambda _: {"traces": [
+                                dict(j=1, qid="1", done=True, queries=2, correct=False, points=0)]},
                             makeplan=lambda args: {"jobs": [("icl", "test", "none", 0)]})
     for _ in range(2):
         cl_preset_sample.main(bench, ["--harnesses", "icl", "--arms", "none", "--models", "test"])
     assert len(set(batches)) == 2
+    assert all(saved[b / "sample.json"][0]["points"] == 0 for b in batches)
+
+
+@pytest.mark.parametrize("trace", [
+    [], [dict(j=1, qid="1", done=False)],
+    [dict(j=1, qid="1", done=True), dict(j=2, qid="5", done=True)],
+    [dict(j=2, qid="5", done=True)],
+])
+def test_cli_incomplete_or_wrong_checkpoint_is_not_a_score(tmp_path, trace):
+    bench = SimpleNamespace(location=lambda batch, _: batch, rows=lambda _: trace)
+    with pytest.raises(SystemExit, match="exactly one"):
+        cl_preset_sample.read_sample(bench, tmp_path, ("claude", "ds", "native", 0))

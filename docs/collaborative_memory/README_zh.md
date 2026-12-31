@@ -95,7 +95,7 @@ CL-Bench 展示 70 轮计划，并从[逐轮数据](../../scripts/clbench/refere
   每个预设的结果保存在 `scripts/teamstatebench/outputs/sample-*/<preset>/sample.json`。
   运行前核对各角色的模型。`--task-model` 只改变任务模型，按需另设 `--memory-model` 和 `--embedding-model`。
 - **CL-Bench** 为每个有效组合运行第 0 轮首题，每次新建 `scripts/clbench/runs/sample-*/` 批次。
-  ICLSystem 查看 `state.json`，CLI 查看 `actions.jsonl`。原版预设支持 `ds` 和 `luna`。
+  逐组分数见 `sample.json`。ICLSystem 查看 `state.json`，CLI 查看 `actions.jsonl`。原版预设支持 `ds` 和 `luna`。
   使用 `--arms full` 前先用 `bench.py up` 启动 MemOS。首题没有跨题历史。
 
 Qwen 搭配 MemOS 的步骤见[单题验证](./samples_zh.md)。单题结果与正式评测分开保存。

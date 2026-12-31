@@ -120,7 +120,7 @@ can involve multiple model requests.
   Check the printed model roles. `--task-model` only changes the agent.
   Set `--memory-model` and `--embedding-model` separately where applicable.
 - **CL-Bench** runs the first question of run 0 for each valid combination
-  in a fresh `scripts/clbench/runs/sample-*/` batch. Inspect `state.json`
+  in a fresh `scripts/clbench/runs/sample-*/` batch. See `sample.json` for scores, `state.json`
   for ICLSystem and `actions.jsonl` for the CLIs. The bundled profiles
   support `ds` and `luna`. Start MemOS with `bench.py up` before using
   `--arms full`. The first question starts with empty memory.
