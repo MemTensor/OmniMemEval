@@ -276,6 +276,7 @@ Supported backend keys are:
 | `cachly` | [cachly setup and run configuration](./cachly.md) |
 | `cpersona` | [CPersona setup and run configuration](./cpersona.md) |
 | `excellent` | [Excellent setup and run configuration](./excellent.md) |
+| `cortex` | [Cortex setup and run configuration](./cortex.md) |
 | `counterparts` | [Counterparts setup and run configuration](./counterparts.md) |
 | `aimemorybook` | [AI-Memory-Book setup and run configuration](./aimemorybook.md) |
 | `loom` | [ClickHouse Loom setup and run configuration](./loom.md) |

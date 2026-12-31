@@ -1,0 +1,200 @@
+{"id": "1:0", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 9981, "answer_ms": 2427, "status": "success", "answer_sha256": "986de9857d5cff6d"}
+{"id": "1:1", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 8823, "answer_ms": 3095, "status": "success", "answer_sha256": "68db8d947cb8e6e2"}
+{"id": "1:2", "type": "contradiction_resolution", "score": 0.75, "items": [1.0, 0.0, 1.0, 1.0], "search_ms": 12572, "answer_ms": 9723, "status": "success", "answer_sha256": "97ff206d378fde5e"}
+{"id": "1:3", "type": "contradiction_resolution", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0], "search_ms": 12733, "answer_ms": 9124, "status": "success", "answer_sha256": "5c562dc67c6d4642"}
+{"id": "1:4", "type": "event_ordering", "score": 0.425, "search_ms": 35398, "answer_ms": 40665, "status": "success", "answer_sha256": "82ba0a654f6eb588"}
+{"id": "1:5", "type": "event_ordering", "score": 0.454545, "search_ms": 30163, "answer_ms": 12884, "status": "success", "answer_sha256": "3c59fc2a7874488e"}
+{"id": "1:6", "type": "information_extraction", "score": 1.0, "items": [1.0], "search_ms": 7142, "answer_ms": 2119, "status": "success", "answer_sha256": "142c87c0c7c08739"}
+{"id": "1:7", "type": "information_extraction", "score": 0.0, "items": [0.0], "search_ms": 16277, "answer_ms": 2371, "status": "success", "answer_sha256": "5aeb2c2e07d753aa"}
+{"id": "1:8", "type": "instruction_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 38304, "answer_ms": 17256, "status": "success", "answer_sha256": "87adacae517a160d"}
+{"id": "1:9", "type": "instruction_following", "score": 1.0, "items": [1.0], "search_ms": 32913, "answer_ms": 23390, "status": "success", "answer_sha256": "eeb97b991bb487b4"}
+{"id": "1:10", "type": "knowledge_update", "score": 0.0, "items": [0.0, 0.0], "search_ms": 20103, "answer_ms": 4542, "status": "success", "answer_sha256": "44d6b2e4684d4a85"}
+{"id": "1:11", "type": "knowledge_update", "score": 0.5, "items": [0.0, 1.0], "search_ms": 18421, "answer_ms": 4789, "status": "success", "answer_sha256": "a636fac0e5fadaf1"}
+{"id": "1:12", "type": "multi_session_reasoning", "score": 0.5, "items": [0.5], "search_ms": 15664, "answer_ms": 5786, "status": "success", "answer_sha256": "25ed2d5fd45f56a0"}
+{"id": "1:13", "type": "multi_session_reasoning", "score": 0.0, "items": [0.0], "search_ms": 22317, "answer_ms": 6981, "status": "success", "answer_sha256": "d670bfdcd5286545"}
+{"id": "1:14", "type": "preference_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 25152, "answer_ms": 18013, "status": "success", "answer_sha256": "cdffbfeabdcfe9d9"}
+{"id": "1:15", "type": "preference_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 38889, "answer_ms": 22342, "status": "success", "answer_sha256": "aca16dbe0cdf14b1"}
+{"id": "1:16", "type": "summarization", "score": 0.75, "items": [1.0, 0.5, 1.0, 0.0, 1.0, 1.0], "search_ms": 36688, "answer_ms": 20809, "status": "success", "answer_sha256": "4b636a385d170f06"}
+{"id": "1:17", "type": "summarization", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0, 1.0], "search_ms": 35983, "answer_ms": 24208, "status": "success", "answer_sha256": "d6f1f70913ccbf0d"}
+{"id": "1:18", "type": "temporal_reasoning", "score": 1.0, "items": [1.0, 1.0], "search_ms": 6626, "answer_ms": 2594, "status": "success", "answer_sha256": "bbac814ef0d53a54"}
+{"id": "1:19", "type": "temporal_reasoning", "score": 1.0, "items": [1.0, 1.0], "search_ms": 8587, "answer_ms": 4199, "status": "success", "answer_sha256": "c3d765bea9819b77"}
+{"id": "10:0", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 11672, "answer_ms": 4505, "status": "success", "answer_sha256": "9a7ecdece934b969"}
+{"id": "10:1", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 15658, "answer_ms": 4981, "status": "success", "answer_sha256": "eb3d0a8241ccc02b"}
+{"id": "10:2", "type": "contradiction_resolution", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0], "search_ms": 12078, "answer_ms": 5423, "status": "success", "answer_sha256": "6b5cbab3edcfb1a0"}
+{"id": "10:3", "type": "contradiction_resolution", "score": 0.875, "items": [1.0, 0.5, 1.0, 1.0], "search_ms": 21070, "answer_ms": 9579, "status": "success", "answer_sha256": "52eb3ea4efc7d590"}
+{"id": "10:4", "type": "event_ordering", "score": 0.7, "search_ms": 33606, "answer_ms": 11101, "status": "success", "answer_sha256": "223d987a7981a42b"}
+{"id": "10:5", "type": "event_ordering", "score": 0.6, "search_ms": 32900, "answer_ms": 11162, "status": "success", "answer_sha256": "7d9445390d03a01e"}
+{"id": "10:6", "type": "information_extraction", "score": 1.0, "items": [1.0], "search_ms": 10694, "answer_ms": 5103, "status": "success", "answer_sha256": "7cff228d9f72d5f6"}
+{"id": "10:7", "type": "information_extraction", "score": 1.0, "items": [1.0], "search_ms": 10588, "answer_ms": 4647, "status": "success", "answer_sha256": "4552fb2413eb4a54"}
+{"id": "10:8", "type": "instruction_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 31676, "answer_ms": 13099, "status": "success", "answer_sha256": "cd3c83290442a4fb"}
+{"id": "10:9", "type": "instruction_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 28836, "answer_ms": 11672, "status": "success", "answer_sha256": "63a53e9e0bf23a55"}
+{"id": "10:10", "type": "knowledge_update", "score": 1.0, "items": [1.0], "search_ms": 20692, "answer_ms": 5804, "status": "success", "answer_sha256": "f44d0842a1be4efd"}
+{"id": "10:11", "type": "knowledge_update", "score": 1.0, "items": [1.0], "search_ms": 18054, "answer_ms": 4751, "status": "success", "answer_sha256": "0abde65e6ed888ec"}
+{"id": "10:12", "type": "multi_session_reasoning", "score": 0.0, "items": [0.0, 0.0, 0.0], "search_ms": 24002, "answer_ms": 8504, "status": "success", "answer_sha256": "4b71c864ca64fc5f"}
+{"id": "10:13", "type": "multi_session_reasoning", "score": 0.5, "items": [0.0, 1.0], "search_ms": 14067, "answer_ms": 3870, "status": "success", "answer_sha256": "e614946b3fdf9abc"}
+{"id": "10:14", "type": "preference_following", "score": 1.0, "items": [1.0, 1.0, 1.0], "search_ms": 35365, "answer_ms": 11437, "status": "success", "answer_sha256": "c78752ac246962aa"}
+{"id": "10:15", "type": "preference_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 15107, "answer_ms": 10848, "status": "success", "answer_sha256": "99a9df0c3741ef89"}
+{"id": "10:16", "type": "summarization", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0], "search_ms": 37955, "answer_ms": 24029, "status": "success", "answer_sha256": "eeef8517b24b830f"}
+{"id": "10:17", "type": "summarization", "score": 0.8, "items": [1.0, 1.0, 0.0, 1.0, 1.0], "search_ms": 39002, "answer_ms": 24678, "status": "success", "answer_sha256": "17e1b7289f4bdcb0"}
+{"id": "10:18", "type": "temporal_reasoning", "score": 0.25, "items": [0.0, 0.5], "search_ms": 26103, "answer_ms": 4856, "status": "success", "answer_sha256": "e3a861abeb08018c"}
+{"id": "10:19", "type": "temporal_reasoning", "score": 1.0, "items": [1.0, 1.0], "search_ms": 15613, "answer_ms": 2051, "status": "success", "answer_sha256": "9c18140b15b6e4d5"}
+{"id": "2:0", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 28966, "answer_ms": 24654, "status": "success", "answer_sha256": "b121f2dc7fd1496b"}
+{"id": "2:1", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 18851, "answer_ms": 5613, "status": "success", "answer_sha256": "ed9619ee19326581"}
+{"id": "2:2", "type": "contradiction_resolution", "score": 0.75, "items": [1.0, 1.0, 0.0, 1.0], "search_ms": 9344, "answer_ms": 6968, "status": "success", "answer_sha256": "65473b23e2d4ba23"}
+{"id": "2:3", "type": "contradiction_resolution", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0], "search_ms": 8851, "answer_ms": 6281, "status": "success", "answer_sha256": "51da824130c29199"}
+{"id": "2:4", "type": "event_ordering", "score": 0.4, "search_ms": 22184, "answer_ms": 6772, "status": "success", "answer_sha256": "339d5aae6fee67eb"}
+{"id": "2:5", "type": "event_ordering", "score": 0.277778, "search_ms": 30093, "answer_ms": 10710, "status": "success", "answer_sha256": "1484c214b9fe4e02"}
+{"id": "2:6", "type": "information_extraction", "score": 1.0, "items": [1.0], "search_ms": 11271, "answer_ms": 6376, "status": "success", "answer_sha256": "420349801f2086b6"}
+{"id": "2:7", "type": "information_extraction", "score": 0.0, "items": [0.0], "search_ms": 12899, "answer_ms": 4026, "status": "success", "answer_sha256": "4d24fc9f9316e63c"}
+{"id": "2:8", "type": "instruction_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 27194, "answer_ms": 14127, "status": "success", "answer_sha256": "720ad85f36102201"}
+{"id": "2:9", "type": "instruction_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 23427, "answer_ms": 9098, "status": "success", "answer_sha256": "6c566f4e8bb60a26"}
+{"id": "2:10", "type": "knowledge_update", "score": 0.5, "items": [0.5], "search_ms": 10182, "answer_ms": 1709, "status": "success", "answer_sha256": "669373a80053dc53"}
+{"id": "2:11", "type": "knowledge_update", "score": 1.0, "items": [1.0], "search_ms": 16120, "answer_ms": 3086, "status": "success", "answer_sha256": "a11010c6e847b5df"}
+{"id": "2:12", "type": "multi_session_reasoning", "score": 0.5, "items": [0.0, 0.0, 1.0, 1.0], "search_ms": 13340, "answer_ms": 4413, "status": "success", "answer_sha256": "2cfeadce9ec0479b"}
+{"id": "2:13", "type": "multi_session_reasoning", "score": 0.0, "items": [0.0], "search_ms": 26755, "answer_ms": 6687, "status": "success", "answer_sha256": "ffcefcd1145bb19f"}
+{"id": "2:14", "type": "preference_following", "score": 1.0, "items": [1.0], "search_ms": 34410, "answer_ms": 21144, "status": "success", "answer_sha256": "b4532b61f5a0bb55"}
+{"id": "2:15", "type": "preference_following", "score": 1.0, "items": [1.0], "search_ms": 33650, "answer_ms": 28734, "status": "success", "answer_sha256": "2c76600606fecda3"}
+{"id": "2:16", "type": "summarization", "score": 0.4, "items": [0.5, 0.5, 0.0, 1.0, 0.0], "search_ms": 39320, "answer_ms": 22777, "status": "success", "answer_sha256": "ad2b78091d9a650b"}
+{"id": "2:17", "type": "summarization", "score": 0.9, "items": [1.0, 1.0, 0.5, 1.0, 1.0], "search_ms": 38077, "answer_ms": 21951, "status": "success", "answer_sha256": "052ed6d7d130759c"}
+{"id": "2:18", "type": "temporal_reasoning", "score": 1.0, "items": [1.0, 1.0], "search_ms": 6691, "answer_ms": 1930, "status": "success", "answer_sha256": "f69e1bf2b82679ba"}
+{"id": "2:19", "type": "temporal_reasoning", "score": 1.0, "items": [1.0, 1.0], "search_ms": 16314, "answer_ms": 1769, "status": "success", "answer_sha256": "289fac1ae29ce038"}
+{"id": "3:0", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 25376, "answer_ms": 13021, "status": "success", "answer_sha256": "2e4de46e1b374151"}
+{"id": "3:1", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 7632, "answer_ms": 4870, "status": "success", "answer_sha256": "c4628eb1e502e811"}
+{"id": "3:2", "type": "contradiction_resolution", "score": 0.75, "items": [1.0, 1.0, 0.0, 1.0], "search_ms": 9306, "answer_ms": 7374, "status": "success", "answer_sha256": "03b96a00ee08716d"}
+{"id": "3:3", "type": "contradiction_resolution", "score": 0.5, "items": [0.0, 1.0, 0.0, 1.0], "search_ms": 21541, "answer_ms": 10249, "status": "success", "answer_sha256": "440e936310170a2d"}
+{"id": "3:4", "type": "event_ordering", "score": 0.35, "search_ms": 34419, "answer_ms": 11907, "status": "success", "answer_sha256": "11f2801b58381b3c"}
+{"id": "3:5", "type": "event_ordering", "score": 0.5, "search_ms": 28105, "answer_ms": 9002, "status": "success", "answer_sha256": "cfc6311925ab18bc"}
+{"id": "3:6", "type": "information_extraction", "score": 1.0, "items": [1.0], "search_ms": 14871, "answer_ms": 2672, "status": "success", "answer_sha256": "ff0e5a12c450f766"}
+{"id": "3:7", "type": "information_extraction", "score": 1.0, "items": [1.0], "search_ms": 13666, "answer_ms": 2079, "status": "success", "answer_sha256": "8b4b8b6fcc8384cf"}
+{"id": "3:8", "type": "instruction_following", "score": 1.0, "items": [1.0], "search_ms": 25214, "answer_ms": 20606, "status": "success", "answer_sha256": "102bdad99e9c8d5f"}
+{"id": "3:9", "type": "instruction_following", "score": 0.0, "items": [0.0], "search_ms": 36648, "answer_ms": 32051, "status": "success", "answer_sha256": "4c8be636a53ee1d3"}
+{"id": "3:10", "type": "knowledge_update", "score": 1.0, "items": [1.0, 1.0], "search_ms": 17768, "answer_ms": 2035, "status": "success", "answer_sha256": "48fc9739c7c99883"}
+{"id": "3:11", "type": "knowledge_update", "score": 1.0, "items": [1.0, 1.0], "search_ms": 19589, "answer_ms": 2955, "status": "success", "answer_sha256": "ad7fba942c4f201c"}
+{"id": "3:12", "type": "multi_session_reasoning", "score": 0.0, "items": [0.0], "search_ms": 21299, "answer_ms": 9336, "status": "success", "answer_sha256": "1491af99282faf65"}
+{"id": "3:13", "type": "multi_session_reasoning", "score": 0.0, "items": [0.0], "search_ms": 19172, "answer_ms": 5154, "status": "success", "answer_sha256": "76d4a1321b7330e6"}
+{"id": "3:14", "type": "preference_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 34477, "answer_ms": 19820, "status": "success", "answer_sha256": "772700d629a7fc19"}
+{"id": "3:15", "type": "preference_following", "score": 1.0, "items": [1.0], "search_ms": 45981, "answer_ms": 23909, "status": "success", "answer_sha256": "3eb879fbe1958b9a"}
+{"id": "3:16", "type": "summarization", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0, 1.0], "search_ms": 38098, "answer_ms": 26470, "status": "success", "answer_sha256": "bf000b5cd5444c64"}
+{"id": "3:17", "type": "summarization", "score": 0.9, "items": [1.0, 1.0, 0.5, 1.0, 1.0], "search_ms": 35457, "answer_ms": 28602, "status": "success", "answer_sha256": "fc2f9e61f2f4050c"}
+{"id": "3:18", "type": "temporal_reasoning", "score": 0.5, "items": [0.0, 1.0], "search_ms": 18321, "answer_ms": 5986, "status": "success", "answer_sha256": "29a5e1cce1392a3b"}
+{"id": "3:19", "type": "temporal_reasoning", "score": 0.5, "items": [0.0, 1.0], "search_ms": 6790, "answer_ms": 2091, "status": "success", "answer_sha256": "8833b762a6fd9a80"}
+{"id": "4:0", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 14784, "answer_ms": 3256, "status": "success", "answer_sha256": "414c707a6ebd07f8"}
+{"id": "4:1", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 15311, "answer_ms": 3374, "status": "success", "answer_sha256": "b6a64e80101eb3e2"}
+{"id": "4:2", "type": "contradiction_resolution", "score": 0.875, "items": [1.0, 1.0, 0.5, 1.0], "search_ms": 10010, "answer_ms": 10547, "status": "success", "answer_sha256": "2ab4d1dd4b662da4"}
+{"id": "4:3", "type": "contradiction_resolution", "score": 0.75, "items": [1.0, 1.0, 0.0, 1.0], "search_ms": 15464, "answer_ms": 18290, "status": "success", "answer_sha256": "acd7e96537f2de86"}
+{"id": "4:4", "type": "event_ordering", "score": 0.944444, "search_ms": 25193, "answer_ms": 14606, "status": "success", "answer_sha256": "e8abfe1e78c77f9d"}
+{"id": "4:5", "type": "event_ordering", "score": 0.72072, "search_ms": 23119, "answer_ms": 10973, "status": "success", "answer_sha256": "b97d948ef3eaa772"}
+{"id": "4:6", "type": "information_extraction", "score": 1.0, "items": [1.0], "search_ms": 9970, "answer_ms": 2719, "status": "success", "answer_sha256": "c5d1a796559cd83f"}
+{"id": "4:7", "type": "information_extraction", "score": 1.0, "items": [1.0], "search_ms": 7905, "answer_ms": 1837, "status": "success", "answer_sha256": "b1642563af69f803"}
+{"id": "4:8", "type": "instruction_following", "score": 1.0, "items": [1.0], "search_ms": 31801, "answer_ms": 22253, "status": "success", "answer_sha256": "55bf2ca2968f6b8e"}
+{"id": "4:9", "type": "instruction_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 15272, "answer_ms": 10024, "status": "success", "answer_sha256": "ac26b0030a521a26"}
+{"id": "4:10", "type": "knowledge_update", "score": 1.0, "items": [1.0, 1.0], "search_ms": 12104, "answer_ms": 2562, "status": "success", "answer_sha256": "58cedcf4586ad430"}
+{"id": "4:11", "type": "knowledge_update", "score": 1.0, "items": [1.0], "search_ms": 8226, "answer_ms": 1889, "status": "success", "answer_sha256": "274607383251440a"}
+{"id": "4:12", "type": "multi_session_reasoning", "score": 1.0, "items": [1.0], "search_ms": 18629, "answer_ms": 4254, "status": "success", "answer_sha256": "c0a1acb39c670eeb"}
+{"id": "4:13", "type": "multi_session_reasoning", "score": 0.0, "items": [0.0], "search_ms": 22753, "answer_ms": 7108, "status": "success", "answer_sha256": "e996dc262b3bd456"}
+{"id": "4:14", "type": "preference_following", "score": 1.0, "items": [1.0], "search_ms": 34209, "answer_ms": 26885, "status": "success", "answer_sha256": "de27d173dd5fac80"}
+{"id": "4:15", "type": "preference_following", "score": 1.0, "items": [1.0], "search_ms": 33123, "answer_ms": 29663, "status": "success", "answer_sha256": "503616220304cc69"}
+{"id": "4:16", "type": "summarization", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0], "search_ms": 40054, "answer_ms": 26207, "status": "success", "answer_sha256": "98356818553728b1"}
+{"id": "4:17", "type": "summarization", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0], "search_ms": 38594, "answer_ms": 39315, "status": "success", "answer_sha256": "1c477adefee8fc5e"}
+{"id": "4:18", "type": "temporal_reasoning", "score": 0.0, "items": [0.0, 0.0], "search_ms": 19922, "answer_ms": 5047, "status": "success", "answer_sha256": "a07557dc251201c1"}
+{"id": "4:19", "type": "temporal_reasoning", "score": 1.0, "items": [1.0, 1.0], "search_ms": 6813, "answer_ms": 1742, "status": "success", "answer_sha256": "6a8584279029fec6"}
+{"id": "5:0", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 16717, "answer_ms": 3900, "status": "success", "answer_sha256": "b2661b1628b918dc"}
+{"id": "5:1", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 8528, "answer_ms": 4237, "status": "success", "answer_sha256": "eca5e62be3b16e73"}
+{"id": "5:2", "type": "contradiction_resolution", "score": 0.75, "items": [1.0, 1.0, 0.0, 1.0], "search_ms": 10786, "answer_ms": 6697, "status": "success", "answer_sha256": "ee89f7caaf100e19"}
+{"id": "5:3", "type": "contradiction_resolution", "score": 0.5, "items": [0.0, 1.0, 0.0, 1.0], "search_ms": 18564, "answer_ms": 5901, "status": "success", "answer_sha256": "a077793f95fd8a5d"}
+{"id": "5:4", "type": "event_ordering", "score": 0.76, "search_ms": 31242, "answer_ms": 7740, "status": "success", "answer_sha256": "88c28c32b93e73d9"}
+{"id": "5:5", "type": "event_ordering", "score": 0.684615, "search_ms": 33093, "answer_ms": 15915, "status": "success", "answer_sha256": "5404c44857ca944e"}
+{"id": "5:6", "type": "information_extraction", "score": 0.0, "items": [0.0], "search_ms": 8244, "answer_ms": 1988, "status": "success", "answer_sha256": "bc00bbae698635a5"}
+{"id": "5:7", "type": "information_extraction", "score": 1.0, "items": [1.0], "search_ms": 17857, "answer_ms": 4601, "status": "success", "answer_sha256": "b427935b599c325b"}
+{"id": "5:8", "type": "instruction_following", "score": 1.0, "items": [1.0], "search_ms": 19451, "answer_ms": 13900, "status": "success", "answer_sha256": "ae08d8b16a0ae665"}
+{"id": "5:9", "type": "instruction_following", "score": 1.0, "items": [1.0], "search_ms": 20283, "answer_ms": 16493, "status": "success", "answer_sha256": "fa7647a6a0f34675"}
+{"id": "5:10", "type": "knowledge_update", "score": 1.0, "items": [1.0], "search_ms": 11067, "answer_ms": 1581, "status": "success", "answer_sha256": "d930f1b13b011623"}
+{"id": "5:11", "type": "knowledge_update", "score": 1.0, "items": [1.0], "search_ms": 6557, "answer_ms": 1827, "status": "success", "answer_sha256": "40bccfd41bfd6cf3"}
+{"id": "5:12", "type": "multi_session_reasoning", "score": 0.0, "items": [0.0], "search_ms": 12477, "answer_ms": 3127, "status": "success", "answer_sha256": "797f1ab9481b9eb6"}
+{"id": "5:13", "type": "multi_session_reasoning", "score": 0.0, "items": [0.0], "search_ms": 17579, "answer_ms": 6344, "status": "success", "answer_sha256": "7fee00136ca3407a"}
+{"id": "5:14", "type": "preference_following", "score": 1.0, "items": [1.0], "search_ms": 23552, "answer_ms": 14120, "status": "success", "answer_sha256": "1ffb2b55f1f20957"}
+{"id": "5:15", "type": "preference_following", "score": 1.0, "items": [1.0], "search_ms": 17077, "answer_ms": 5222, "status": "success", "answer_sha256": "142a730edac76bde"}
+{"id": "5:16", "type": "summarization", "score": 0.6, "items": [1.0, 1.0, 1.0, 0.0, 0.0], "search_ms": 38470, "answer_ms": 18846, "status": "success", "answer_sha256": "b0e327c4ba5b6c2b"}
+{"id": "5:17", "type": "summarization", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0, 1.0], "search_ms": 37419, "answer_ms": 26925, "status": "success", "answer_sha256": "1b516cd4c92654eb"}
+{"id": "5:18", "type": "temporal_reasoning", "score": 0.0, "items": [0.0, 0.0], "search_ms": 15747, "answer_ms": 3855, "status": "success", "answer_sha256": "03e2797952afcff8"}
+{"id": "5:19", "type": "temporal_reasoning", "score": 1.0, "items": [1.0, 1.0], "search_ms": 16682, "answer_ms": 3397, "status": "success", "answer_sha256": "3ee3379989355519"}
+{"id": "6:0", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 10902, "answer_ms": 3566, "status": "success", "answer_sha256": "3cc608e3cb42a4c2"}
+{"id": "6:1", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 8618, "answer_ms": 1949, "status": "success", "answer_sha256": "abb7939e324fcca5"}
+{"id": "6:2", "type": "contradiction_resolution", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0], "search_ms": 9789, "answer_ms": 8937, "status": "success", "answer_sha256": "922ab9244059d3c4"}
+{"id": "6:3", "type": "contradiction_resolution", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0], "search_ms": 9131, "answer_ms": 4649, "status": "success", "answer_sha256": "de0a0f476494c8a4"}
+{"id": "6:4", "type": "event_ordering", "score": 0.459262, "search_ms": 27846, "answer_ms": 6687, "status": "success", "answer_sha256": "b190103685ee2c0d"}
+{"id": "6:5", "type": "event_ordering", "score": 0.416667, "search_ms": 22230, "answer_ms": 5893, "status": "success", "answer_sha256": "9d24c4b88d3f39c5"}
+{"id": "6:6", "type": "information_extraction", "score": 1.0, "items": [1.0, 1.0], "search_ms": 11566, "answer_ms": 2022, "status": "success", "answer_sha256": "a4b433b6586e680f"}
+{"id": "6:7", "type": "information_extraction", "score": 1.0, "items": [1.0], "search_ms": 12723, "answer_ms": 1846, "status": "success", "answer_sha256": "0da5918d19910cee"}
+{"id": "6:8", "type": "instruction_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 20827, "answer_ms": 12176, "status": "success", "answer_sha256": "c0aeeca8008edaff"}
+{"id": "6:9", "type": "instruction_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 30144, "answer_ms": 13290, "status": "success", "answer_sha256": "8d67474d8ca822ec"}
+{"id": "6:10", "type": "knowledge_update", "score": 1.0, "items": [1.0], "search_ms": 8312, "answer_ms": 1734, "status": "success", "answer_sha256": "5e2751cf78f8efc3"}
+{"id": "6:11", "type": "knowledge_update", "score": 0.0, "items": [0.0], "search_ms": 18043, "answer_ms": 2469, "status": "success", "answer_sha256": "10756ee9db730d00"}
+{"id": "6:12", "type": "multi_session_reasoning", "score": 0.0, "items": [0.0], "search_ms": 31364, "answer_ms": 10318, "status": "success", "answer_sha256": "d6bda98d44fa06da"}
+{"id": "6:13", "type": "multi_session_reasoning", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0, 1.0], "search_ms": 39626, "answer_ms": 13627, "status": "success", "answer_sha256": "cc1ac189f462e847"}
+{"id": "6:14", "type": "preference_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 30401, "answer_ms": 21234, "status": "success", "answer_sha256": "d5c1788014269979"}
+{"id": "6:15", "type": "preference_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 27475, "answer_ms": 21695, "status": "success", "answer_sha256": "7a9019ed165059ca"}
+{"id": "6:16", "type": "summarization", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0], "search_ms": 36612, "answer_ms": 18633, "status": "success", "answer_sha256": "0746ebb0e7b5fb61"}
+{"id": "6:17", "type": "summarization", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], "search_ms": 38985, "answer_ms": 44762, "status": "success", "answer_sha256": "33bf77f67104cead"}
+{"id": "6:18", "type": "temporal_reasoning", "score": 1.0, "items": [1.0, 1.0], "search_ms": 10795, "answer_ms": 1664, "status": "success", "answer_sha256": "129843b8d40505c1"}
+{"id": "6:19", "type": "temporal_reasoning", "score": 1.0, "items": [1.0, 1.0], "search_ms": 19436, "answer_ms": 5228, "status": "success", "answer_sha256": "0aa47700990eba36"}
+{"id": "7:0", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 20951, "answer_ms": 3496, "status": "success", "answer_sha256": "3785f924a94ecb2f"}
+{"id": "7:1", "type": "abstention", "score": 0.0, "items": [0.0], "search_ms": 7816, "answer_ms": 4263, "status": "success", "answer_sha256": "08564c090990d6ad"}
+{"id": "7:2", "type": "contradiction_resolution", "score": 0.75, "items": [1.0, 0.0, 1.0, 1.0], "search_ms": 10321, "answer_ms": 3559, "status": "success", "answer_sha256": "0f2396be1cbb0de9"}
+{"id": "7:3", "type": "contradiction_resolution", "score": 0.875, "items": [1.0, 1.0, 0.5, 1.0], "search_ms": 10306, "answer_ms": 6919, "status": "success", "answer_sha256": "08fe9314f607d118"}
+{"id": "7:4", "type": "event_ordering", "score": 0.0, "search_ms": 28792, "answer_ms": 12936, "status": "success", "answer_sha256": "9ffb51adfcb8ec70"}
+{"id": "7:5", "type": "event_ordering", "score": 0.9, "search_ms": 28239, "answer_ms": 8584, "status": "success", "answer_sha256": "44c33c5a28a28593"}
+{"id": "7:6", "type": "information_extraction", "score": 1.0, "items": [1.0], "search_ms": 16757, "answer_ms": 2985, "status": "success", "answer_sha256": "365121445fe83f3b"}
+{"id": "7:7", "type": "information_extraction", "score": 1.0, "items": [1.0], "search_ms": 5461, "answer_ms": 1086, "status": "success", "answer_sha256": "618ddaadfd6d296b"}
+{"id": "7:8", "type": "instruction_following", "score": 0.5, "items": [0.0, 1.0], "search_ms": 33665, "answer_ms": 13342, "status": "success", "answer_sha256": "422feeb5ec33fddf"}
+{"id": "7:9", "type": "instruction_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 31192, "answer_ms": 13246, "status": "success", "answer_sha256": "9f9dac1f56dda591"}
+{"id": "7:10", "type": "knowledge_update", "score": 0.0, "items": [0.0], "search_ms": 17361, "answer_ms": 1720, "status": "success", "answer_sha256": "fa9c361c33974580"}
+{"id": "7:11", "type": "knowledge_update", "score": 1.0, "items": [1.0], "search_ms": 12669, "answer_ms": 6857, "status": "success", "answer_sha256": "55ac45224cadac81"}
+{"id": "7:12", "type": "multi_session_reasoning", "score": 0.0, "items": [0.0, 0.0], "search_ms": 10491, "answer_ms": 2571, "status": "success", "answer_sha256": "70c1d32991da8ee6"}
+{"id": "7:13", "type": "multi_session_reasoning", "score": 0.0, "items": [0.0], "search_ms": 19574, "answer_ms": 6748, "status": "success", "answer_sha256": "722b4446b24d267b"}
+{"id": "7:14", "type": "preference_following", "score": 0.5, "items": [1.0, 0.0], "search_ms": 24504, "answer_ms": 11586, "status": "success", "answer_sha256": "94f602c4e565fc11"}
+{"id": "7:15", "type": "preference_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 25233, "answer_ms": 9422, "status": "success", "answer_sha256": "4881190c951d35a2"}
+{"id": "7:16", "type": "summarization", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0], "search_ms": 37626, "answer_ms": 23560, "status": "success", "answer_sha256": "0e9621b0955ec5ba"}
+{"id": "7:17", "type": "summarization", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0, 1.0], "search_ms": 32950, "answer_ms": 16007, "status": "success", "answer_sha256": "7d2d999238491323"}
+{"id": "7:18", "type": "temporal_reasoning", "score": 1.0, "items": [1.0, 1.0], "search_ms": 7551, "answer_ms": 1533, "status": "success", "answer_sha256": "58a5bc9bba255d66"}
+{"id": "7:19", "type": "temporal_reasoning", "score": 1.0, "items": [1.0, 1.0], "search_ms": 9694, "answer_ms": 3153, "status": "success", "answer_sha256": "2facf20bf7faf3ca"}
+{"id": "8:0", "type": "abstention", "score": 0.0, "items": [0.0], "search_ms": 16682, "answer_ms": 3503, "status": "success", "answer_sha256": "29f9a7ec41eee029"}
+{"id": "8:1", "type": "abstention", "score": 0.0, "items": [0.0], "search_ms": 9772, "answer_ms": 3078, "status": "success", "answer_sha256": "dd61bf876b6163b2"}
+{"id": "8:2", "type": "contradiction_resolution", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0], "search_ms": 17156, "answer_ms": 5291, "status": "success", "answer_sha256": "1f3526fe63ad3c76"}
+{"id": "8:3", "type": "contradiction_resolution", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0], "search_ms": 10608, "answer_ms": 6755, "status": "success", "answer_sha256": "4c7792855a8f3e9c"}
+{"id": "8:4", "type": "event_ordering", "score": 0.5, "search_ms": 28434, "answer_ms": 9402, "status": "success", "answer_sha256": "6f473fef4c84a9a9"}
+{"id": "8:5", "type": "event_ordering", "score": 0.533333, "search_ms": 23878, "answer_ms": 5959, "status": "success", "answer_sha256": "16407d74c5dbca84"}
+{"id": "8:6", "type": "information_extraction", "score": 1.0, "items": [1.0], "search_ms": 9566, "answer_ms": 1539, "status": "success", "answer_sha256": "e17a694fd1814365"}
+{"id": "8:7", "type": "information_extraction", "score": 1.0, "items": [1.0], "search_ms": 11992, "answer_ms": 1920, "status": "success", "answer_sha256": "d56101524940951b"}
+{"id": "8:8", "type": "instruction_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 26710, "answer_ms": 9235, "status": "success", "answer_sha256": "faf6b6c676052b94"}
+{"id": "8:9", "type": "instruction_following", "score": 0.0, "items": [0.0], "search_ms": 21827, "answer_ms": 7703, "status": "success", "answer_sha256": "b88c1fd7a35cc790"}
+{"id": "8:10", "type": "knowledge_update", "score": 1.0, "items": [1.0], "search_ms": 14369, "answer_ms": 7199, "status": "success", "answer_sha256": "bcb552729a1b751e"}
+{"id": "8:11", "type": "knowledge_update", "score": 1.0, "items": [1.0], "search_ms": 11390, "answer_ms": 4123, "status": "success", "answer_sha256": "a3f7fae98500718c"}
+{"id": "8:12", "type": "multi_session_reasoning", "score": 0.0, "items": [0.0], "search_ms": 18491, "answer_ms": 3763, "status": "success", "answer_sha256": "af53f4e7d1f23620"}
+{"id": "8:13", "type": "multi_session_reasoning", "score": 0.75, "items": [1.0, 1.0, 1.0, 0.0], "search_ms": 21312, "answer_ms": 6609, "status": "success", "answer_sha256": "ebc744898dc6cec3"}
+{"id": "8:14", "type": "preference_following", "score": 0.0, "items": [0.0, 0.0, 0.0], "search_ms": 28547, "answer_ms": 12584, "status": "success", "answer_sha256": "0bd976415e4d12d6"}
+{"id": "8:15", "type": "preference_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 34276, "answer_ms": 19701, "status": "success", "answer_sha256": "8f03e737c008b986"}
+{"id": "8:16", "type": "summarization", "score": 0.916667, "items": [1.0, 1.0, 1.0, 1.0, 0.5, 1.0], "search_ms": 40247, "answer_ms": 25942, "status": "success", "answer_sha256": "7b34e4dabe77507a"}
+{"id": "8:17", "type": "summarization", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0, 1.0, 1.0], "search_ms": 35646, "answer_ms": 32315, "status": "success", "answer_sha256": "3ff6ba8f05bcbed0"}
+{"id": "8:18", "type": "temporal_reasoning", "score": 0.0, "items": [0.0, 0.0], "search_ms": 17093, "answer_ms": 2505, "status": "success", "answer_sha256": "067b074ee2147d5b"}
+{"id": "8:19", "type": "temporal_reasoning", "score": 1.0, "items": [1.0, 1.0], "search_ms": 9396, "answer_ms": 3750, "status": "success", "answer_sha256": "cedfba6735216b2a"}
+{"id": "9:0", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 18399, "answer_ms": 9350, "status": "success", "answer_sha256": "b3309c53bae33315"}
+{"id": "9:1", "type": "abstention", "score": 1.0, "items": [1.0], "search_ms": 15754, "answer_ms": 8951, "status": "success", "answer_sha256": "01b8e35d6a7cb343"}
+{"id": "9:2", "type": "contradiction_resolution", "score": 0.75, "items": [1.0, 0.0, 1.0, 1.0], "search_ms": 14354, "answer_ms": 9704, "status": "success", "answer_sha256": "fc03c3cf1d3fd642"}
+{"id": "9:3", "type": "contradiction_resolution", "score": 0.5, "items": [1.0, 0.0, 0.0, 1.0], "search_ms": 12105, "answer_ms": 7131, "status": "success", "answer_sha256": "fe04c55d0fd6df7b"}
+{"id": "9:4", "type": "event_ordering", "score": 0.465616, "search_ms": 31109, "answer_ms": 10707, "status": "success", "answer_sha256": "98acecda103932fe"}
+{"id": "9:5", "type": "event_ordering", "score": 0.5, "search_ms": 26273, "answer_ms": 8471, "status": "success", "answer_sha256": "0001ef363102c5d6"}
+{"id": "9:6", "type": "information_extraction", "score": 1.0, "items": [1.0, 1.0], "search_ms": 7924, "answer_ms": 1841, "status": "success", "answer_sha256": "7359a575b1c57654"}
+{"id": "9:7", "type": "information_extraction", "score": 1.0, "items": [1.0, 1.0], "search_ms": 19297, "answer_ms": 9134, "status": "success", "answer_sha256": "9e779e64444700e0"}
+{"id": "9:8", "type": "instruction_following", "score": 0.5, "items": [0.5, 0.5], "search_ms": 27324, "answer_ms": 12597, "status": "success", "answer_sha256": "309b35a3c7062dca"}
+{"id": "9:9", "type": "instruction_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 31558, "answer_ms": 11343, "status": "success", "answer_sha256": "18415d09b15b5f30"}
+{"id": "9:10", "type": "knowledge_update", "score": 1.0, "items": [1.0, 1.0], "search_ms": 10137, "answer_ms": 1141, "status": "success", "answer_sha256": "745b8f90f8e3ed1b"}
+{"id": "9:11", "type": "knowledge_update", "score": 1.0, "items": [1.0], "search_ms": 17417, "answer_ms": 3637, "status": "success", "answer_sha256": "35e9bc37f686f531"}
+{"id": "9:12", "type": "multi_session_reasoning", "score": 0.166667, "items": [0.5, 0.0, 0.0], "search_ms": 22769, "answer_ms": 10822, "status": "success", "answer_sha256": "3e380173885f4add"}
+{"id": "9:13", "type": "multi_session_reasoning", "score": 1.0, "items": [1.0], "search_ms": 8982, "answer_ms": 2079, "status": "success", "answer_sha256": "8f0c51460a221f84"}
+{"id": "9:14", "type": "preference_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 31250, "answer_ms": 15972, "status": "success", "answer_sha256": "dd4fa2e67c4ce80e"}
+{"id": "9:15", "type": "preference_following", "score": 1.0, "items": [1.0, 1.0], "search_ms": 28717, "answer_ms": 15742, "status": "success", "answer_sha256": "b00657b16264c203"}
+{"id": "9:16", "type": "summarization", "score": 0.9, "items": [1.0, 0.5, 1.0, 1.0, 1.0], "search_ms": 34283, "answer_ms": 21417, "status": "success", "answer_sha256": "9a382a6ce82c2e99"}
+{"id": "9:17", "type": "summarization", "score": 1.0, "items": [1.0, 1.0, 1.0, 1.0, 1.0], "search_ms": 32963, "answer_ms": 16240, "status": "success", "answer_sha256": "09a12b7f4a478bf7"}
+{"id": "9:18", "type": "temporal_reasoning", "score": 0.25, "items": [0.0, 0.5], "search_ms": 19128, "answer_ms": 2838, "status": "success", "answer_sha256": "9a6b32bd7ba4ea8a"}
+{"id": "9:19", "type": "temporal_reasoning", "score": 1.0, "items": [1.0, 1.0], "search_ms": 9898, "answer_ms": 8556, "status": "success", "answer_sha256": "def9eedfde140b80"}

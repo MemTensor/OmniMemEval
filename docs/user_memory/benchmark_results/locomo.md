@@ -29,6 +29,7 @@ Counterparts uses `claude-opus-5-6` both to write its memories (Claude Code's de
 `gpt-4.1-mini-2025-04-14`, with the harness's own answer prompt and the standard judge `gpt-4o-mini-2024-07-18`.
 Most of its gain over its earlier row (90.97, answered by gpt-4.1-mini) comes from the answer model: see
 [LoCoMo run, 2026-12-23](../counterparts.md#locomo-run-2026-12-23).
+The [Cortex](../cortex.md#result-provenance) row is contributor-run. `claude-opus-5-6` reads what Cortex found and answers the questions itself.
 See [run notes and limitations](../results.md#contributor-run-notes) before
 comparing these rows.
 
@@ -55,6 +56,7 @@ comparing these rows.
 | CPersona | local/self-hosted | 88.70 | 78.01 | 83.18 | 63.54 | 84.03 | 4,441 |
 | Counterparts | local/self-hosted | 96.79 | 93.26 | 92.83 | 94.79 | 95.19 | 6,227 |
 | AI-Memory-Book | local | 96.08 | 88.65 | 90.03 | 75.00 | 92.14 | 11,060 |
+| Cortex | local/self-hosted | 97.74 | 97.87 | 95.95 | 96.88 | 97.34 | - |
 
 The MemOS row uses the 2026-12-18 cloud run: 1,396/1,540 correct, with no failed
 or skipped questions. The [cloud-search update in #37](https://github.com/MemTensor/OmniMemEval/pull/37)

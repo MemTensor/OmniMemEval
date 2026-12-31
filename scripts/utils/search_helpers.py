@@ -95,6 +95,15 @@ def counterparts_search(
     return context, duration_ms, None, raw_context
 
 
+def cortex_search(client, query, user_id, top_k, *, question_date=None, **_kw):
+    """Plain text, or with CORTEX_BRIEFER_MODE=answer Claude's own answer and its reasons."""
+    start = time()
+    results = client.search(query, user_id, top_k, question_date=question_date)
+    answer, results = (results["answer"], [results["context"]]) if isinstance(results, dict) else (None, results)
+    context, raw_context = format_search_context(results)
+    return context, (time() - start) * 1000, answer, raw_context
+
+
 def aimemorybook_search(client, query, user_id, top_k, *, question_date=None, **_kw):
     if not client.reader:
         return generic_text_search(client, query, user_id, top_k)
@@ -238,6 +247,7 @@ DEFAULT_SEARCH_DISPATCH = {
     "counterparts": counterparts_search,
     "loom": generic_text_search,
     "kyb": generic_text_search,
+    "cortex": cortex_search,
 }
 
 

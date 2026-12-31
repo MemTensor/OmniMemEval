@@ -25,6 +25,7 @@ covered, 0.5 for partially covered, and 0.0 for incorrect or missing evidence.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
 Counterparts has no writer model of its own; its memories were written by `claude-opus-5-6` (the deployment's assistant), not the recommended `gpt-4.1-mini-2025-04-14`
 (with that writer it scored 72.71). It used the standard dated answer and judge models through OpenAI directly.
+The [Cortex](../cortex.md#result-provenance) row is contributor-run. `claude-opus-5-6` reads what Cortex found and writes the notes that the standard answer model reads.
 See [run notes and limitations](../results.md#contributor-run-notes) before
 comparing these rows.
 
@@ -48,6 +49,7 @@ comparing these rows.
 | Excellent | local | 75.88 +/- 33.82 | 22,372 | 62.87 +/- 39.23 | 25,137 |
 | Counterparts | local/self-hosted | 76.67 +/- 32.43 | 4,510 | - | - |
 | AI-Memory-Book | local | 75.90 +/- 30.55 | 13,353 | 68.29 +/- 36.22 | 26,540 |
+| Cortex | local/self-hosted | 84.64 +/- 28.10 | 940 | 75.28 +/- 36.31 | 1,010 |
 
 [AI-Memory-Book](../aimemorybook.md#beam-selection) reports its complete
 paired 100K run with gpt-6.1-terra high and its new 10M run with

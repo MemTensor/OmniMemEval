@@ -194,7 +194,7 @@ def ingest_session(client, session, frame, metadata):
 
     # Both people are speakers. Give each turn the same retrieval priority
     # and keep the speaker name and optional image caption in the text.
-    elif frame == "aimemorybook":
+    elif frame in ("aimemorybook", "cortex"):
         messages = []
         for chat in session:
             speaker = chat.get("speaker")
