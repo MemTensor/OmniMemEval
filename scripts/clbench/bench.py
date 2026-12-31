@@ -49,7 +49,7 @@ def data(download=False):
             raise SystemExit("数据库缺失，请运行 python bench.py data")
         if sha(f) != digest:
             raise SystemExit(
-                f"{name} SHA-256 与实测版本不同，请核对文件，不会覆盖本地数据。"
+                f"{name} SHA-256 与预期不符，请核对文件，不会覆盖本地数据。"
             )
     print("两份数据库校验通过。")
 
@@ -301,7 +301,6 @@ def main():
     for op in [
         "data",
         "selftest",
-        "reference",
         "up",
         "down",
         "logs",
@@ -334,8 +333,6 @@ def main():
     args = parser.parse_args()
     if args.cmd == "data":
         return data(True)
-    if args.cmd == "reference":
-        return print("历史结果校验（不含任何新作答）\n" + report.reference())
     if args.cmd == "selftest":
         from selftest import check
 

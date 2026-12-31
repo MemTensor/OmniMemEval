@@ -10,7 +10,7 @@ import luna_tools
 import native
 from formatting import as_tools, validate
 from harness import events_for_message, usage
-from report import excel, reference, summary
+from report import excel, markdown, summary
 from settings import pairs, ROOT, VENDOR, read
 from tool_budget import maybe_close_tools
 
@@ -84,20 +84,22 @@ def check():
             payload = dict(messages=[dict(role="user", content="Q")], tools=["Read"])
             maybe_close_tools(h, payload, False)
             assert bool(payload.get("tools")) == (i < 32)
-        excel(
-            Path(temp) / "check.xlsx",
-            [
-                (
-                    "主表",
-                    summary(
-                        read(ROOT / "reference/historical.json"),
-                        ["ds", "luna"],
-                        pairs,
-                        5,
-                    ),
-                )
-            ],
-        )
+        # Exercise all report groups with synthetic rounds, without running a model.
+        records = [
+            dict(harness=h, arm=a, model=m, run=i, points=10 * i, correct=i,
+                 usd=0, tokens=100 * i)
+            for h, a in pairs
+            for m in ("ds", "luna")
+            for i in (1, 2)
+        ]
+        table = summary(records, ["ds", "luna"], pairs, 2)
+        assert len(table) == len(pairs)
+        for row in table:
+            assert row["平均 Reward"] == 30 / 1200
+            assert row["答对率"] == 3 / 80
+            assert row["Tokens"] == 600
+        assert len(markdown(table).splitlines()) == len(pairs) + 2
+        excel(Path(temp) / "check.xlsx", [("主表", table)])
     for i in range(5):
         task = mod.DatabaseExploration(schedule="default", run_index=i)
         try:
@@ -143,6 +145,5 @@ def check():
         finally:
             task.evaluate()
     print(
-        "自检通过。官方题序和每题首步题面 5 × 40，切库前后 SQL，工具配对、限次、用量、Excel 和历史主表均通过。未调用模型。"
+        "自检通过。官方题序和每题首步题面 5 × 40，切库前后 SQL，工具配对、限次、用量、报表汇总与 Excel 均通过。未调用模型。"
     )
-    print(reference())

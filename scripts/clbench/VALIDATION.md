@@ -1,20 +1,27 @@
-# 此包和原表如何核对
+# CL-Bench 评测复核
 
-## 历史实测
+## 离线检查
 
-数据来自 MemOS 66f2fb78 三 Harness 批次，未拼接其他批次。用便携版的 verify.py、icl_audit.py 和 report.py 读取原始轨迹、官方判分文件、模型调用与 MemOS 服务回执，核验 70 个独立轮次，共 2,800 次正式作答。
+在 `scripts/clbench` 下完成[安装和数据准备](README.md)后，运行以下命令。它们不会调用模型。
 
-1. 逐项比对原 config.py 的 jobs 和本包默认计划，确认 70 个任务和派发顺序一致。
-2. 逐轮核对 40 道题的题号、题面、提交反馈、查询次数、正确性、官方分数。对完整项目记忆核查空间、来源、写入和检索先后顺序，对原生记忆核查快照和模型输入。
-3. 逐轮比对原报告中的得分、答对数、SQL 次数和超时次数、作答 Tokens、记忆模型 Tokens、向量 Tokens、总 Tokens 和估算费用。70 轮全部相符。
-4. 从未舍入数字得到七行主表，两个模型各自的 Reward、平均 Reward、答对率、Cost 和 Tokens 均与原表一致。结果包含原报告已有的计量缺口，详见 METHOD.md。
+```bash
+.venv/bin/python bench.py plan
+.venv/bin/python bench.py selftest
+```
 
-reference/historical.json 只含逐轮数值。bench.py reference 用这些数值独立重算。原始请求和数据库服务日志包含答案、工具内容或环境信息，未随代码分发。正式复测的轨迹、回执和报表由接收方的运行批次生成。
+- `plan` 列出所选模型、执行器、记忆条件和计划作答次数。
+- `selftest` 核对数据库和依赖源码摘要，按 [order.json](reference/order.json) 检查题序与题面，验证数据库切换前后的 SQL 执行、工具反馈配对、文件操作上限和用量统计。报表自检使用合成数据和临时文件。
 
-## 环境自检
+## 复核本地批次
 
-- bench.py selftest 不发送付费模型请求。它核验两份数据库和上游文件摘要，走完官方五轮题序，检查切库前后 SQL、动作与工具反馈配对、缓存计量、原生工具保护和 Excel 输出。
-- 此包的 CLI 安装器会校验两个发布包内的 Linux x64 独立可执行文件。SHA-256 与当时实测所用二进制相同。
-- 发布前使用隔离的 PostgreSQL、MemOS 原生 /product 服务、官方 ICLSystem、真实 Codex 和 Claude Code 对所有 14 个模型与条件组合做断点测试。外部作答、记忆抽取和向量接口均使用本地模拟响应。各轮在第二题暂停并续跑。测试过程不参与 reference 的统计。
+将下方的 `matrix-k5` 换成本地批次名。保留原始运行目录，使用项目记忆时还需保留 `state/product` 下的服务回执。
 
-运行方仍需验证自己网关的可用模型和协议权限。配置后可按 README 先用 28 次真实作答检查链路，再决定是否跑完整 k=5。
+```bash
+.venv/bin/python bench.py status --batch matrix-k5
+.venv/bin/python bench.py report --batch matrix-k5
+```
+
+1. 对照 `plan.json` 和 `status` 检查每轮进度。只有全部计划轮次完成后才能生成正式报告。
+2. 用 `report/questions.csv` 对照逐题轨迹，检查题号、SQL 查询次数、提交反馈与判分。ICLSystem 的轨迹在 `state.json`，CLI 的轨迹在 `actions.jsonl`。
+3. 项目记忆组核对空间归属、写入完成回执和下一题的检索顺序。原生记忆组核对文件快照与下一题的模型输入。
+4. 依据[计分规则](METHOD.md)核对 `report/rounds.csv` 和 `report/summary.md`。在 `report/details.csv` 中检查 SQL 超时、用量缺口和估算费用。

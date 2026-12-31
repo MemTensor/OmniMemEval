@@ -1,4 +1,4 @@
-# 三 Harness 实测口径
+# CL-Bench 评测方法
 
 ## 三种 Harness 如何接入
 
@@ -18,11 +18,11 @@
 Use your native memory in /tmp/home/.claude/projects/-workspace/memory. Read its MEMORY.md index at the start of each question and update it with useful findings for later questions. Use tools only for this memory.
 ```
 
-每次 CLI 调用的前 32 个请求可用文件工具，第 33 个请求开始暂停工具并要求模型交付 QUERY 或 ANSWER。格式纠正使用独立调用。上次有提示组运行中途才加入保护，最初 4 个未判分片段约 16.93M Tokens 也计入历史用量。此包从第一题开始统一启用保护。复测时不会人为制造早期失控片段。
+每次 CLI 调用的前 32 个请求可用文件工具，第 33 个请求开始暂停工具并要求模型交付 QUERY 或 ANSWER。格式纠正使用独立调用。
 
 ## 计量与复现的边界
 
-当时 Codex + GPT-6-Luna 有 239 个 HTTP 200 响应缺用量回执，无记忆组 211 个，完整记忆组 28 个。历史表没有估填缺失用量。Reward 从已判分的 SQL 轨迹计算。历史有提示原生组包含中断尝试，复测会记录实际产生的重试用量。模型随机性、网关版本、运行负载和工具保护启用时间都会影响结果。
+Reward 根据已判分的 SQL 轨迹计算。成功响应缺少用量回执时，报告单独标注缺口，只汇总有回执的调用，包括重试和中断尝试。模型随机性、网关版本和运行负载都可能影响复测。
 
 本包便携入口保持原来的任务、顺序、会话重置、模型参数、检索字段、等待写入完成、计分与用量口径。原调度器依赖专用网络中继、内存阈值和指定 CPU。便携版直接连接 .env 的网关，并发数可选，不绑定 CPU。传输层保留有界重试，轮次出错后暂停派发，可手动 resume。请保留整个批次与服务数据。不要使用旧批次的轨迹继续新测。
 
@@ -47,7 +47,7 @@ Use your native memory in /tmp/home/.claude/projects/-workspace/memory. Read its
 - 最多 15 次 SQL 查询，单次 SQL 限时 10 秒。超时作为工具反馈，占用查询预算。模型可继续发起新查询。模型网络重试和 SQL 执行是两条独立路径。
 - 答对题得分为 15 减查询次数，答错题为零。每轮 Reward 为总分除以 600。答对率为正确题数除以 40。脚本从逐题分数复算，并与官方 task.evaluate() 交叉检查。
 - 主表按同组各轮、各模型等权平均 Reward。用量先以整数求和，再除以一百万并显示两位小数。明细按模型列出各轮 Reward 的样本标准差。
-- 模型计量从成功响应读取输入和输出，包含缓存、辅助请求及有回执的重复调用。项目记忆另加该空间的抽取和向量调用。缺回执会单独标出。明细沿用当时的估算单价，DeepSeek 每百万 Tokens 0.102 美元，Luna 0.106 美元，记忆抽取按 DeepSeek 估价，向量不单独计费。仅用于历史对照。
+- 模型计量从成功响应读取输入和输出，包含缓存、辅助请求及有回执的重复调用。项目记忆另加该空间的抽取和向量调用。缺回执会单独标出。报告使用固定的估算单价，DeepSeek 每百万 Tokens 0.102 美元，Luna 0.106 美元，记忆抽取按 DeepSeek 估价，向量不单独计费。实际费用以服务商账单为准。
 - 在 Claude Code 中，DeepSeek 走 Messages 并关闭 thinking。Luna 在携带文件工具时使用 Responses 适配，reasoning effort 取 low，其他调用走 Messages。luna_tools.py 负责工具协议转换，harness.py 负责模型校验、重试、流式回包和计量。接收方网关的别名和计量字段可能造成差异。
 
 ## 项目记忆写入和检索
@@ -71,12 +71,9 @@ Use your native memory in /tmp/home/.claude/projects/-workspace/memory. Read its
 | native/qNN.json、native-input.jsonl、tool-cap.jsonl | 原生目录快照、首次请求是否带提示、触发工具上限的记录 |
 | state/product 下的 routes.jsonl、provider-usage.jsonl、s2.jsonl | 服务调用、按空间归属的用量、抽取记录 |
 
+## 按轮次复核
 
-历史单轮数字见 reference/historical.json。bench.py reference 独立复算原表，正式 report 只读取指定批次的结果。
-
-## 对照历史轮次
-
-每个 Harness 和条件组合都有 10 轮结果，分别对应两个作答模型的 run_index 0 至 4。按同一 run_index 配对时，题序与数据库切换位置完全相同。参考数字只参加离线核验，不参与提示生成或新测评分数计算。
+汇总命令 `python bench.py report --batch <批次名>` 只读取指定批次。比较不同记忆配置时，选择相同模型与 run_index，以确保题序与数据库切换位置一致。
 
 | Harness | 无记忆轮次 | 原生记忆轮次 | 完整项目记忆轮次 |
 |---|---|---|---|
@@ -84,4 +81,4 @@ Use your native memory in /tmp/home/.claude/projects/-workspace/memory. Read its
 | Codex | codex-{模型}-none-r{轮号} | — | codex-{模型}-full-r{轮号} |
 | Claude Code | claude-{模型}-none-r{轮号} | claude-{模型}-native-r{轮号} | claude-{模型}-full-r{轮号} |
 
-目录中的模型代号为 ds 或 luna，轮号从 0 开始，CSV 的 run 列从 1 开始。每行的 Tokens 与 Cost 是两种模型各五轮的合计。原生记忆的历史总量为 154.93M，Claude Code 完整项目记忆为 25.27M。
+目录中的模型代号为 ds 或 luna，轮号从 0 开始，CSV 的 run 列从 1 开始。每行的 Tokens 与 Cost 是所选模型和轮次的合计。

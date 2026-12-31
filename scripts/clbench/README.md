@@ -1,6 +1,6 @@
-# CL-Bench Database Exploration · 2026-12-30 三 Harness 复测
+# CL-Bench Database Exploration
 
-对应 MemOS project-memory `66f2fb78` 的 2,800 次作答。作答模型为 `deepseek-v4.1-flash-1017` 和 `gpt-6-luna`，每种条件各跑 5 轮，每轮 40 题。一次作答可能含多次模型请求。
+完整评测使用 MemOS project-memory `66f2fb78`，默认安排 2,800 次作答。作答模型为 `deepseek-v4.1-flash-1017` 和 `gpt-6-luna`，每种条件各跑 5 轮，每轮 40 题。一次作答可能含多次模型请求。
 
 | Harness | 条件 | 独立轮次 | 作答次数 |
 |---|---|---:|---:|
@@ -9,18 +9,16 @@
 | Claude Code 2.1.333 | 无记忆、原生记忆（有提示）、完整项目记忆 | 30 | 1,200 |
 | 合计 | 7 个组合 × 2 个模型 × 5 轮 | 70 | 2,800 |
 
-- **运行复测** 请用本目录下的脚本。模型只使用本次配置的网关。
-- **审查当时的实现** 请看 [原始源码快照](original_66f2fb78/README.md) 以及 vendor/ 内两个仓库的固定版本。
-- **核对这次的成绩** 请看 [七行主表](reference/本次主表.md) 和 [原始结果工作簿](reference/历史结果.xlsx)。本批次不含后续的无提示原生记忆补测。
+使用本目录的脚本和自行配置的模型网关。评测流程见[评测方法](METHOD.md)，本地检查步骤见[复核说明](VALIDATION.md)。[源码快照](original_66f2fb78/README.md)和 vendor/ 内的固定版本供审查。
 
 ## 1. 首次运行
 
 需要 Linux x86_64、Python 3.13 或 3.14（含 venv）、Bash、Docker Engine 和 Compose v2。启动用户应有本机 Docker 权限。建议先用 4 路并发，在本地磁盘留出约 15 GB 可用空间。每个并发轮次都要复制约 400 MB 的 SQLite 库。不要把工作区放在不支持 Unix socket 的网络文件系统上。
 
-解压后进入含本文件的目录。Full 包带两份官方数据库，Code 包在首次安装时从 Hugging Face 下载相同文件。两者的代码和题目一致。两包均需获取 Python 依赖、Docker 镜像及 Codex、Claude Code。脚本不会读取原测评机的模型密钥或个人 Claude 账号。
+从 OmniMemEval 仓库根目录进入评测目录。安装脚本从 Hugging Face 下载两份官方数据库并校验摘要。
 
 ```bash
-cd CLBench-MultiHarness
+cd scripts/clbench
 bash bootstrap.sh --with-cli
 # 用编辑器填写 .env，见下一节
 .venv/bin/python bench.py plan
@@ -41,9 +39,9 @@ nohup bash run_all.sh matrix-k5 4 > matrix-k5.log 2>&1 < /dev/null &
 .venv/bin/python bench.py status --batch matrix-k5
 ```
 
-原批次使用 16 路并发上限，内存不足时延后启动。为便于在不同机器运行，示例用 4 路。资源充足时可用 `bash run_all.sh matrix-k5 16`。
+示例设置 4 路并发，可根据可用内存调节。资源充足时可用 `bash run_all.sh matrix-k5 16`。
 
-正式结果见 `runs/matrix-k5/report/CLBench.xlsx` 和 `summary.md`。运行中没有完整主表时可用 status 查看已判分题数。上次实验的逐轮数字单独放在 reference，只用于核对。
+正式结果见 `runs/matrix-k5/report/CLBench.xlsx` 和 `summary.md`。运行中没有完整主表时可用 status 查看已判分题数。
 
 ## 2. 配置自己的模型网关
 
@@ -98,20 +96,20 @@ python bench.py down
 - 同一批次只允许一个调度器。并发只发生在独立轮次间，轮内 40 题严格串行。调低并发不会改变题序。请用新的批次名做独立重复。
 - 续跑会跳过整轮已完成的任务，回放已判分轨迹，恢复原生快照或复用该轮已有的项目空间。未判分的中断片段会保存，题目从该题开头重做。有用量回执的请求都计入 Tokens。
 - 第一处失败会暂停派发后续轮次，已运行的轮次继续到结束。查看对应目录的 console.log 和 errors.jsonl。若 /product/add 已发出却没收到任务号，程序会拒绝自动重发以防重复写入。先核查服务日志和数据库。无法确认时用新批次重测。
-- 保留整个 runs、state 和 Compose 的 PostgreSQL 数据卷。down 停止服务，保留数据卷。不要在复测过程中挪动解压目录，Compose 项目名根据路径生成。
+- 保留整个 runs、state 和 Compose 的 PostgreSQL 数据卷。down 停止服务，保留数据卷。不要在评测过程中移动仓库目录，Compose 项目名根据路径生成。
 - 复核计分用 rounds.csv、questions.csv。details.csv 提供答对率、Reward 轮间样本标准差、分项 Tokens 和估算费用。CSV 中分数按 0 至 1 保存，Tokens 为整数。Excel 主表以 M 展示用量，同一 Harness 的最优值加粗，费用为两种模型估算合计。
 
 ## 5. 常见问题
 
 | 现象 | 处理方法 |
 |---|---|
-| 缺数据库或无法访问 Hugging Face | 使用 Full 包，或把两份已校验的 .db 放入 vendor/benchmark/data/database_exploration，再执行 python bench.py data |
+| 缺数据库或无法访问 Hugging Face | 把两份已校验的 .db 放入 vendor/benchmark/data/database_exploration，再执行 python bench.py data |
 | pip 镜像找不到固定版本 | 改用有对应版本的镜像，例如在安装命令前设置 PIP_INDEX_URL=https://pypi.org/simple |
 | 无法连接 npm | 可在其他机器取得 @openai/codex@0.154.0-linux-x64 及 @anthropic-ai/claude-code-linux-x64@2.1.333 的 .tgz，分别运行 .venv/bin/python install_codex.py 文件路径 和 .venv/bin/python install_claude.py 文件路径 |
 | Docker 报 all predefined address pools have been fully subnetted | 在 .env 设置 KIT_SUBNET 为本机未占用的私有网段，重跑 up |
 | service 未就绪、embedding 缺失或抽取失败 | 执行 python bench.py logs。核对容器网络、模型权限、返回的 model 和 usage，检查 state/product/.memos/logs |
 | CLI 无有效回复或模型不符 | 检查每轮 wire.jsonl 的状态、接口与实际模型，检查 error-*.log。不要改用其他模型冒充原模型 |
 | SQL 超时 | 官方 10 秒超时占一次查询预算。检查并发和磁盘负载，保留超时记录 |
-| 无法通过状态校验 | 检查 runs 下原始回执与 state/product 日志，不要手改分数或混入历史结果 |
+| 无法通过状态校验 | 检查 runs 下原始回执与 state/product 日志，不要手改分数或混入其他批次的文件 |
 
-更多细节见 [测评口径与历史结果](METHOD.md)。仅想查看原表时运行 `python bench.py reference`，它不会启动新评测。转发时直接发原 ZIP。运行后的目录里有个人配置、SQL 轨迹、判分答案和原生记忆文件，不宜整目录转发。
+运行后的目录包含个人配置、SQL 轨迹、判分答案和原生记忆文件。请将这些文件保存在本地。

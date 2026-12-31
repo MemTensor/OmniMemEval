@@ -3,7 +3,7 @@
 import csv
 from statistics import mean, stdev
 
-from settings import ROOT, S, labels, models, read, save, kinds, pairs, path_for
+from settings import S, labels, models, save, kinds, path_for
 
 
 def summary(records, active, selected, k):
@@ -43,25 +43,6 @@ def markdown(rows):
     for r in rows:
         table.append("| " + " | ".join(fmt(r[k], k) for k in keys) + " |")
     return "\n".join(table)
-
-
-def reference():
-    data = read(ROOT / "reference/historical.json")
-    report = summary(data, list(models), pairs, 5)
-    expected = [
-        "19.33% 23.50% 21.42% 42.00% $1.33 12.95M",
-        "37.37% 43.43% 40.40% 59.75% $2.71 27.51M",
-        "25.07% 25.40% 25.23% 52.00% $6.22 60.29M",
-        "52.10% 41.90% 47.00% 64.75% $5.08 50.22M",
-        "13.57% 20.40% 16.98% 31.50% $2.33 22.56M",
-        "35.70% 29.80% 32.75% 42.75% $15.86 154.93M",
-        "24.33% 39.43% 31.88% 43.25% $2.52 25.27M",
-    ]
-    assert [
-        " ".join(fmt(x, k) for k, x in list(row.items())[2:]) for row in report
-    ] == expected
-    assert all(r["agent_tokens"] + r["chat"] + r["emb"] == r["tokens"] for r in data)
-    return markdown(report)
 
 
 def csv_out(path, items):
