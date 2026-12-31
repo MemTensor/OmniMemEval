@@ -11,3 +11,4 @@ PyYAML
 rich
 tqdm
 tiktoken
+httpx>=0.28,<1
