@@ -43,6 +43,9 @@ FAKE = textwrap.dedent(r'''
             rows += [json.loads(l) for l in p.read_text().splitlines()]
         index.write_text("".join(json.dumps(r) + "\n" for r in rows))
         print(json.dumps({"ok": True, "more": False, "sessions": len(rows)}))
+    elif [sub] + rest == ["feed", "self", "off"]:
+        assert not index.exists() and not list(home.rglob("*.jsonl")), "must come before the first session"
+        print(json.dumps({"ok": True, "self_feed": "off"}))
     elif sub == "context":
         query = next(a.split("=", 1)[1] for a in rest if a.startswith("--query="))
         words = {w.strip("?.,").lower() for w in query.split()}
@@ -109,6 +112,36 @@ class TestExcellentClient(unittest.TestCase):
                 ExcellentClient()
         os.environ.pop("EXCELLENT_BUDGET")
         os.environ["EXCELLENT_AS_OF"] = "yesterday"
+        with self.assertRaises(ValueError):
+            ExcellentClient()
+
+    def test_rule_learning_off_in_each_new_store_before_its_first_ingest(self):
+        msgs = [{"role": "user", "content": "A grey cat."}]
+        off = ["feed", "self", "off"]
+        os.environ["EXCELLENT_RULE_LEARNING"] = "off"
+        client = ExcellentClient()
+        client.add(msgs, "u", session_key="s-0")
+        client.add(msgs, "u", session_key="s-1")
+        self.assertEqual(self.calls(client, "u"), [off, ["ingest"], ["ingest"]])
+        delete_user_data("excellent", client, "u")  # --clear 1 and streaming both do this first
+        client.add(msgs, "u", session_key="s-0")
+        self.assertEqual(self.calls(client, "u"), [off, ["ingest"]])
+        # another process with another setting may not add to the same store
+        os.environ.pop("EXCELLENT_RULE_LEARNING")
+        other = ExcellentClient()
+        with self.assertRaisesRegex(RuntimeError, "clear it first"):
+            other.add(msgs, "u", session_key="s-1")
+        other.add(msgs, "v", session_key="s-0")
+        self.assertEqual(self.calls(other, "v"), [["ingest"]], "unset leaves the engine's default")
+
+    def test_rule_learning_failure_stops_before_ingest(self):
+        os.environ["EXCELLENT_RULE_LEARNING"] = "off"
+        client = ExcellentClient()
+        self.engine.with_name("FAIL").write_text("feed")
+        with self.assertRaisesRegex(RuntimeError, "recall feed failed"):
+            client.add([{"role": "user", "content": "x"}], "u", session_key="s-0")
+        self.assertEqual(self.calls(client, "u"), [["feed", "self", "off"]])
+        os.environ["EXCELLENT_RULE_LEARNING"] = "maybe"
         with self.assertRaises(ValueError):
             ExcellentClient()
 
