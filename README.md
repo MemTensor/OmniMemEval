@@ -2,16 +2,17 @@
 
 [中文版](./README_zh.md)
 
-OmniMemEval is an evaluation framework for memory systems and memory-augmented agents. It provides two complementary evaluation tracks:
+OmniMemEval is an evaluation framework for memory systems and memory-augmented agents. It provides three complementary evaluation tracks:
 
 | Track | Evaluation Target | Benchmarks / Domains | Documentation |
 |---|---|---|---|
 | User Memory Evaluation | Memory backend APIs exposed through `add()` and `search()` | LoCoMo, LongMemEval, BEAM, PersonaMem v2, HaluMem | [docs/user_memory/README.md](./docs/user_memory/README.md) |
 | Agent Memory Evaluation | Agent runtimes equipped with memory plugins | AgentBench domains: reasoning, information retrieval, knowledge work, code implementation, software engineering | [docs/agent_memory/README.md](./docs/agent_memory/README.md) |
+| Collaborative Memory Evaluation | Team memory shared across users and project memory reused across tasks | TeamStateBench, CL-Bench | [docs/collaborative_memory/README.md](./docs/collaborative_memory/README.md) |
 
 ## Installation
 
-User Memory Evaluation and Agent Memory Evaluation use separate environments. For User Memory Evaluation, create the base Python environment from the repository root:
+Each evaluation track has its own environment. For User Memory Evaluation, create the base Python environment from the repository root:
 
 ```bash
 conda create -n omnimemeval python=3.12 -y
@@ -34,6 +35,7 @@ Each evaluation track may require additional dependencies:
 
 - User Memory Evaluation: memory backend credentials, ANSWER/EVAL LLM credentials, and benchmark-specific data preparation. See [docs/user_memory/README.md](./docs/user_memory/README.md).
 - Agent Memory Evaluation: OpenClaw CLI, AgentBench data, and domain-specific dependencies such as Docker, LiveCodeBench, and BrowseComp-Plus indexing. See [docs/agent_memory/README.md](./docs/agent_memory/README.md).
+- Collaborative Memory Evaluation uses separate Python environments and Docker setups for TeamStateBench and CL-Bench. See the [Collaborative Memory guide](./docs/collaborative_memory/README.md).
 
 ## Quick Start
 
@@ -77,10 +79,21 @@ hf download EverMind-AI/EvoAgentBench \
   --parallel 1
 ```
 
+### Collaborative Memory Evaluation
+
+Set up both environments in the [Collaborative Memory guide](./docs/collaborative_memory/README.md).
+Preview the workloads from the repository root without calling a model API.
+
+```bash
+(cd scripts/teamstatebench && .venv/bin/tsb run --memory mem0 --plan)
+(cd scripts/clbench && .venv/bin/python bench.py plan)
+```
+
 ## Results
 
 - User Memory public result snapshot: [docs/user_memory/results.md](./docs/user_memory/results.md)
 - Agent Memory evaluation results: [docs/agent_memory/results.md](./docs/agent_memory/results.md)
+- [Collaborative Memory evaluation results](./docs/collaborative_memory/results.md)
 
 Documentation index: [docs/README.md](./docs/README.md)
 
@@ -96,9 +109,12 @@ docs/
   README.md / README_zh.md    # Documentation index
   user_memory/                # User Memory guides and results
   agent_memory/               # Agent Memory guides, architecture, and results
+  collaborative_memory/       # Collaborative Memory guides and results
 env_examples/                 # Environment templates and parameter docs
 scripts/
   agentbench/                 # AgentBench runner implementation
+  teamstatebench/ clbench/    # Original collaborative benchmark runners
+  collaborative_memory/       # Single-task MemOS checks
   client_factory/             # User Memory backend adapters
   locomo/ longmemeval/ beam/  # User Memory benchmark pipelines
   personamem_v2/ halumem/
