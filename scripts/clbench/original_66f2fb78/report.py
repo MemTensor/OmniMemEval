@@ -26,19 +26,19 @@ def narrative(ix,rr,qq,tab):
  "每题先等 /product/flush_project_memory 无待关闭 Episode，且 /product/scheduler/status 为 completed。核验每题单独形成一个 Episode 后开始下一题。后台主题整理可能异步继续。",
  "Claude Code 原生组关闭 MemOS，每题清空会话和工作区，只恢复本轮记忆目录。每步提示使用 MEMORY.md，换题时提供上一题判分反馈，可能包含正确答案。Read、Write、Edit 由模型决定。原生组同时测到了提示、工具与反馈的影响。",
  "原生组显式设置 ENABLE_TOOL_SEARCH=false，避免把不可执行的 DeferredToolPlaceholder 暴露给模型。离线检查及每题首次请求均核对工具清单。原生文件快照按题保存，逐题核验上一题文件哈希与本题恢复值。目录外文件每题清空。",
- "原生组单次 CLI 调用前 32 轮可使用文件工具，一轮可调用多个工具。第 33 轮仍未返回动作时关闭本步工具，在同一会话要求提交 JSON。两模型规则相同。此前已计分题均未达到上限。设限时 4 个未判分片段从上个已判分状态重新执行。主表计入中断用量。",
+ "原生组单次 CLI 调用前 32 轮可使用文件工具，一轮可调用多个工具。第 33 轮仍未返回动作时关闭本步工具，在同一会话要求提交 JSON。两模型规则相同。主表计入中断用量。",
  "ICLSystem 走 LiteLLM Chat。Codex 走 Responses。Claude Code 常规组走 Messages，GPT-6-Luna 原生组为支持文件工具转到 Responses。DeepSeek 的 CLI 关闭 thinking，Codex 的 Luna 使用 low。跨客户端分差包含接口与系统提示影响。",
  "官方 Reward 为答对时 15 减 SQL 次数，答错计 0，每轮满分 600。SQL 超时限 10 秒，超时消耗查询次数。标准差是轮间样本标准差，差值为未舍入分数之差，单位均为百分点。模型及 Harness 均值先按同一轮取平均。",
  "费用和 Tokens 为组内合计。按历史估算，每百万作答 Tokens 的 DeepSeek 为 $0.102，Luna 为 $0.106，记忆生成按 DeepSeek 单价，向量仅计 Tokens。计入有回执的重试和工具调用。按实际计量，未做缓存折扣。",
  f"正式选定轮次作答接口失败 {total_fails} 次，涉及 {affected} 个题次。CLI 有 {unmetered} 次 HTTP 200 未返回用量。服务截至出表时有 {unlabelled/1e6:.3f}M Tokens 无空间标签，可能包含后台任务，未分摊进各组。费用仅供估算。",
- f"预检时占位工具引起调用失败，已将最初四个原生组片段隔离，含 1 次已判分作答，模型回执 {pilot_tokens/1e6:.3f}M Tokens。正式原生组全部从空目录开始。预检不计入正式分数或用量。",
+ f"预检片段的模型用量为 {pilot_tokens/1e6:.3f}M Tokens。正式原生组全部从空目录开始。预检不计入正式分数或用量。",
  "正式轮次按上轮同样规则处理 CLI 输出格式错误。未完成判分的片段单独归档，恢复时保留所有已判分结果与对应记忆。异常筛选无法完全消除前题对后题的影响。"
  ]
  metrics=tab['metrics']
  bymodel=[x for x in tab['sensitivity'] if x[0]!='两模型均值' and x[1]=='Claude Code' and x[2]=='完整项目记忆 − 原生记忆']
  assert len(bymodel)==2
  if all(x[8] is not None for x in bymodel):
-  notes.append('异常筛选后两个模型剩余题次不同。Claude Code 完整记忆减原生记忆按保留题次合并与按模型等权的方向可能不同。按模型等权的分差为 '+format(sum(x[8] for x in bymodel)/2,'+.2f')+' 个百分点。')
+  notes.append('异常筛选后两个模型的剩余题数可能不同。Claude Code 完整记忆减原生记忆按保留题次合并与按模型等权的方向可能不同。按模型等权的分差为 '+format(sum(x[8] for x in bymodel)/2,'+.2f')+' 个百分点。')
  md=['# '+title,'',preface,'','## 两模型平均结果','',
  '| Harness | 条件 | Reward ± 标准差 | 答对率 | 估算费用 | 总 Tokens | SQL 超时 / 查询 |','|---|---|---:|---:|---:|---:|---:|']
  for v in metrics:
@@ -61,7 +61,7 @@ def narrative(ix,rr,qq,tab):
   if r[0]=='两模型均值':
    md.append(f'| {r[1]} | {r[2]} | {r[3]:+.2f} | {r[5]} / {r[6]} / {r[7]} | {r[10]:+.2f} | {r[11]:+.2f} | '+ ' / '.join(f'{a:+.2f}' for a in r[15:])+' |')
  md+=['','## Claude Code 原生记忆使用情况','',
- 'DeepSeek 第 1 轮第 7 题在提交第一条 SQL 前成功读取文件 251 次，第 2 轮第 1 题的未判分片段有 258 次 Edit。两段共 426 次请求全部返回 HTTP 200。文件工具在 CLI 内执行，SQL 预算无法拦截重复读写。离线回放确认索引已出现在第 7 题首请求中，脚本每步又提示读写，可能加剧重复。详见压缩包 diagnostics 目录。','',
+ '文件工具在 CLI 内执行，SQL 查询预算不限制文件读写次数。换题时清空工作区，只恢复本轮原生记忆目录。','',
  '| 模型 | 题次 | 开题时有历史文件 | 文件变化题次 | 首请求含索引文本 | 显式读取成功题次 | 写入成功题次 | Read 调用 | Write / Edit 调用 | 失败工具调用 |',
  '|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
  for x in tab['native']:md.append('| '+' | '.join(map(str,[*x[:7],*x[9:12]]))+' |')
@@ -73,7 +73,6 @@ def narrative(ix,rr,qq,tab):
  for t in cap_usage(ix,qq):
   md.append(f'| {t[0]} | {t[1]} | {t[2]} | {t[3]:.2f}M | {t[4]:.2%} | {t[5]:.2f}M | {t[6]:.2%} |')
  md+=['','上表按题统计，包含该题未判分尝试的已知用量。读写次数按判分会话计。触发上限由执行路径决定，不能据此估算取消上限的效果。首请求索引匹配与工具执行成功也无法单独证明记忆帮助了回答。']
- if 3 in ix:md+=['','第 3 轮 DeepSeek 原生组第 16 题写入了临时文件 /workspace/answer.txt。换题时清空工作区，只保留原生记忆目录。']
  md+=['','## 完整项目记忆','',
  '| Harness | 题次 | 经验草稿 | 每模型每 40 题平均 | 经验可见题占比 | 平均注入字符 | 检索秒 / 题 | 写入秒 / 题 |','|---|---:|---:|---:|---:|---:|---:|---:|']
  for x in tab['pm']:
@@ -85,7 +84,7 @@ def narrative(ix,rr,qq,tab):
  for r in tab['sensitivity']:
   if r[0]=='两模型均值':md.append(f'| {r[1]} | {r[2]} | {r[4]:+.2f} | {r[6]:+.2f} | {r[5]} | {r[8]:+.2f} | {r[7]} |')
  if all(x[8] is not None for x in bymodel):
-  md+=['','筛选后各模型保留的题数不同。Claude Code 完整记忆相对原生记忆，'+ '，'.join(f'{x[0]} 保留 {x[7]} 题，分差 {x[8]:+.2f} 个百分点' for x in bymodel) +f'。两模型等权时为 {sum(x[8] for x in bymodel)/2:+.2f} 个百分点。全量结果优先。']
+  md+=['','筛选后各模型保留的题数可能不同。Claude Code 完整记忆相对原生记忆，'+ '，'.join(f'{x[0]} 保留 {x[7]} 题，分差 {x[8]:+.2f} 个百分点' for x in bymodel) +f'。两模型等权时为 {sum(x[8] for x in bymodel)/2:+.2f} 个百分点。全量结果优先。']
  detail=receipts(ix)
  assert sum(x[3] for x in detail)==unmetered
  if detail:

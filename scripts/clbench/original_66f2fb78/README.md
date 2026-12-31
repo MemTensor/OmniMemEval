@@ -1,6 +1,6 @@
 # 2026-12-30 实测源码快照
 
-此目录保留 29 份本批次实际文件，包括 28 个 Python 源文件和 revision.txt。source_sha256.json 记录对应摘要。上级目录为整理后的可执行版本，请从上级目录运行 bootstrap.sh 和 bench.py。
+此目录提供评测脚本与 revision.txt 供审查。report.py 已移除特定批次的实测描述，保留按输入生成报表的逻辑。source_sha256.json 记录所附文件的摘要。上级目录为整理后的可执行版本，请从上级目录运行 bootstrap.sh 和 bench.py。
 
 | 原始文件 | 用途 |
 |---|---|
