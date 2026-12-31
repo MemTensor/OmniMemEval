@@ -137,14 +137,50 @@ class TestCounterpartsClient(unittest.TestCase):
         self.assertEqual([t["speaker"] for t in rows[0]["turns"]], ["user", "assistant"])
         self.assertEqual(rows[1]["turns"][1]["text"], "answer 1")
 
-    def test_search_sends_only_the_query(self):
-        """dispatch_search passes extra keywords (LongMemEval's question_date); the bridge gets the query only."""
+    def test_lme_sessions_go_in_time_order_with_their_own_keys_and_dates(self):
+        """LongMemEval ingestion, as run_lme_eval.sh calls it: a haystack out of time order reaches the bridge
+        in time order (ties keep dataset order), each session under its dataset index's key, dated by its
+        haystack date through chat_time, with user and assistant as the speakers and the text unchanged."""
+        import pandas as pd
+        from longmemeval.lme_ingestion import ingest_conv
+
+        os.environ["COUNTERPARTS_WRITER"] = "lme"
+        df = pd.DataFrame([{
+            "haystack_dates": ["2023/05/20 (Sat) 02:21", "2023/05/18 (Thu) 09:00", "2023/05/20 (Sat) 02:21"],
+            "haystack_sessions": [
+                [{"role": "user", "content": "third"}, {"role": "assistant", "content": "ok", "has_answer": True}],
+                [{"role": "user", "content": "first"}, {"role": "assistant", "content": "ok"}],
+                [{"role": "user", "content": "fourth"}, {"role": "assistant", "content": ""}],
+            ],
+        }])
+        with tempfile.TemporaryFile("a+") as records:
+            ingest_conv(df, "v", 0, "counterparts", set(), records)
+            records.seek(0)
+            self.assertEqual(records.read().split(), ["0_1", "0_0", "0_2"])
+        user = "lme_exper_user_v_0"
+        with open(os.path.join(os.environ["COUNTERPARTS_STATE_DIR"], user, "turns.json")) as f:
+            rows = json.load(f)
+        self.assertEqual([r["session_key"] for r in rows],
+                         [f"{user}_lme_exper_session_{i}" for i in (1, 0, 2)])
+        self.assertEqual([r["chat_time"] for r in rows],
+                         ["2023-05-18T09:00:00+00:00", "2023-05-20T02:21:00+00:00", "2023-05-20T02:21:00+00:00"])
+        self.assertEqual([[t["speaker"] for t in r["turns"]] for r in rows], [["user", "assistant"]] * 2 + [["user"]])
+        self.assertEqual(rows[1]["turns"][0]["text"], "third")
+
+    def test_lme_search_sends_the_question_date_only_in_lme_mode(self):
+        """lme_search.py passes question_date to the dispatch; the client gives it to the bridge as the clock
+        in LME mode only, so LoCoMo, BEAM and HaluMem searches send what they sent before."""
         from utils.search_helpers import dispatch_search
 
         client = create_client("counterparts")
+        log = os.path.join(os.environ["COUNTERPARTS_STATE_DIR"], "u1", "searches.jsonl")
         dispatch_search("counterparts", client, "q", "u1", 20, question_date="2023/05/30 (Tue) 23:40")
-        with open(os.path.join(os.environ["COUNTERPARTS_STATE_DIR"], "u1", "searches.jsonl")) as f:
-            self.assertEqual([json.loads(line) for line in f], [{"query": "q"}])
+        os.environ["COUNTERPARTS_WRITER"] = "lme"
+        dispatch_search("counterparts", client, "q", "u1", 20, question_date="2023/05/30 (Tue) 23:40")
+        dispatch_search("counterparts", client, "q", "u1", 20)
+        with open(log) as f:
+            sent = [json.loads(line) for line in f]
+        self.assertEqual(sent, [{"query": "q"}, {"query": "q", "question_date": "2023/05/30 (Tue) 23:40"}, {"query": "q"}])
 
     def test_unsupported_user_ids_are_refused_before_the_bridge_runs(self):
         """Ids that a character map or a case-insensitive filesystem could merge with another id are refused,
@@ -231,8 +267,8 @@ class TestCounterpartsClient(unittest.TestCase):
         self.assertEqual(values["COUNTERPARTS_WRITER_TRANSPORT"], "claude-p")
         self.assertEqual((values["ANSWER_MODEL"], values["EVAL_MODEL"], values["TOPK"]),
                          ("gpt-4.1-mini-2025-04-14", "gpt-4o-mini-2024-07-18", "20"))
-        # Every Counterparts setting of the three reported runs (paths aside) is in the template: the
-        # LoCoMo run's as active lines, the BEAM and HaluMem runs' in that benchmark's commented block.
+        # Every Counterparts setting of the reported runs (paths aside) is in the template: the
+        # LoCoMo run's as active lines, the BEAM, HaluMem and LongMemEval runs' in that benchmark's commented block.
         reported = {
             "LoCoMo": {"COUNTERPARTS_WRITER_MODEL": "claude-opus-5-5", "COUNTERPARTS_WRITER_TRANSPORT": "claude-p"},
             "BEAM": {"COUNTERPARTS_WRITER": "beam", "COUNTERPARTS_LIVE_WRITES": "on", "COUNTERPARTS_TIMEOUT": "21600",
@@ -240,11 +276,14 @@ class TestCounterpartsClient(unittest.TestCase):
             "HaluMem": {"COUNTERPARTS_WRITER": "beam", "COUNTERPARTS_LIVE_WRITES": "on", "COUNTERPARTS_PERSON_LINES": "on",
                         "COUNTERPARTS_OWNER_NAMES": "<PATH_TO_OWNER_NAMES_JSON>", "COUNTERPARTS_KEEP_EMPTY_PAGE": "on",
                         "COUNTERPARTS_TIMEOUT": "21600", "COUNTERPARTS_REQUIRE_EXPLICIT_DIR": "1"},
+            "LongMemEval-S": {"COUNTERPARTS_WRITER": "lme", "COUNTERPARTS_WRITER_MODEL": "claude-opus-5-6",
+                              "COUNTERPARTS_SEARCH_AGAIN": "3", "COUNTERPARTS_SEARCH_MODEL": "claude-opus-5-6",
+                              "COUNTERPARTS_TIMEOUT": "21600", "COUNTERPARTS_REQUIRE_EXPLICIT_DIR": "1"},
         }
         blocks, current = {}, None
         for raw in template.read_text(encoding="utf-8").splitlines():
             if raw.startswith("# ---"):
-                current = next((b for b in ("BEAM", "HaluMem") if f"{b} only" in raw), None)
+                current = next((b for b in ("BEAM", "HaluMem", "LongMemEval-S") if f"{b} only" in raw), None)
                 continue
             if current and raw.startswith("# COUNTERPARTS_"):
                 key, _, rest = raw[2:].partition("=")
