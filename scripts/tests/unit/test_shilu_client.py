@@ -13,6 +13,7 @@ import pytest
 
 from client_factory import SUPPORTED_LIBS, create_client
 from client_factory.shilu_client import (
+    _TAG_FILENAME,
     ShiluClient,
     _parse_epoch_us,
     _user_dir_name,
@@ -253,3 +254,191 @@ def test_open_rejects_corrupted_hash(tmp_path: Path, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(subprocess, "run", fake_run)
     with pytest.raises(RuntimeError, match="Quote SHA-256 verification failed"):
         client.search("tampered", "alice", top_k=5)
+
+
+def _setup_two_users_for_delete_failure(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    preview_stdout: str | None = None,
+    confirm_returncode: int = 0,
+    confirm_stderr: str = "",
+) -> tuple[ShiluClient, list[tuple[str, list[str]]]]:
+    """Populate two isolated user stores and install a controllable fake shilu CLI."""
+    fake_bin = _make_fake_binary(tmp_path)
+    monkeypatch.setenv("SHILU_BINARY", str(fake_bin))
+    monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
+
+    client = ShiluClient()
+    stores: dict[str, dict[str, object]] = {}
+    forget_calls: list[tuple[str, list[str]]] = []
+
+    def fake_run(cmd, *, input=None, **_kw):
+        db_path = Path(cmd[cmd.index("--db") + 1])
+        trust_path = Path(cmd[cmd.index("--trust") + 1])
+        user_key = str(db_path.parent)
+        subcmd = cmd[cmd.index("--allow") + 2]
+
+        if subcmd == "init":
+            db_path.write_text("populated", encoding="utf-8")
+            trust_path.mkdir(parents=True, exist_ok=True)
+            stores[user_key] = {"items": []}
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+        if subcmd == "import":
+            items = stores[user_key]["items"]
+            assert isinstance(items, list)
+            tags = []
+            for line in (input or "").splitlines():
+                if not line.strip():
+                    continue
+                rec = json.loads(line)
+                raw = rec["text"].encode("utf-8")
+                sha = hashlib.sha256(raw).hexdigest()
+                tag = hashlib.sha256(rec["logical"].encode("utf-8")).hexdigest()
+                tags.append(tag)
+                items.append({"w": len(items) + 1, "text": rec["text"], "sha": sha})
+            payload = {"inserted": len(tags), "skipped_idempotent": 0, "logical_tags": tags}
+            return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+        if subcmd == "locate":
+            state = stores[user_key]
+            req = json.loads(input or "{}")
+            terms = [t.lower() for t in req["query"].split() if t]
+            hits = [
+                {"w": item["w"], "quote_sha256": item["sha"]}
+                for item in state["items"]
+                if any(t in item["text"].lower() for t in terms)
+            ]
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=json.dumps({"cursor": "root-hash-1", "evidence": hits[: req["limit"]]}), stderr=""
+            )
+
+        if subcmd == "open":
+            state = stores[user_key]
+            req = json.loads(input or "{}")
+            item = next(i for i in state["items"] if i["w"] == req["witness"])
+            raw = item["text"].encode("utf-8")
+            chunk = raw[req["offset"] : req["offset"] + req["length"]]
+            payload = {
+                "cursor": req["cursor"],
+                "evidence": [
+                    {
+                        "w": item["w"],
+                        "derived": False,
+                        "offset": req["offset"],
+                        "length": len(chunk),
+                        "total_bytes": len(raw),
+                        "range_sha256": hashlib.sha256(chunk).hexdigest(),
+                        "quote_sha256": item["sha"],
+                        "text": chunk.decode("utf-8"),
+                    }
+                ],
+            }
+            return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+        if subcmd == "forget":
+            forget_calls.append((user_key, cmd))
+            plan = "a" * 64
+            if "--expected" not in cmd:
+                stdout = f"targets=1 plan={plan}\n" if preview_stdout is None else preview_stdout
+                return subprocess.CompletedProcess(cmd, 0, stdout=stdout, stderr="")
+            if confirm_returncode != 0:
+                return subprocess.CompletedProcess(cmd, confirm_returncode, stdout="", stderr=confirm_stderr)
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=f"targets=1 plan={plan}\nrevoked seq=2 epoch=1 journal={'b'*64}\n", stderr=""
+            )
+
+        raise AssertionError(f"Unexpected subcommand: {subcmd}")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    client.add(
+        [{"role": "user", "content": "Alice drinks yirgacheffe.", "chat_time": "2026-01-10T09:00:00Z"}],
+        "alice",
+        session_key="sess-1",
+    )
+    client.add(
+        [{"role": "user", "content": "Bob drinks sencha.", "chat_time": "2026-01-10T09:00:00Z"}],
+        "bob",
+        session_key="sess-1",
+    )
+    return client, forget_calls
+
+
+def test_delete_keeps_store_when_tag_file_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, forget_calls = _setup_two_users_for_delete_failure(tmp_path, monkeypatch)
+    alice_dir = client._user_store_dir("alice")
+    (alice_dir / _TAG_FILENAME).unlink()
+
+    with pytest.raises(RuntimeError, match="missing"):
+        client.delete("alice")
+
+    ok, err = delete_user_data("shilu", client, "alice", skip_errors=True)
+    assert ok is False and err and "missing" in err
+    assert forget_calls == []
+    assert alice_dir.is_dir() and (alice_dir / "canonical.db").is_file()
+    assert len(client.search("yirgacheffe", "alice", top_k=5)) == 1
+    assert len(client.search("sencha", "bob", top_k=5)) == 1
+
+
+def test_delete_keeps_store_when_tag_file_empty(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, forget_calls = _setup_two_users_for_delete_failure(tmp_path, monkeypatch)
+    alice_dir = client._user_store_dir("alice")
+    (alice_dir / _TAG_FILENAME).write_text("   \n", encoding="utf-8")
+
+    with pytest.raises(RuntimeError, match="empty"):
+        client.delete("alice")
+
+    ok, err = delete_user_data("shilu", client, "alice", skip_errors=True)
+    assert ok is False and err and "empty" in err
+    assert forget_calls == []
+    assert alice_dir.is_dir() and (alice_dir / "canonical.db").is_file()
+    assert len(client.search("yirgacheffe", "alice", top_k=5)) == 1
+    assert len(client.search("sencha", "bob", top_k=5)) == 1
+
+
+def test_delete_keeps_store_when_preview_plan_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, forget_calls = _setup_two_users_for_delete_failure(
+        tmp_path, monkeypatch, preview_stdout="targets=1 (no plan token)\n"
+    )
+    alice_dir = client._user_store_dir("alice")
+
+    with pytest.raises(RuntimeError, match="parse forget plan"):
+        client.delete("alice")
+
+    ok, err = delete_user_data("shilu", client, "alice", skip_errors=True)
+    assert ok is False and err and "parse forget plan" in err
+    assert len(forget_calls) == 2  # preview only on both attempts; never confirm
+    assert all("--expected" not in cmd for _, cmd in forget_calls)
+    assert alice_dir.is_dir() and (alice_dir / "canonical.db").is_file()
+    assert len(client.search("yirgacheffe", "alice", top_k=5)) == 1
+    assert len(client.search("sencha", "bob", top_k=5)) == 1
+
+
+def test_delete_keeps_store_when_forget_confirmation_fails(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client, forget_calls = _setup_two_users_for_delete_failure(
+        tmp_path,
+        monkeypatch,
+        confirm_returncode=1,
+        confirm_stderr="simulated confirmation failure",
+    )
+    alice_dir = client._user_store_dir("alice")
+
+    with pytest.raises(RuntimeError, match="shilu forget failed"):
+        client.delete("alice")
+
+    ok, err = delete_user_data("shilu", client, "alice", skip_errors=True)
+    assert ok is False and err and "simulated confirmation failure" in err
+    assert any("--expected" in cmd for _, cmd in forget_calls)
+    assert alice_dir.is_dir() and (alice_dir / "canonical.db").is_file()
+    assert len(client.search("yirgacheffe", "alice", top_k=5)) == 1
+    assert len(client.search("sencha", "bob", top_k=5)) == 1

@@ -265,9 +265,14 @@ class ShiluClient:
             result = json.loads(out)
             tags = result.get("logical_tags") or []
             if tags:
-                tag_file = user_dir / _TAG_FILENAME
-                if not tag_file.exists():
-                    tag_file.write_text(str(tags[0]).strip(), encoding="utf-8")
+                tag_value = str(tags[0]).strip()
+                if tag_value:
+                    tag_file = user_dir / _TAG_FILENAME
+                    existing = tag_file.read_text(encoding="utf-8").strip() if tag_file.is_file() else ""
+                    if not existing:
+                        tmp_tag = user_dir / f"{_TAG_FILENAME}.tmp"
+                        tmp_tag.write_text(tag_value, encoding="utf-8")
+                        tmp_tag.replace(tag_file)
             return result
 
     def search(
@@ -313,19 +318,32 @@ class ShiluClient:
         with self._lock_for(uid):
             if not user_dir.exists():
                 return
-            tag_file = user_dir / _TAG_FILENAME
-            if (user_dir / "canonical.db").is_file() and tag_file.is_file():
+            if (user_dir / "canonical.db").exists():
+                tag_file = user_dir / _TAG_FILENAME
+                if not tag_file.is_file():
+                    raise RuntimeError(
+                        f"Refusing to remove populated Shilu store at {user_dir}: "
+                        f"missing {_TAG_FILENAME}; erasure cannot be confirmed"
+                    )
                 logical_tag = tag_file.read_text(encoding="utf-8").strip()
-                if logical_tag:
-                    preview = self._run(user_dir, "forget", "--logical", logical_tag)
-                    match = _PLAN_RE.search(preview)
-                    if match:
-                        self._run(
-                            user_dir,
-                            "forget",
-                            "--logical",
-                            logical_tag,
-                            "--expected",
-                            match.group(1),
-                        )
+                if not logical_tag:
+                    raise RuntimeError(
+                        f"Refusing to remove populated Shilu store at {user_dir}: "
+                        f"empty {_TAG_FILENAME}; erasure cannot be confirmed"
+                    )
+                preview = self._run(user_dir, "forget", "--logical", logical_tag)
+                match = _PLAN_RE.search(preview)
+                if not match:
+                    raise RuntimeError(
+                        f"Refusing to remove populated Shilu store at {user_dir}: "
+                        f"could not parse forget plan from preview output"
+                    )
+                self._run(
+                    user_dir,
+                    "forget",
+                    "--logical",
+                    logical_tag,
+                    "--expected",
+                    match.group(1),
+                )
             shutil.rmtree(user_dir)
