@@ -39,7 +39,7 @@ from longmemeval.lme_common import (
     user_id_for,
 )
 from longmemeval.lme_data import load_lme_dataframe, sanitize_lme_message_content
-from longmemeval.lme_ingestion import ingest_session
+from longmemeval.lme_ingestion import check_session_dates, ingest_session, session_order
 from utils.checkpoint import atomic_json_dump, fsync_write_line
 from utils.duration_stats import update_unit_duration_list
 from utils.env import load_env
@@ -542,12 +542,14 @@ def add_conversation(
     row = lme_df.iloc[conv_idx]
     sessions = row["haystack_sessions"]
     dates = row["haystack_dates"]
+    check_session_dates(conv_idx, sessions, dates)
     user_id = user_id_for(version, conv_idx)
 
     timer = AddCallTimer(client)
     skipped_sessions = 0
     total_sessions = len(sessions)
-    for session_idx, session in enumerate(sessions):
+    for session_idx in session_order(frame, dates):
+        session = sessions[session_idx]
         checkpoint_id = per_session_checkpoint_id(conv_idx, session_idx)
         if added_parts is not None and checkpoint_id in added_parts:
             skipped_sessions += 1
