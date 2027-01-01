@@ -2,6 +2,7 @@ import json
 import sys
 from argparse import Namespace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -24,6 +25,46 @@ def test_reasoning_exact_matches_evo_tuple_behavior():
     result = verify_answer({"answer": expected}, actual, mode="exact")
 
     assert result["correct"] is False
+
+
+def _judged(monkeypatch, reply, expected="1/2", actual="0.5"):
+    """verify_answer with a judge that returns `reply`."""
+    message = SimpleNamespace(message=SimpleNamespace(content=reply))
+    completions = SimpleNamespace(create=lambda **_: SimpleNamespace(choices=[message]))
+    client = SimpleNamespace(chat=SimpleNamespace(completions=completions))
+    monkeypatch.setitem(sys.modules, "openai", SimpleNamespace(OpenAI=lambda **_: client))
+    return verify_answer(
+        {"answer": expected, "problem": "?"}, rf"\boxed{{{actual}}}", mode="llm", api_key="k"
+    )
+
+
+@pytest.mark.parametrize("reply, correct", [
+    ("TRUE. 0.5 equals 1/2.", True),
+    ("TRUE\nThe student rightly dropped the false root x = 3.", True),
+    ("TRUE - it would be false to call these different.", True),
+    ("**TRUE**\n0.5 is 1/2; FALSE would need another value.", True),
+    ("Answer: true", True),
+    ("The final answer is TRUE.", True),
+    ("FALSE: for 0.5 to be true, the reference would have to be 1/2.", False),
+    ("**Verdict:** FALSE. The values are not equal, true.", False),
+    ("false", False),
+])
+def test_reasoning_llm_verdict_is_the_opening_word(monkeypatch, reply, correct):
+    result = _judged(monkeypatch, reply)
+
+    assert (result["correct"], result["reward"]) == (correct, float(correct))
+    assert result["feedback"] == reply
+
+
+@pytest.mark.parametrize("reply", [
+    "", None, "The answers match.", "It is not TRUE.", "Truefalse", "Trueness holds.",
+])
+def test_reasoning_llm_reply_without_a_verdict_falls_back_to_exact_match(monkeypatch, reply):
+    same = _judged(monkeypatch, reply, expected="7", actual="7")
+    other = _judged(monkeypatch, reply, expected="7", actual="8")
+
+    assert (same["correct"], other["correct"]) == (True, False)
+    assert same["feedback"].startswith("LLM judge failed; exact fallback.")
 
 
 def test_reasoning_task_filter_raises_on_no_match(tmp_path):
