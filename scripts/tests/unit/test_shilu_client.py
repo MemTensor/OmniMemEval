@@ -1470,3 +1470,49 @@ def test_bounded_packet_trim_recomputes_min_max_ts_and_strips_v1_embed_url(
         assert seen_covs[-1]["max_ts"] == 1000
     finally:
         client.close()
+
+
+def test_date_precision_preserves_exact_midnight_and_distinguishes_idempotency(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Codex B5 regression: exact midnight timestamps stay 'second', only date-only strings are 'day'."""
+    from client_factory.shilu_client import _parse_epoch_us_with_precision
+
+    cases = [
+        ("2026-01-01", "day"),
+        ("2026-01-01T00:00:00Z", "second"),
+        ("2026-01-01T08:00:00+08:00", "second"),
+        (1767225600, "second"),
+        ("2026-01-01T00:00:01Z", "second"),
+        (None, "unknown"),
+    ]
+    for raw_ts, expected_prec in cases:
+        us, prec = _parse_epoch_us_with_precision(raw_ts)
+        assert prec == expected_prec, f"raw={raw_ts!r}: got {prec!r}, expected {expected_prec!r}"
+        if expected_prec == "unknown":
+            assert us == 0
+        else:
+            assert us > 0
+
+    fake_bin = _make_fake_binary(tmp_path)
+    monkeypatch.setenv("SHILU_BINARY", str(fake_bin))
+    monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
+    captured: list[dict] = []
+
+    def fake_run(self, user_dir, *args, stdin_text=None, check=True):
+        if "import" in args and stdin_text:
+            captured.append(json.loads(stdin_text.strip()))
+            return json.dumps({"inserted": 1})
+        return ""
+
+    monkeypatch.setattr(ShiluClient, "_run", fake_run)
+    client = ShiluClient()
+    try:
+        client.add([{"role": "user", "content": "same text", "timestamp": "2026-01-01"}], "alice", session_key="s1")
+        client.add([{"role": "user", "content": "same text", "timestamp": "2026-01-01T00:00:00Z"}], "alice", session_key="s1")
+    finally:
+        client.close()
+    assert len(captured) == 2
+    assert captured[0]["records"][0]["private_meta"]["date_precision"] == "day"
+    assert captured[1]["records"][0]["private_meta"]["date_precision"] == "second"
+    assert captured[0]["idempotency_key"] != captured[1]["idempotency_key"]

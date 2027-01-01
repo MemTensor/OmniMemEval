@@ -182,24 +182,38 @@ def _user_dir_name(user_id: str) -> str:
     return f"{slug}-{digest}"
 
 
-def _parse_epoch_us(value: Any) -> int:
-    """Parse an ISO-8601, benchmark date string, or numeric timestamp into UTC microseconds."""
+_DATE_ONLY_RE = re.compile(
+    r"^(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4})$"
+)
+
+
+def _parse_epoch_us_with_precision(value: Any) -> tuple[int, str]:
+    """Parse an ISO-8601, benchmark date string, or numeric timestamp into (utc_us, date_precision).
+
+    Preserves raw input precision:
+    - Date-only strings without a time component (e.g. ``2026-01-01``) -> ``"day"``
+    - Timestamps with an explicit time component or numeric Unix timestamps
+      (including exact UTC midnight like ``2026-01-01T00:00:00Z``, ``2026-01-01T08:00:00+08:00``,
+      or ``1767225600``) -> ``"second"``
+    - Missing or unparseable values -> ``(0, "unknown")``
+    """
     if value is None:
-        return 0
+        return 0, "unknown"
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         num = float(value)
         if num <= 0:
-            return 0
+            return 0, "unknown"
         if num > 1e14:
-            return int(num)
+            return int(num), "second"
         if num > 1e11:
-            return int(num * 1_000)
-        return int(num * 1_000_000)
+            return int(num * 1_000), "second"
+        return int(num * 1_000_000), "second"
     if not isinstance(value, str):
-        return 0
+        return 0, "unknown"
     text = value.strip()
     if not text:
-        return 0
+        return 0, "unknown"
+    is_date_only = bool(_DATE_ONLY_RE.match(text))
     iso_text = text[:-1] + "+00:00" if text.endswith("Z") else text
     try:
         dt = datetime.fromisoformat(iso_text)
@@ -209,14 +223,24 @@ def _parse_epoch_us(value: Any) -> int:
         for fmt in _FALLBACK_DATE_FORMATS:
             try:
                 dt = datetime.strptime(cleaned, fmt)
+                if "%H" not in fmt and "%I" not in fmt:
+                    is_date_only = True
                 break
             except ValueError:
                 continue
         if dt is None:
-            return 0
+            return 0, "unknown"
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
-    return max(0, int(dt.timestamp() * 1_000_000))
+    us = max(0, int(dt.timestamp() * 1_000_000))
+    if us <= 0:
+        return 0, "unknown"
+    return us, ("day" if is_date_only else "second")
+
+
+def _parse_epoch_us(value: Any) -> int:
+    """Parse an ISO-8601, benchmark date string, or numeric timestamp into UTC microseconds."""
+    return _parse_epoch_us_with_precision(value)[0]
 
 
 def _normalize_role(raw_role: Any) -> str:
@@ -583,7 +607,7 @@ class ShiluClient:
         logical_seed = f"omnimemeval-user:{_user_dir_name(uid)}"
         explicit_sess = (session_key or "").strip()
 
-        normalized_turns: list[tuple[str, int, str]] = []
+        normalized_turns: list[tuple[str, int, str, str]] = []
         for msg in messages:
             if not isinstance(msg, dict):
                 continue
@@ -592,16 +616,18 @@ class ShiluClient:
                 continue
             role = _normalize_role(msg.get("role", "user"))
             chat_time = msg.get("chat_time") or msg.get("timestamp")
-            observed_us = _parse_epoch_us(chat_time)
-            normalized_turns.append((role, observed_us, content))
+            observed_us, date_precision = _parse_epoch_us_with_precision(chat_time)
+            normalized_turns.append((role, observed_us, date_precision, content))
 
         if not normalized_turns:
             return {"inserted": 0, "skipped_idempotent": 0}
 
         idem_hasher = hashlib.sha256()
         idem_hasher.update(f"{uid}\x00{explicit_sess}\x00".encode("utf-8"))
-        for idx, (role, obs_us, content) in enumerate(normalized_turns):
-            idem_hasher.update(f"{idx}\x00{role}\x00{obs_us}\x00{content}\x00".encode("utf-8"))
+        for idx, (role, obs_us, date_precision, content) in enumerate(normalized_turns):
+            idem_hasher.update(
+                f"{idx}\x00{role}\x00{obs_us}\x00{date_precision}\x00{content}\x00".encode("utf-8")
+            )
         idem_key = idem_hasher.hexdigest()
 
         sess = explicit_sess or f"batch-{idem_key[:12]}"
@@ -610,7 +636,7 @@ class ShiluClient:
 
         records: list[dict[str, Any]] = []
         prev_turn_id: str | None = None
-        for idx, (role, base_us, content) in enumerate(normalized_turns):
+        for idx, (role, base_us, date_precision, content) in enumerate(normalized_turns):
             # Include batch_nonce so distinct batches reusing the same session_key
             # never cross-link S7 turn_id/prev_turn anchors across revisions, while
             # identical retries keep identical deterministic turn IDs.
@@ -626,10 +652,7 @@ class ShiluClient:
                 "session_thread": session_thread,
                 "turn_id": turn_id,
                 "source_order": idx,
-                "date_precision": (
-                    "day" if (base_us > 0 and base_us % 86_400_000_000 == 0)
-                    else ("second" if base_us > 0 else "unknown")
-                ),
+                "date_precision": date_precision,
             }
             if prev_turn_id is not None:
                 private_meta["prev_turn"] = prev_turn_id
