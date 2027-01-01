@@ -1318,7 +1318,7 @@ def test_open_rejects_empty_chunk_for_nonzero_total(
         client.search("anything", "alice", top_k=5)
 
 
-def test_adapter_deep_read_passes_exhaustive_and_retries_numeric_hyphen_zero_hit(
+def test_adapter_delegates_original_query_without_client_rewrite_or_forced_exhaustive(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_bin = _make_fake_binary(tmp_path)
@@ -1344,13 +1344,8 @@ def test_adapter_deep_read_passes_exhaustive_and_retries_numeric_hyphen_zero_hit
 
         def read(self, question, **kw):
             calls.append((question, dict(kw)))
-            if "5-day" in question:
-                return {
-                    "evidence": [],
-                    "coverage_summary": {"total_authorized_sources": 50, "exhausted": False},
-                }
             return {
-                "evidence": [{"w": 1, "text": "packed 7 shirts for Costa Rica"}],
+                "evidence": [],
                 "coverage_summary": {"total_authorized_sources": 50, "exhausted": False},
             }
 
@@ -1369,36 +1364,31 @@ def test_adapter_deep_read_passes_exhaustive_and_retries_numeric_hyphen_zero_hit
     (user_dir / "trust").mkdir()
 
     try:
-        out = client.search("How many shirts for my 5-day trip to Costa Rica?", "alice", top_k=20)
-        assert out == ["packed 7 shirts for Costa Rica"]
-        assert len(calls) == 2
-        assert calls[0][0] == "How many shirts for my 5-day trip to Costa Rica?"
-        assert calls[0][1].get("exhaustive") is True
-        assert calls[1][0] == "How many shirts for my 5 day trip to Costa Rica?"
-        assert calls[1][1].get("exhaustive") is True
-
-        # Code IDs like SKU-99999 must NOT be rewritten on zero-hit.
-        calls.clear()
-        FakeAdapter.read = lambda self, question, **kw: (
-            calls.append((question, dict(kw)))
-            or {"evidence": [], "coverage_summary": {"total_authorized_sources": 50, "exhausted": False}}
-        )
-        assert client.search("What is SKU-99999?", "alice", top_k=20) == []
+        # Original query passes once without client-side rewriting or forced exhaustive kwarg.
+        assert client.search("How many shirts for my 5-day trip to Costa Rica?", "alice", top_k=20) == []
         assert len(calls) == 1
+        assert calls[0][0] == "How many shirts for my 5-day trip to Costa Rica?"
+        assert "exhaustive" not in calls[0][1]
+        assert calls[0][1]["pack_max_bytes"] is None
+        assert calls[0][1]["deep_read"] is True
     finally:
         client.close()
 
 
-def test_adapter_small_max_bytes_does_not_force_exhaustive(
+def test_bounded_packet_trim_recomputes_min_max_ts_and_strips_v1_embed_url(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_bin = _make_fake_binary(tmp_path)
     monkeypatch.setenv("SHILU_BINARY", str(fake_bin))
     monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
     monkeypatch.setenv("SHILU_READ_MODE", "adapter")
-    monkeypatch.setenv("SHILU_MAX_BYTES", "16384")
+    monkeypatch.setenv("SHILU_MAX_BYTES", "64")
+    monkeypatch.setenv("SHILU_NAV_SIDECAR", "1")
+    monkeypatch.setenv("SHILU_NAV_EMBED_URL", "http://127.0.0.1:19458/v1/")
+    monkeypatch.setenv("SHILU_NAV_EMBED_MODEL", "embeddinggemma-2-Q8_0")
 
-    seen_kw: list[dict[str, object]] = []
+    seen_embed_urls: list[str] = []
+    seen_covs: list[dict[str, object]] = []
 
     class FakeProtoClient:
         capabilities = {"domain_id": "d1"}
@@ -1409,21 +1399,61 @@ def test_adapter_small_max_bytes_does_not_force_exhaustive(
         def close(self):
             pass
 
+    class FakeEmbedder:
+        row_independent = True
+
+        def __init__(self, base_url, *_a, **_kw):
+            seen_embed_urls.append(base_url)
+
+        def embed_docs(self, texts):
+            return []
+
+        def embed_query(self, q):
+            return []
+
+    class FakeSidecar:
+        def __init__(self, *_a, **_kw):
+            pass
+
+        def suggest(self, *_a, **_kw):
+            return []
+
     class FakeAdapter:
         def __init__(self, *_a, **_kw):
             pass
 
         def read(self, question, **kw):
-            seen_kw.append(dict(kw))
-            return {"evidence": [{"w": 1, "text": "hello"}], "coverage_summary": None}
+            return {
+                "evidence": [
+                    {"w": 1, "namespace": "file", "source": "s1", "occurred_from": 1000, "text": "keep-short"},
+                    {"w": 2, "namespace": "file", "source": "s2", "occurred_from": 9000, "text": "x" * 100},
+                ],
+                "coverage_summary": {
+                    "exhausted": True,
+                    "shown_turns": 2,
+                    "shown_sources": 2,
+                    "omitted_by_budget": 0,
+                    "min_ts": 1000,
+                    "max_ts": 9000,
+                },
+            }
+
+    def fake_format(ev, *, include_weekday=False, coverage=None):
+        seen_covs.append(dict(coverage or {}))
+        return "|".join(x["text"] for x in ev)
 
     fake_mod = types.SimpleNamespace(
         LocalProtocolClient=FakeProtoClient,
         Adapter=FakeAdapter,
         ReaderCapability=lambda **kw: kw,
-        format_evidence_packet=lambda ev, **_kw: "\n".join(x["text"] for x in ev),
+        format_evidence_packet=fake_format,
+    )
+    fake_nav = types.SimpleNamespace(
+        LlamaServerEmbedder=FakeEmbedder,
+        SemanticNavSidecar=FakeSidecar,
     )
     monkeypatch.setattr("client_factory.shilu_client._load_shilu_adapter", lambda: fake_mod)
+    monkeypatch.setattr("client_factory.shilu_client._load_semantic_nav", lambda _p=None: fake_nav)
 
     client = ShiluClient()
     user_dir = client._user_store_dir("alice")
@@ -1431,7 +1461,12 @@ def test_adapter_small_max_bytes_does_not_force_exhaustive(
     (user_dir / "canonical.db").write_text("", encoding="utf-8")
     (user_dir / "trust").mkdir()
     try:
-        assert client.search("hello", "alice", top_k=20) == ["hello"]
-        assert "exhaustive" not in seen_kw[0]
+        out = client.search("hello", "alice", top_k=20)
+        assert out == ["keep-short"]
+        assert seen_embed_urls == ["http://127.0.0.1:19458"]
+        assert seen_covs[-1]["exhausted"] is False
+        assert seen_covs[-1]["shown_turns"] == 1
+        assert seen_covs[-1]["min_ts"] == 1000
+        assert seen_covs[-1]["max_ts"] == 1000
     finally:
         client.close()

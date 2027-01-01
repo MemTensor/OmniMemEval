@@ -31,12 +31,15 @@ Configurable environment variables:
     SHILU_COVERAGE_FIRST     - ``1`` (default) or ``0`` for coverage-first packing
     SHILU_READ_WHOLE_IF_FITS - ``1`` (default) or ``0`` for lossless <=256 KiB /
                                <=4,000-witness whole-store reads when eligible
-    SHILU_DEEP_READ          - ``1`` (default) or ``0`` for 64 KiB deep-read cap
-                               when a store exceeds the whole-read threshold
+    SHILU_DEEP_READ          - ``1`` (default) or ``0`` for implicit deep-read
+                               packing up to ``min(128 KiB, window * 2)`` when
+                               a store exceeds the whole-read threshold
                                (requires ``SHILU_COVERAGE_FIRST=1``)
-    SHILU_MAX_BYTES          - Optional explicit byte cap (1..65536). Leave unset
-                               to preserve the 3-tier 16 KiB / 64 KiB / <=256 KiB
-                               contract.
+    SHILU_MAX_BYTES          - Optional explicit byte cap (1..65536) in
+                               ``adapter`` mode (not applied in bare ``cli``
+                               mode). Leave unset to preserve the default
+                               16 KiB / 128 KiB deep-read / <=256 KiB whole-read
+                               budgets.
     SHILU_MAX_OPEN_LEN       - Byte window size per ``shilu open`` call in ``cli``
                                mode (default: ``4096``)
     SHILU_NAV_SIDECAR        - ``0`` (default, zero-vector) or ``1`` to mount the
@@ -79,7 +82,6 @@ _PLAN_RE = re.compile(r"plan=([a-f0-9]{64})")
 _HEX64_RE = re.compile(r"^[a-f0-9]{64}$")
 _VERIFY_LIVE_RE = re.compile(r"\blive=(\d+)\b")
 _VERIFY_ERASED_RE = re.compile(r"\berased=(\d+)\b")
-_NUM_HYPHEN_WORD_RE = re.compile(r"\b(\d+)-([A-Za-z][a-z]{1,})\b(?![-_])")
 _TAG_FILENAME = ".shilu_logical_tag"
 _SIDECAR_DIRNAME = ".nav_sidecar"
 _MAX_CACHED_CLIENTS = 4
@@ -692,6 +694,13 @@ class ShiluClient:
                 cov["shown_turns"] = len(items)
                 cov["shown_sources"] = len({(it.get("namespace"), it.get("source")) for it in items})
                 cov["omitted_by_budget"] = int(cov.get("omitted_by_budget", 0)) + 1
+                ts_vals = [
+                    t
+                    for it in items
+                    if isinstance((t := it.get("occurred_from") or it.get("observed_us")), int) and t > 0
+                ]
+                cov["min_ts"] = min(ts_vals) if ts_vals else None
+                cov["max_ts"] = max(ts_vals) if ts_vals else None
         return ""
 
     def _search_adapter(
@@ -713,11 +722,6 @@ class ShiluClient:
             latency_budget_ms=self.timeout * 1000,
             auth_clearance=(self.namespace,),
         )
-        want_exhaustive = (
-            True
-            if (self.coverage_first and self.deep_read and (self.max_bytes is None or self.max_bytes > 16384))
-            else None
-        )
         slot = self._acquire_reader(uid, user_dir, adapter_mod)
         failed = False
         try:
@@ -727,36 +731,27 @@ class ShiluClient:
                 domain_id=slot.proto_client.capabilities["domain_id"],
                 nav_port=slot.sidecar.suggest if slot.sidecar is not None else None,
             )
-            read_kwargs: dict[str, Any] = {
-                "path": "thin",
-                "limit": limit,
-                "pack_context": True,
-                "pack_max_bytes": self.max_bytes,
-                "coverage_first": self.coverage_first,
-                "read_whole_if_fits": self.read_whole_if_fits,
-                "deep_read": self.deep_read,
-                "now_us": now_us,
-            }
-            if want_exhaustive is not None:
-                read_kwargs["exhaustive"] = want_exhaustive
-            result = adapter.read(query, **read_kwargs)
-            evidence = result.get("evidence") or []
-            cov_summary = result.get("coverage_summary")
-            if not evidence and isinstance(cov_summary, dict) and cov_summary.get("total_authorized_sources", 0) > 0:
-                relaxed = _NUM_HYPHEN_WORD_RE.sub(r"\1 \2", query)
-                if relaxed != query:
-                    result = adapter.read(relaxed, **read_kwargs)
-                    evidence = result.get("evidence") or []
-                    cov_summary = result.get("coverage_summary")
+            result = adapter.read(
+                query,
+                path="thin",
+                limit=limit,
+                pack_context=True,
+                pack_max_bytes=self.max_bytes,
+                coverage_first=self.coverage_first,
+                read_whole_if_fits=self.read_whole_if_fits,
+                deep_read=self.deep_read,
+                now_us=now_us,
+            )
         except BaseException:
             failed = True
             raise
         finally:
             self._release_reader(uid, slot, evict=failed)
 
+        evidence = result.get("evidence") or []
         if not evidence:
             return []
-        packet = self._render_packet_bounded(adapter_mod, evidence, cov_summary)
+        packet = self._render_packet_bounded(adapter_mod, evidence, result.get("coverage_summary"))
         return [packet] if packet.strip() else []
 
     def _search_cli(self, user_dir: Path, query: str, top_k: int) -> list[str]:
