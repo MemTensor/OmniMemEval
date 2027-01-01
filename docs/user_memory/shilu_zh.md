@@ -1,24 +1,26 @@
 # Shilu 适配器
 
-本适配器通过本地 CLI JSON 协议将 OmniMemEval 的 **User Memory** 评测流水线接入本地单二进制 [Shilu](https://github.com/shilu-rs/shilu)（`v0.3.3`）Rust + SQLite 记忆引擎。
+本适配器将 OmniMemEval 的 **User Memory** 评测流水线接入本地 [Shilu](https://github.com/shilu-rs/shilu)（`v0.5.0`）Rust + SQLite 记忆引擎。
 
 ## 概览
 
 - **后端标识：** `shilu`
-- **支持版本：** `0.3.3`（`GNU AGPL-3.0-only`，写时零 LLM 调用、零纯文本向量库、零额外 Python 依赖）
-- **调用方式：** 本地 `shilu` 子进程
-  - `shilu init`（为每个评测 `user_id` 初始化独立库目录）
-  - `shilu import --jsonl -`（原样写入消息，附带双时态 `observed_us`/`occurred_from`/`occurred_to`、确定性 `idempotency_key` 与按用户绑定的 `logical` 标记）
-  - `shilu locate --json -` 与 `shilu open --json -`（检索 top-k 见证并校验 SHA-256 与 `derived == false` 后返回原文）
-  - `delete(user_id)` 先执行两阶段密码学硬擦除（`shilu forget --logical <tag> --expected <plan>`），再删除该用户独立目录
-- **用户隔离：** 每个 `user_id` 确定性映射到独立目录 `<SHILU_STORE_DIR>/<slug>-<sha256_16>/`，删除单个用户不会影响其他用户。
+- **支持版本：** `0.5.0`（`GNU AGPL-3.0-only`，写时零 LLM 调用、默认零纯文本向量库、双时态坐标、原生 S7 轮次硬邻接链与按单元密码学硬擦除）
+- **入库方式：** 通过 `shilu import --jsonl -` 将每个会话打包为原样 `SourceRevision`，附带 S7 轮次邻接锚点（`session_thread`、`turn_id`、`prev_turn`）、归一化 `speaker`/`actor` 元数据、双时态 `observed_us`/`occurred_from`/`occurred_to`、确定性 `idempotency_key` 与按用户绑定的 `logical` 标记。
+- **检索方式（默认 `SHILU_READ_MODE=adapter`）：** 接入 `shilu-adapter`（常驻 `shilu serve --stdio` 协议客户端 + `Adapter.read` + `format_evidence_packet`）：
+  - **≤256 KiB 无损全读（`SHILU_READ_WHOLE_IF_FITS=1`）：** 已授权原件总量 ≤256 KiB 时原样无损交付全库。
+  - **覆盖优先深读（`SHILU_COVERAGE_FIRST=1`、`SHILU_DEEP_READ=1`）：** 确定性分面拆解、时间分桶扫描（LongMemEval 自动透传 `question_date` 作为 `now_us`）、S7 邻接展开（`context_ws`）与跨源轮转交织，默认 64 KiB 预算、SHA-256 核验且 `derived_bytes_to_reader == 0`。
+  - **可选纯坐标语义侧车（`SHILU_NAV_SIDECAR=1`，默认关闭）：** 仅通过 `Adapter(nav_port=...)` 挂载外部 `extras/semantic-nav-sidecar`，仅返回正整数见证 ID，缓存严格隔离在 `<user_dir>/.nav_sidecar`。
+  - **精简 CLI 回退（`SHILU_READ_MODE=cli`）：** 可选纯二进制模式（`shilu locate --json -` + `shilu open --json -`），无需 `shilu-adapter` 包。
+- **用户隔离与擦除：** 每个 `user_id` 确定性映射到独立目录 `<SHILU_STORE_DIR>/<slug>-<sha256_16>/`。`delete(user_id)` 先关闭该用户的常驻读连接，再执行两阶段密码学硬擦除（`shilu forget --logical <tag> --expected <plan>`），仅在擦除确认成功后移除目录，不影响其他用户。
 
 ## 前置条件
 
-1. 安装 `shilu` `v0.3.3` 二进制（详见 [Shilu README](https://github.com/shilu-rs/shilu#readme)）：
+1. 安装 `shilu` `v0.5.0` 二进制与 `shilu-adapter` 包（详见 [Shilu README](https://github.com/shilu-rs/shilu#readme)）：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shilu-rs/shilu/main/scripts/install.sh | sh
+pip install shilu-adapter==0.5.0
 ```
 
 2. 复制无凭据模板：

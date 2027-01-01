@@ -1,24 +1,26 @@
 # Shilu Adapter
 
-This adapter connects OmniMemEval's **User Memory** benchmark suite to a local [Shilu](https://github.com/shilu-rs/shilu) (`v0.3.3`) Rust + SQLite binary over its CLI JSON protocol.
+This adapter connects OmniMemEval's **User Memory** benchmark suite to a local [Shilu](https://github.com/shilu-rs/shilu) (`v0.5.0`) Rust + SQLite memory engine.
 
 ## Overview
 
 - **Library key:** `shilu`
-- **Supported Shilu version:** `0.3.3` (GNU AGPL-3.0-only, zero write-time LLM calls, zero plain-text vector DB, zero extra Python dependencies)
-- **Transport:** Local CLI subprocess (`shilu`)
-  - `shilu init` (initializes an isolated store per benchmark `user_id`)
-  - `shilu import --jsonl -` (ingests verbatim messages with bitemporal `observed_us`/`occurred_from`/`occurred_to`, deterministic `idempotency_key`, and per-user `logical` tag)
-  - `shilu locate --json -` and `shilu open --json -` (retrieves top-k witnesses and reads SHA-256-verified raw original bytes with `derived == false`)
-  - `shilu forget --logical <tag> --expected <plan>` followed by directory cleanup on `delete(user_id)`
-- **User isolation:** Each OmniMemEval `user_id` maps deterministically and unambiguously to a dedicated local store directory (`<SHILU_STORE_DIR>/<slug>-<sha256_16>/canonical.db` + `trust/`). Deleting one user cryptographically shreds and removes only that user's store directory without affecting other users.
+- **Supported Shilu version:** `0.5.0` (GNU AGPL-3.0-only, zero write-time LLM calls, zero default plain-text vector DB, bitemporal coordinates, native S7 turn-adjacency links, and per-unit cryptographic erasure)
+- **Ingestion:** `shilu import --jsonl -` packs each session into a verbatim `SourceRevision` with S7 turn-adjacency anchors (`session_thread`, `turn_id`, `prev_turn`), normalized `speaker`/`actor` metadata, bitemporal `observed_us`/`occurred_from`/`occurred_to` timestamps, deterministic `idempotency_key`, and a shared per-user `logical` tag.
+- **Retrieval (`SHILU_READ_MODE=adapter`, default):** Uses `shilu-adapter` (`LocalProtocolClient` over persistent `shilu serve --stdio` + `Adapter.read` + `format_evidence_packet`):
+  - **Lossless whole-store reads (`SHILU_READ_WHOLE_IF_FITS=1`)**: delivers all authorized originals verbatim when a user's store fits within 256 KiB.
+  - **Coverage-first deep reads (`SHILU_COVERAGE_FIRST=1`, `SHILU_DEEP_READ=1`)**: runs deterministic facet extraction, temporal time-bucket scanning (forwarding LongMemEval's `question_date` as `now_us`), S7 neighbor expansion (`context_ws`), and round-robin source interleaving up to 64 KiB with SHA-256 verification and `derived_bytes_to_reader == 0`.
+  - **Optional pure-coordinate semantic navigation sidecar (`SHILU_NAV_SIDECAR=1`, default OFF)**: mounts Shilu's external `extras/semantic-nav-sidecar` solely through `Adapter(nav_port=...)` returning witness IDs only, with per-user cache isolation under `<user_dir>/.nav_sidecar`.
+  - **Bare CLI fallback (`SHILU_READ_MODE=cli`)**: optional binary-only mode using `shilu locate --json -` and `shilu open --json -` with SHA-256 range/quote verification and no `shilu-adapter` dependency.
+- **User isolation & erasure:** Each OmniMemEval `user_id` maps deterministically and unambiguously to a dedicated local store directory (`<SHILU_STORE_DIR>/<slug>-<sha256_16>/canonical.db` + `trust/`). `delete(user_id)` closes any cached stdio reader, executes Shilu's two-phase cryptographic erasure (`shilu forget --logical <tag> --expected <plan>`), and removes the directory only after confirmed erasure.
 
 ## Prerequisites
 
-1. Install the `shilu` `v0.3.3` binary (see the [Shilu README](https://github.com/shilu-rs/shilu#readme)):
+1. Install the `shilu` `v0.5.0` binary and `shilu-adapter` package (see the [Shilu README](https://github.com/shilu-rs/shilu#readme)):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/shilu-rs/shilu/main/scripts/install.sh | sh
+pip install shilu-adapter==0.5.0
 ```
 
 2. Copy the credential-free template:
@@ -36,8 +38,19 @@ cp env_examples/.env.shilu .env.shilu
 | `SHILU_BINARY` | No | `shilu` on `PATH` | Path to the executable `shilu` binary |
 | `SHILU_STORE_DIR` | No | `./shilu_stores` | Root directory holding per-user isolated Shilu stores |
 | `SHILU_NAMESPACE` | No | `file` | Single witness namespace grant passed via `--allow` |
-| `SHILU_TIMEOUT` | No | `120` | Subprocess timeout in seconds |
-| `SHILU_MAX_OPEN_LEN` | No | `4096` | Byte window size per `shilu open` call |
+| `SHILU_TIMEOUT` | No | `120` | Subprocess / stdio MCP timeout in seconds |
+| `SHILU_READ_MODE` | No | `adapter` | `adapter` (full Shilu 0.5.0 unified read via `shilu-adapter`) or `cli` (bare `locate` + `open`) |
+| `SHILU_TRANSPORT_MODE` | No | `serve` | `serve` (persistent stdio MCP) or `cli` for `shilu_adapter.LocalProtocolClient` |
+| `SHILU_COVERAGE_FIRST` | No | `1` | Enable deterministic multi-channel coverage-first retrieval (`0` or `1`) |
+| `SHILU_READ_WHOLE_IF_FITS` | No | `1` | Enable lossless whole-store reads up to 256 KiB when authorized bytes fit (`0` or `1`) |
+| `SHILU_DEEP_READ` | No | `1` | Enable 64 KiB deep-read packing budget when a store exceeds the whole-read cap (`0` or `1`) |
+| `SHILU_MAX_BYTES` | No | *(unset)* | Optional explicit byte cap (`1..65536`); leave unset for default 3-tier budgets |
+| `SHILU_MAX_OPEN_LEN` | No | `4096` | Byte window size per `shilu open` call in `cli` mode |
+| `SHILU_NAV_SIDECAR` | No | `0` | Opt-in (`1`) to mount Shilu's external pure-coordinate semantic nav sidecar (`nav_port`) |
+| `SHILU_NAV_EMBED_URL` | If sidecar=1 | - | Local OpenAI-compatible `/v1/embeddings` base URL |
+| `SHILU_NAV_EMBED_MODEL` | If sidecar=1 | - | Embedding model identifier bound to sidecar cache epochs |
+| `SHILU_NAV_SIDECAR_PATH` | No | - | Optional path to `extras/semantic-nav-sidecar` if not on `PYTHONPATH` |
+| `SHILU_NAV_TOP_K` / `SHILU_NAV_BATCH_SIZE` / `SHILU_NAV_WORKERS` | No | `32` / `4` / `4` | Coordinate budget and micro-batch settings for the optional sidecar |
 | `ANSWER_MODEL` / `ANSWER_BASE_URL` / `ANSWER_API_KEY` | Yes | - | Answer generation LLM settings read by OmniMemEval runners |
 | `EVAL_MODEL` / `EVAL_BASE_URL` / `EVAL_API_KEY` | Yes | - | LLM-as-judge scoring settings read by OmniMemEval runners |
 
