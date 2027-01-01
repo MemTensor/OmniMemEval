@@ -15,8 +15,8 @@ the optional Python SDK as a single module and verify it before importing it.
 python -m pip install -r requirements-dev.txt 'httpx>=0.27,<1'
 mkdir -p .local/basira-sdk
 sdk=.local/basira-sdk/basira_client.py
-curl -fsSL https://basira.sawm.io/static/sdk/1.3.1/basira_client.py -o "$sdk" &&
-  echo "42aeb5c5b770493e415b59e3066dc271bac3c7923f83f250bdb3a8bd0b126641  $sdk" | shasum -a 256 -c - &&
+curl -fsSL https://basira.sawm.io/static/sdk/1.3.3/basira_client.py -o "$sdk" &&
+  echo "a3d259418016c251c5fd32c2d3dbe775161467141298928b3d66a325025fc889  $sdk" | shasum -a 256 -c - &&
   export PYTHONPATH="$PWD/.local/basira-sdk${PYTHONPATH:+:$PYTHONPATH}"
 cp env_examples/.env.basira .env.basira
 ```
