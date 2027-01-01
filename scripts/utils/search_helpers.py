@@ -238,6 +238,7 @@ DEFAULT_SEARCH_DISPATCH = {
     "counterparts": counterparts_search,
     "loom": generic_text_search,
     "kyb": generic_text_search,
+    "basira": generic_text_search,
 }
 
 

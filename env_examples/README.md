@@ -67,6 +67,7 @@ and LLM settings.
 | `.env.aimemorybook` | [AI-Memory-Book setup and run configuration](../docs/user_memory/aimemorybook.md) |
 | `.env.loom` | [ClickHouse Loom setup and run configuration](../docs/user_memory/loom.md) |
 | `.env.kyb` | [KYB setup and run configuration](../docs/user_memory/kyb.md) / [中文](../docs/user_memory/kyb_zh.md) |
+| `.env.basira` | [Basira setup and two-user check](../docs/user_memory/basira.md) / [中文](../docs/user_memory/basira_zh.md) |
 | `.env.agent` | Agent Memory Evaluation / AgentBench |
 | `.env.agent.loom` | ClickHouse Loom settings for Agent Memory Evaluation (pass with `--env`) |
 

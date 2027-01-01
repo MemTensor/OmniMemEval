@@ -252,9 +252,8 @@ def ingest_session(client, session, frame, metadata):
         client.add(speaker_a_messages, speaker_a_user_id,
                    session_key=f"{speaker_a_user_id}:{session_key}")
 
-    # ── KYB: both speaker views, photo captions kept, per-session keys ───
-    # Entry keys hash the session key, so each session needs its own.
-    elif frame == "kyb":
+    # Keep both speaker views, photo captions and distinct session keys.
+    elif frame in ("kyb", "basira"):
         spoken = [c for c in session if c.get("speaker") in (metadata["speaker_a"], metadata["speaker_b"])]
         for view in (speaker_a_messages, speaker_b_messages):
             for chat, msg in zip(spoken, view):

@@ -44,6 +44,7 @@ _LIB_CLIENT_REGISTRY = {
     "counterparts": ("counterparts_client", "CounterpartsClient"),
     "loom":         ("loom_client",         "LoomClient"),
     "kyb":          ("kyb_client",          "KybClient"),
+    "basira":       ("basira_client",       "BasiraClient"),
 }
 
 SUPPORTED_LIBS = list(_LIB_CLIENT_REGISTRY.keys())
