@@ -48,6 +48,10 @@ def _judged(monkeypatch, reply, expected="1/2", actual="0.5"):
     ("FALSE: for 0.5 to be true, the reference would have to be 1/2.", False),
     ("**Verdict:** FALSE. The values are not equal, true.", False),
     ("false", False),
+    ("__TRUE__ 0.5 equals 1/2.", True),
+    ("TRUE, not FALSE: 0.5 equals 1/2.", True),
+    ("TRUE and the forms are equivalent.", True),
+    ("FALSE. Falsely simplified.", False),
 ])
 def test_reasoning_llm_verdict_is_the_opening_word(monkeypatch, reply, correct):
     result = _judged(monkeypatch, reply)
@@ -58,6 +62,12 @@ def test_reasoning_llm_verdict_is_the_opening_word(monkeypatch, reply, correct):
 
 @pytest.mark.parametrize("reply", [
     "", None, "The answers match.", "It is not TRUE.", "Truefalse", "Trueness holds.",
+    # The answer options repeated before the verdict.
+    "TRUE or FALSE? FALSE. The answers differ.", "TRUE/FALSE: FALSE", "**TRUE** or **FALSE**: FALSE",
+    "Answer (TRUE/FALSE): FALSE", "TRUE and FALSE are both possible.", "TRUE\nFALSE", "TRUE_FALSE",
+    "FALSE or TRUE? TRUE.", "FALSE/TRUE: TRUE", "TRUE or not, the answers differ.",
+    # Not a verdict, or not a whole one.
+    "TRUE123", "TRUE_1", "FALSE123", "TRUE? No, the answers differ.",
 ])
 def test_reasoning_llm_reply_without_a_verdict_falls_back_to_exact_match(monkeypatch, reply):
     same = _judged(monkeypatch, reply, expected="7", actual="7")
