@@ -321,6 +321,10 @@ class BrowseCompPlusAdapter(DomainAdapter):
             reward = exact_result["reward"]
             method = "exact_match"
 
+        judge_correct = judge_result.get("correct")
+        if judge_result and judge_correct is None and not response.strip():
+            judge_correct = False  # no answer to grade: wrong, whatever the judge would say
+
         # Save details
         with open(verifier_dir / "details.json", "w") as f:
             json.dump({
@@ -335,7 +339,7 @@ class BrowseCompPlusAdapter(DomainAdapter):
         return {
             "reward": reward,
             "method": method,
-            "judge_correct": judge_result.get("correct"),
+            "judge_correct": judge_correct,
             "exact_match": exact_result["reward"] > 0,
         }
 
@@ -344,17 +348,24 @@ class BrowseCompPlusAdapter(DomainAdapter):
         if total == 0:
             return {}
 
-        judge_correct = sum(
-            1 for r in results
-            if r.get("verifier_result", r).get("judge_correct") is True
+        verdicts = [r.get("verifier_result", r) for r in results]
+        judge_correct = sum(1 for v in verdicts if v.get("judge_correct") is True)
+        # The judge call failed, its reply had no verdict, or no judge is configured.
+        # A trial that failed before verification has no method and stays a wrong answer.
+        not_judged = sum(
+            1 for v in verdicts
+            if v.get("method") == "exact_match" and v.get("judge_correct") is None
         )
         exact_correct = sum(
             1 for r in results
             if r.get("verifier_result", r).get("exact_match") is True
         )
 
-        return {
-            "judge_accuracy": round(judge_correct / total * 100, 2),
-            "exact_match_accuracy": round(exact_correct / total * 100, 2),
-            "total": total,
-        }
+        metrics = {}
+        if any(v.get("judge_correct") is not None for v in verdicts):
+            metrics["judge_accuracy"] = round(judge_correct / (total - not_judged) * 100, 2)
+        if not_judged:
+            metrics["not_judged"] = not_judged
+        metrics["exact_match_accuracy"] = round(exact_correct / total * 100, 2)
+        metrics["total"] = total
+        return metrics
