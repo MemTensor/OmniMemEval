@@ -844,7 +844,24 @@ def test_delete_retry_succeeds_after_confirmed_forget_and_rmtree_failure(
     assert receipt_path.is_file()
     assert erased["forget_calls"] == 2
 
-    # Second attempt: external receipt + verify live=0 skips forget and finishes cleanup.
+    # Second attempt: transient verify timeout MUST preserve the external receipt
+    # and refuse deletion so a third attempt can still recover cleanly.
+    verify_timeout = {"armed": True}
+
+    def flaky_verify_run(cmd, *, input=None, **_kw):
+        subcmd = cmd[cmd.index("--allow") + 2]
+        if subcmd == "verify" and verify_timeout["armed"]:
+            verify_timeout["armed"] = False
+            raise subprocess.TimeoutExpired(cmd, timeout=1)
+        return fake_run(cmd, input=input, **_kw)
+
+    monkeypatch.setattr(subprocess, "run", flaky_verify_run)
+    with pytest.raises(subprocess.TimeoutExpired):
+        client.delete("alice")
+    assert udir.is_dir() and (udir / "canonical.db").is_file()
+    assert receipt_path.is_file()
+
+    # Third attempt: verify recovers (live=0) -> skips forget and finishes cleanup.
     client.delete("alice")
     assert not udir.exists()
     assert not receipt_path.exists()
@@ -1137,6 +1154,12 @@ def _setup_two_users_for_delete_failure(
                 ],
             }
             return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(payload), stderr="")
+
+        if subcmd == "verify":
+            live = len(stores[user_key]["items"])
+            return subprocess.CompletedProcess(
+                cmd, 0, stdout=f"PASS seq=1 live={live} erased=0\n", stderr=""
+            )
 
         if subcmd == "forget":
             forget_calls.append((user_key, cmd))

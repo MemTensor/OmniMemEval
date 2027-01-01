@@ -783,8 +783,15 @@ class ShiluClient:
                 return self._search_adapter(uid, user_dir, q, top_k, now_us)
             return self._search_cli(user_dir, q, top_k)
 
-    def _is_verified_erased_store(self, user_dir: Path, expected_tag: str | None) -> bool:
-        """Confirm an external erasure receipt against live ``shilu verify`` (``live=0``)."""
+    def _check_erasure_receipt(self, user_dir: Path, expected_tag: str | None) -> bool:
+        """Confirm an external erasure receipt against live ``shilu verify`` (``live=0``).
+
+        Returns ``True`` only when a valid receipt is confirmed by ``shilu verify``
+        (``PASS`` and ``live=0``). Returns ``False`` when no valid receipt exists or
+        ``shilu verify`` succeeds with ``live > 0`` (stale/forged receipt). Raises
+        without removing the receipt if ``shilu verify`` itself fails/times out so a
+        subsequent retry can still recover.
+        """
         receipt_file = _erasure_receipt_path(user_dir)
         if not receipt_file.is_file():
             return False
@@ -802,10 +809,9 @@ class ShiluClient:
             return False
         if expected_tag is not None and receipt["logical_tag"] != expected_tag:
             return False
-        try:
-            verify_out = self._run(user_dir, "verify")
-        except Exception:
-            return False
+        # Do not swallow verify failures/timeouts: preserve receipt_file and fail
+        # closed so the next retry can finish cleanup once verify succeeds.
+        verify_out = self._run(user_dir, "verify")
         live_match = _VERIFY_LIVE_RE.search(verify_out)
         erased_match = _VERIFY_ERASED_RE.search(verify_out)
         return (
@@ -828,7 +834,7 @@ class ShiluClient:
             if (user_dir / "canonical.db").exists():
                 tag_file = user_dir / _TAG_FILENAME
                 existing_tag = tag_file.read_text(encoding="utf-8").strip() if tag_file.is_file() else None
-                if not self._is_verified_erased_store(user_dir, existing_tag or None):
+                if not self._check_erasure_receipt(user_dir, existing_tag or None):
                     receipt_file.unlink(missing_ok=True)
                     if not tag_file.is_file():
                         raise RuntimeError(
