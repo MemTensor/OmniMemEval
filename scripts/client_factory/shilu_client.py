@@ -78,8 +78,8 @@ _MULTI_HYPHEN_RE = re.compile(r"-{2,}")
 _PLAN_RE = re.compile(r"plan=([a-f0-9]{64})")
 _HEX64_RE = re.compile(r"^[a-f0-9]{64}$")
 _VERIFY_LIVE_RE = re.compile(r"\blive=(\d+)\b")
+_VERIFY_ERASED_RE = re.compile(r"\berased=(\d+)\b")
 _TAG_FILENAME = ".shilu_logical_tag"
-_ERASED_FILENAME = ".shilu_erased_receipt.json"
 _SIDECAR_DIRNAME = ".nav_sidecar"
 _MAX_CACHED_CLIENTS = 4
 _DEFAULT_WINDOW_TOKENS = 131072
@@ -94,6 +94,23 @@ _FALLBACK_DATE_FORMATS = (
 
 _LIVE_CLIENTS_LOCK = threading.Lock()
 _LIVE_CLIENTS: weakref.WeakSet[ShiluClient] = weakref.WeakSet()
+_DIR_LOCKS_GUARD = threading.Lock()
+_DIR_LOCKS: dict[Path, threading.Lock] = {}
+
+
+def _dir_lock_for(user_dir: Path) -> threading.Lock:
+    """Process-wide lock per isolated user store dir to coordinate cross-instance R/W/delete."""
+    with _DIR_LOCKS_GUARD:
+        lock = _DIR_LOCKS.get(user_dir)
+        if lock is None:
+            lock = threading.Lock()
+            _DIR_LOCKS[user_dir] = lock
+        return lock
+
+
+def _erasure_receipt_path(user_dir: Path) -> Path:
+    """Store erasure recovery receipt outside ``user_dir`` so partial ``rmtree`` cannot erase it."""
+    return user_dir.parent / f".{user_dir.name}.erasure.json"
 
 
 class _ReaderSlot:
@@ -311,7 +328,7 @@ class ShiluClient:
                 raise ValueError("SHILU_NAV_TOP_K must be between 1 and 64")
 
         self._locks_guard = threading.Lock()
-        self._user_locks: dict[str, threading.Lock] = {}
+        self._close_gen = 0
         self._cached_readers: OrderedDict[str, _ReaderSlot] = OrderedDict()
         # weakref.finalize owns only the registry + lock (no ref to self), so GC
         # or interpreter exit deterministically closes all child `shilu serve`
@@ -328,13 +345,8 @@ class ShiluClient:
     def __exit__(self, *_exc: Any) -> None:
         self.close()
 
-    def _lock_for(self, user_id: str) -> threading.Lock:
-        with self._locks_guard:
-            lock = self._user_locks.get(user_id)
-            if lock is None:
-                lock = threading.Lock()
-                self._user_locks[user_id] = lock
-            return lock
+    def _lock_for_dir(self, user_dir: Path) -> threading.Lock:
+        return _dir_lock_for(user_dir)
 
     def _user_store_dir(self, user_id: str) -> Path:
         return self.store_root / _user_dir_name(user_id)
@@ -376,6 +388,7 @@ class ShiluClient:
         """Close all cached ``shilu serve --stdio`` protocol clients."""
         to_close: list[_ReaderSlot] = []
         with self._locks_guard:
+            self._close_gen += 1
             slots = list(self._cached_readers.values())
             self._cached_readers.clear()
             for slot in slots:
@@ -431,6 +444,7 @@ class ShiluClient:
                 self._cached_readers.move_to_end(uid)
                 cached.in_use += 1
                 return cached
+            close_gen = self._close_gen
 
         proto_client = adapter_mod.LocalProtocolClient(
             self.binary,
@@ -470,16 +484,23 @@ class ShiluClient:
 
         slot = _ReaderSlot(proto_client, sidecar, user_dir)
         slot.in_use = 1
+        evicted: list[_ReaderSlot] = []
         with self._locks_guard:
-            previous = self._cached_readers.pop(uid, None)
-            self._cached_readers[uid] = slot
-            self._cached_readers.move_to_end(uid)
-            evicted = self._collect_idle_evictions_locked()
-            if previous is not None:
-                previous.evicted = True
-                if previous.in_use == 0 and not previous.closed:
-                    previous.closed = True
-                    evicted.append(previous)
+            if self._close_gen != close_gen:
+                # close() ran while this client was initializing; do not register
+                # into cache so _release_reader() deterministically closes it once
+                # this in-flight read returns.
+                slot.evicted = True
+            else:
+                previous = self._cached_readers.pop(uid, None)
+                self._cached_readers[uid] = slot
+                self._cached_readers.move_to_end(uid)
+                evicted = self._collect_idle_evictions_locked()
+                if previous is not None:
+                    previous.evicted = True
+                    if previous.in_use == 0 and not previous.closed:
+                        previous.closed = True
+                        evicted.append(previous)
         _close_slots(evicted)
         return slot
 
@@ -625,13 +646,13 @@ class ShiluClient:
         }
         jsonl_body = json.dumps(pack_row, ensure_ascii=False) + "\n"
 
-        with self._lock_for(uid):
+        with self._lock_for_dir(user_dir):
             self._evict_all_instances_for_dir(user_dir)
             self._ensure_initialized(user_dir)
             out = self._run(user_dir, "import", "--jsonl", "-", stdin_text=jsonl_body)
             result = json.loads(out)
             # Any new write invalidates a prior erasure completion receipt.
-            (user_dir / _ERASED_FILENAME).unlink(missing_ok=True)
+            _erasure_receipt_path(user_dir).unlink(missing_ok=True)
             tags = result.get("logical_tags") or []
             if tags:
                 tag_value = str(tags[0]).strip()
@@ -754,18 +775,17 @@ class ShiluClient:
             return []
 
         user_dir = self._user_store_dir(uid)
-        if not (user_dir / "canonical.db").is_file():
-            return []
-
         now_us = _parse_epoch_us(question_date) or None
-        with self._lock_for(uid):
+        with self._lock_for_dir(user_dir):
+            if not (user_dir / "canonical.db").is_file():
+                return []
             if self.read_mode == "adapter":
                 return self._search_adapter(uid, user_dir, q, top_k, now_us)
             return self._search_cli(user_dir, q, top_k)
 
-    def _is_verified_erased_store(self, user_dir: Path, expected_tag: str) -> bool:
-        """Confirm a prior erasure receipt against live ``shilu verify`` (``live=0``)."""
-        receipt_file = user_dir / _ERASED_FILENAME
+    def _is_verified_erased_store(self, user_dir: Path, expected_tag: str | None) -> bool:
+        """Confirm an external erasure receipt against live ``shilu verify`` (``live=0``)."""
+        receipt_file = _erasure_receipt_path(user_dir)
         if not receipt_file.is_file():
             return False
         try:
@@ -774,41 +794,53 @@ class ShiluClient:
             return False
         if (
             not isinstance(receipt, dict)
-            or receipt.get("logical_tag") != expected_tag
+            or not isinstance(receipt.get("logical_tag"), str)
+            or not receipt["logical_tag"].strip()
             or not isinstance(receipt.get("plan"), str)
             or not _HEX64_RE.match(receipt["plan"])
         ):
+            return False
+        if expected_tag is not None and receipt["logical_tag"] != expected_tag:
             return False
         try:
             verify_out = self._run(user_dir, "verify")
         except Exception:
             return False
-        match = _VERIFY_LIVE_RE.search(verify_out)
-        return "PASS" in verify_out and match is not None and int(match.group(1)) == 0
+        live_match = _VERIFY_LIVE_RE.search(verify_out)
+        erased_match = _VERIFY_ERASED_RE.search(verify_out)
+        return (
+            "PASS" in verify_out
+            and live_match is not None
+            and int(live_match.group(1)) == 0
+            and (erased_match is None or int(erased_match.group(1)) >= 1)
+        )
 
     def delete(self, user_id: str) -> None:
         """Cryptographically erase the user's witnesses and remove their isolated store."""
         uid = _require_text(user_id, "user_id")
         user_dir = self._user_store_dir(uid)
-        with self._lock_for(uid):
+        receipt_file = _erasure_receipt_path(user_dir)
+        with self._lock_for_dir(user_dir):
             self._evict_all_instances_for_dir(user_dir)
             if not user_dir.exists():
+                receipt_file.unlink(missing_ok=True)
                 return
             if (user_dir / "canonical.db").exists():
                 tag_file = user_dir / _TAG_FILENAME
-                if not tag_file.is_file():
-                    raise RuntimeError(
-                        f"Refusing to remove populated Shilu store at {user_dir}: "
-                        f"missing {_TAG_FILENAME}; erasure cannot be confirmed"
-                    )
-                logical_tag = tag_file.read_text(encoding="utf-8").strip()
-                if not logical_tag:
-                    raise RuntimeError(
-                        f"Refusing to remove populated Shilu store at {user_dir}: "
-                        f"empty {_TAG_FILENAME}; erasure cannot be confirmed"
-                    )
-                if not self._is_verified_erased_store(user_dir, logical_tag):
-                    (user_dir / _ERASED_FILENAME).unlink(missing_ok=True)
+                existing_tag = tag_file.read_text(encoding="utf-8").strip() if tag_file.is_file() else None
+                if not self._is_verified_erased_store(user_dir, existing_tag or None):
+                    receipt_file.unlink(missing_ok=True)
+                    if not tag_file.is_file():
+                        raise RuntimeError(
+                            f"Refusing to remove populated Shilu store at {user_dir}: "
+                            f"missing {_TAG_FILENAME}; erasure cannot be confirmed"
+                        )
+                    logical_tag = existing_tag or ""
+                    if not logical_tag:
+                        raise RuntimeError(
+                            f"Refusing to remove populated Shilu store at {user_dir}: "
+                            f"empty {_TAG_FILENAME}; erasure cannot be confirmed"
+                        )
                     preview = self._run(user_dir, "forget", "--logical", logical_tag)
                     match = _PLAN_RE.search(preview)
                     if not match:
@@ -817,6 +849,13 @@ class ShiluClient:
                             f"could not parse forget plan from preview output"
                         )
                     plan = match.group(1)
+                    # Persist external recovery receipt BEFORE irreversible forget so
+                    # ENOSPC fails closed while data is intact, and partial rmtree
+                    # cannot destroy the recovery record.
+                    _atomic_write_text(
+                        receipt_file,
+                        json.dumps({"logical_tag": logical_tag, "plan": plan}, sort_keys=True),
+                    )
                     self._run(
                         user_dir,
                         "forget",
@@ -825,11 +864,13 @@ class ShiluClient:
                         "--expected",
                         plan,
                     )
-                    _atomic_write_text(
-                        user_dir / _ERASED_FILENAME,
-                        json.dumps({"logical_tag": logical_tag, "plan": plan}, sort_keys=True),
-                    )
             sidecar_dir = user_dir / _SIDECAR_DIRNAME
             if sidecar_dir.exists():
                 shutil.rmtree(sidecar_dir)
+            # Remove canonical.db before trust/ so if canonical.db hits EACCES,
+            # trust/ remains intact for `shilu verify` on retry.
+            db_file = user_dir / "canonical.db"
+            if db_file.exists():
+                db_file.unlink()
             shutil.rmtree(user_dir)
+            receipt_file.unlink(missing_ok=True)

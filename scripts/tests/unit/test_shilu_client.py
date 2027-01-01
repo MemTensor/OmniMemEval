@@ -17,10 +17,10 @@ import pytest
 from client_factory import SUPPORTED_LIBS, create_client
 from client_factory.shilu_client import (
     SUPPORTED_SHILU_VERSION,
-    _ERASED_FILENAME,
     _SIDECAR_DIRNAME,
     _TAG_FILENAME,
     ShiluClient,
+    _erasure_receipt_path,
     _parse_epoch_us,
     _user_dir_name,
 )
@@ -561,6 +561,168 @@ def test_concurrent_lru_never_evicts_active_reader(
     assert all(c.closed for c in clients)
 
 
+def test_close_during_concurrent_init_leaves_zero_leaked_clients(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_bin = _make_fake_binary(tmp_path)
+    monkeypatch.setenv("SHILU_BINARY", str(fake_bin))
+    monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
+
+    init_entered = threading.Barrier(6, timeout=10)
+    proceed_init = threading.Event()
+    created: list[object] = []
+
+    class FakeCapability:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    class FakeProto:
+        def __init__(self, binary, db, trust, *, allow, mode="serve", timeout=120):
+            self.closed = False
+            self.capabilities = {"domain_id": Path(db).parent.name}
+            created.append(self)
+            init_entered.wait()
+            assert proceed_init.wait(timeout=10)
+
+        def close(self):
+            self.closed = True
+
+    class FakeAdapter:
+        def __init__(self, proto, cap, *, domain_id, nav_port=None):
+            self.proto = proto
+
+        def read(self, question, **kw):
+            assert self.proto.closed is False
+            return {"evidence": [{"w": 1, "revision": 1, "namespace": "file", "source": "s", "text": "ok"}]}
+
+    mod = types.SimpleNamespace(
+        Adapter=FakeAdapter,
+        LocalProtocolClient=FakeProto,
+        ReaderCapability=FakeCapability,
+        format_evidence_packet=lambda ev, **_kw: ev[0]["text"],
+    )
+    monkeypatch.setattr("client_factory.shilu_client._load_shilu_adapter", lambda: mod)
+
+    client = ShiluClient()
+    for i in range(5):
+        udir = client._user_store_dir(f"init_u{i}")
+        udir.mkdir(parents=True)
+        (udir / "canonical.db").write_text("db", encoding="utf-8")
+        (udir / "trust").mkdir()
+
+    errors: list[Exception] = []
+
+    def worker(i: int) -> None:
+        try:
+            assert client.search("q", f"init_u{i}", top_k=5) == ["ok"]
+        except Exception as exc:
+            errors.append(exc)
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(5)]
+    for t in threads:
+        t.start()
+    init_entered.wait()
+    client.close()
+    proceed_init.set()
+    for t in threads:
+        t.join(timeout=15)
+
+    assert not errors
+    assert len(created) == 5
+    # Every client initialized across close() must be deterministically closed on release.
+    assert all(p.closed for p in created)
+    assert client._cached_readers == {}
+
+
+def test_cross_instance_delete_waits_for_inflight_search(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_bin = _make_fake_binary(tmp_path)
+    monkeypatch.setenv("SHILU_BINARY", str(fake_bin))
+    monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
+
+    in_read = threading.Event()
+    allow_finish = threading.Event()
+
+    class FakeCapability:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    class FakeProto:
+        def __init__(self, binary, db, trust, *, allow, mode="serve", timeout=120):
+            self.db = Path(db)
+            self.closed = False
+            self.capabilities = {"domain_id": self.db.parent.name}
+
+        def close(self):
+            self.closed = True
+
+    class FakeAdapter:
+        def __init__(self, proto, cap, *, domain_id, nav_port=None):
+            self.proto = proto
+
+        def read(self, question, **kw):
+            in_read.set()
+            assert allow_finish.wait(timeout=10)
+            assert self.proto.db.is_file()
+            return {"evidence": [{"w": 1, "revision": 1, "namespace": "file", "source": "s", "text": "ok"}]}
+
+    mod = types.SimpleNamespace(
+        Adapter=FakeAdapter,
+        LocalProtocolClient=FakeProto,
+        ReaderCapability=FakeCapability,
+        format_evidence_packet=lambda ev, **_kw: ev[0]["text"],
+    )
+    monkeypatch.setattr("client_factory.shilu_client._load_shilu_adapter", lambda: mod)
+
+    reader = ShiluClient()
+    deleter = ShiluClient()
+    udir = reader._user_store_dir("race_u")
+    udir.mkdir(parents=True)
+    (udir / "canonical.db").write_text("db", encoding="utf-8")
+    (udir / "trust").mkdir()
+    (udir / _TAG_FILENAME).write_text("a" * 64, encoding="utf-8")
+
+    def fake_forget(cmd, *, input=None, **_kw):
+        plan = "a" * 64
+        if "--expected" not in cmd:
+            return subprocess.CompletedProcess(cmd, 0, stdout=f"targets=1 plan={plan}\n", stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout=f"targets=1 plan={plan}\nrevoked\n", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_forget)
+
+    errors: list[Exception] = []
+    del_done = threading.Event()
+
+    def do_search() -> None:
+        try:
+            assert reader.search("q", "race_u", top_k=5) == ["ok"]
+        except Exception as exc:
+            errors.append(exc)
+
+    def do_delete() -> None:
+        try:
+            deleter.delete("race_u")
+        except Exception as exc:
+            errors.append(exc)
+        finally:
+            del_done.set()
+
+    t_search = threading.Thread(target=do_search)
+    t_search.start()
+    assert in_read.wait(timeout=10)
+    t_del = threading.Thread(target=do_delete)
+    t_del.start()
+    assert not del_done.wait(timeout=0.05)
+    allow_finish.set()
+    t_search.join(timeout=10)
+    t_del.join(timeout=10)
+    assert not errors
+    assert not udir.exists()
+    reader.close()
+    deleter.close()
+
+
 def test_explicit_max_bytes_enforces_hard_ceiling(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -660,43 +822,70 @@ def test_delete_retry_succeeds_after_confirmed_forget_and_rmtree_failure(
 
     monkeypatch.setattr(subprocess, "run", fake_run)
 
-    real_rmtree = __import__("shutil").rmtree
-    fail_once = {"armed": True}
+    # First attempt: forget succeeds, sidecar purged, external receipt persisted,
+    # simulate partial deletion (tag removed) + EACCES before canonical.db removed.
+    real_unlink = Path.unlink
+    fail_db_once = {"armed": True}
 
-    def flaky_rmtree(path, *args, **kw):
-        if Path(path) == udir and fail_once["armed"]:
-            fail_once["armed"] = False
-            raise OSError("simulated busy directory")
-        return real_rmtree(path, *args, **kw)
+    def flaky_unlink(self_path, *args, **kw):
+        if self_path == udir / "canonical.db" and fail_db_once["armed"]:
+            fail_db_once["armed"] = False
+            (udir / _TAG_FILENAME).unlink()
+            raise PermissionError("simulated EACCES on canonical.db")
+        return real_unlink(self_path, *args, **kw)
 
-    monkeypatch.setattr("shutil.rmtree", flaky_rmtree)
+    monkeypatch.setattr(Path, "unlink", flaky_unlink)
 
-    # First attempt: forget succeeds, sidecar purged, receipt persisted, rmtree fails.
-    with pytest.raises(OSError, match="simulated busy directory"):
+    with pytest.raises(PermissionError, match="simulated EACCES"):
         client.delete("alice")
+    receipt_path = _erasure_receipt_path(udir)
     assert not sidecar.exists()
-    assert (udir / _ERASED_FILENAME).is_file()
+    assert not (udir / _TAG_FILENAME).exists()
+    assert receipt_path.is_file()
     assert erased["forget_calls"] == 2
 
-    # Second attempt: verified receipt + verify live=0 skips forget and finishes cleanup.
+    # Second attempt: external receipt + verify live=0 skips forget and finishes cleanup.
     client.delete("alice")
     assert not udir.exists()
+    assert not receipt_path.exists()
     assert erased["forget_calls"] == 2
     assert erased["verify_calls"] == 1
 
-    # Forged receipt when store still has live=1 MUST fail closed and still run forget.
+    # ENOSPC while writing external receipt fails BEFORE irreversible forget --expected.
+    udir_enospc = client._user_store_dir("enospc_u")
+    udir_enospc.mkdir(parents=True)
+    (udir_enospc / "canonical.db").write_text("db", encoding="utf-8")
+    (udir_enospc / "trust").mkdir()
+    (udir_enospc / _TAG_FILENAME).write_text("c" * 64, encoding="utf-8")
+    erased["done"] = False
+    monkeypatch.setattr(
+        "client_factory.shilu_client._atomic_write_text",
+        lambda *_a, **_kw: (_ for _ in ()).throw(OSError(28, "No space left on device")),
+    )
+    with pytest.raises(OSError, match="No space left on device"):
+        client.delete("enospc_u")
+    assert erased["done"] is False  # irreversible forget --expected NEVER ran!
+    assert (udir_enospc / "canonical.db").is_file()
+
+    # Forged external receipt when store still has live=1 MUST fail closed and still run forget.
+    monkeypatch.undo()
+    monkeypatch.setenv("SHILU_BINARY", str(fake_bin))
+    monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
+    monkeypatch.setenv("SHILU_READ_MODE", "cli")
+    monkeypatch.setattr(subprocess, "run", fake_run)
     udir2 = client._user_store_dir("bob")
     udir2.mkdir(parents=True)
     (udir2 / "canonical.db").write_text("db", encoding="utf-8")
     (udir2 / "trust").mkdir()
     (udir2 / _TAG_FILENAME).write_text("b" * 64, encoding="utf-8")
-    (udir2 / _ERASED_FILENAME).write_text(
+    _erasure_receipt_path(udir2).write_text(
         json.dumps({"logical_tag": "b" * 64, "plan": "f" * 64}), encoding="utf-8"
     )
     erased["done"] = False
+    before_calls = erased["forget_calls"]
     client.delete("bob")
     assert not udir2.exists()
-    assert erased["forget_calls"] == 4  # did NOT skip forget when live=1
+    assert erased["forget_calls"] == before_calls + 2  # did NOT skip forget when live=1
 
 
 def test_add_search_delete_and_user_isolation_cli_mode_offline(
