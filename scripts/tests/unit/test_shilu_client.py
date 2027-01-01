@@ -1316,3 +1316,122 @@ def test_open_rejects_empty_chunk_for_nonzero_total(
     monkeypatch.setattr(subprocess, "run", fake_run)
     with pytest.raises(RuntimeError, match="Empty chunk returned"):
         client.search("anything", "alice", top_k=5)
+
+
+def test_adapter_deep_read_passes_exhaustive_and_retries_numeric_hyphen_zero_hit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_bin = _make_fake_binary(tmp_path)
+    monkeypatch.setenv("SHILU_BINARY", str(fake_bin))
+    monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
+    monkeypatch.setenv("SHILU_READ_MODE", "adapter")
+    monkeypatch.delenv("SHILU_MAX_BYTES", raising=False)
+
+    calls: list[tuple[str, dict[str, object]]] = []
+
+    class FakeProtoClient:
+        capabilities = {"domain_id": "d1"}
+
+        def __init__(self, *_a, **_kw):
+            pass
+
+        def close(self):
+            pass
+
+    class FakeAdapter:
+        def __init__(self, *_a, **_kw):
+            pass
+
+        def read(self, question, **kw):
+            calls.append((question, dict(kw)))
+            if "5-day" in question:
+                return {
+                    "evidence": [],
+                    "coverage_summary": {"total_authorized_sources": 50, "exhausted": False},
+                }
+            return {
+                "evidence": [{"w": 1, "text": "packed 7 shirts for Costa Rica"}],
+                "coverage_summary": {"total_authorized_sources": 50, "exhausted": False},
+            }
+
+    fake_mod = types.SimpleNamespace(
+        LocalProtocolClient=FakeProtoClient,
+        Adapter=FakeAdapter,
+        ReaderCapability=lambda **kw: kw,
+        format_evidence_packet=lambda ev, **_kw: "\n".join(x["text"] for x in ev),
+    )
+    monkeypatch.setattr("client_factory.shilu_client._load_shilu_adapter", lambda: fake_mod)
+
+    client = ShiluClient()
+    user_dir = client._user_store_dir("alice")
+    user_dir.mkdir(parents=True)
+    (user_dir / "canonical.db").write_text("", encoding="utf-8")
+    (user_dir / "trust").mkdir()
+
+    try:
+        out = client.search("How many shirts for my 5-day trip to Costa Rica?", "alice", top_k=20)
+        assert out == ["packed 7 shirts for Costa Rica"]
+        assert len(calls) == 2
+        assert calls[0][0] == "How many shirts for my 5-day trip to Costa Rica?"
+        assert calls[0][1].get("exhaustive") is True
+        assert calls[1][0] == "How many shirts for my 5 day trip to Costa Rica?"
+        assert calls[1][1].get("exhaustive") is True
+
+        # Code IDs like SKU-99999 must NOT be rewritten on zero-hit.
+        calls.clear()
+        FakeAdapter.read = lambda self, question, **kw: (
+            calls.append((question, dict(kw)))
+            or {"evidence": [], "coverage_summary": {"total_authorized_sources": 50, "exhausted": False}}
+        )
+        assert client.search("What is SKU-99999?", "alice", top_k=20) == []
+        assert len(calls) == 1
+    finally:
+        client.close()
+
+
+def test_adapter_small_max_bytes_does_not_force_exhaustive(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_bin = _make_fake_binary(tmp_path)
+    monkeypatch.setenv("SHILU_BINARY", str(fake_bin))
+    monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
+    monkeypatch.setenv("SHILU_READ_MODE", "adapter")
+    monkeypatch.setenv("SHILU_MAX_BYTES", "16384")
+
+    seen_kw: list[dict[str, object]] = []
+
+    class FakeProtoClient:
+        capabilities = {"domain_id": "d1"}
+
+        def __init__(self, *_a, **_kw):
+            pass
+
+        def close(self):
+            pass
+
+    class FakeAdapter:
+        def __init__(self, *_a, **_kw):
+            pass
+
+        def read(self, question, **kw):
+            seen_kw.append(dict(kw))
+            return {"evidence": [{"w": 1, "text": "hello"}], "coverage_summary": None}
+
+    fake_mod = types.SimpleNamespace(
+        LocalProtocolClient=FakeProtoClient,
+        Adapter=FakeAdapter,
+        ReaderCapability=lambda **kw: kw,
+        format_evidence_packet=lambda ev, **_kw: "\n".join(x["text"] for x in ev),
+    )
+    monkeypatch.setattr("client_factory.shilu_client._load_shilu_adapter", lambda: fake_mod)
+
+    client = ShiluClient()
+    user_dir = client._user_store_dir("alice")
+    user_dir.mkdir(parents=True)
+    (user_dir / "canonical.db").write_text("", encoding="utf-8")
+    (user_dir / "trust").mkdir()
+    try:
+        assert client.search("hello", "alice", top_k=20) == ["hello"]
+        assert "exhaustive" not in seen_kw[0]
+    finally:
+        client.close()
