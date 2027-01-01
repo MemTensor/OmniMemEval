@@ -27,6 +27,7 @@ downloads/
 .codex/
 .agents/
 .memos/
+shilu_stores/
 mydemo/
 run_shell.sh
 LiveCodeBench/

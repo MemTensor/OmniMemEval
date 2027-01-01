@@ -15,8 +15,8 @@ Each benchmark ``user_id`` is isolated in its own directory under
 conversations never leak across users. Every ingested witness for a user shares
 a deterministic per-user logical tag so ``delete(user_id)`` closes any active
 read connection, executes Shilu's two-phase cryptographic erasure
-(``shilu forget``), and only removes the user's store directory after confirmed
-erasure.
+(``shilu forget``), persists a verifiable erasure receipt, removes sidecar
+caches, and removes the user's store directory only after confirmed erasure.
 
 Configurable environment variables:
     SHILU_BINARY             - Path to the ``shilu`` executable (default: PATH)
@@ -29,10 +29,11 @@ Configurable environment variables:
     SHILU_TRANSPORT_MODE     - ``serve`` (default persistent stdio MCP) or ``cli``
                                for ``shilu_adapter.LocalProtocolClient``
     SHILU_COVERAGE_FIRST     - ``1`` (default) or ``0`` for coverage-first packing
-    SHILU_READ_WHOLE_IF_FITS - ``1`` (default) or ``0`` for lossless <=256 KiB
-                               whole-store reads when authorized bytes fit
+    SHILU_READ_WHOLE_IF_FITS - ``1`` (default) or ``0`` for lossless <=256 KiB /
+                               <=4,000-witness whole-store reads when eligible
     SHILU_DEEP_READ          - ``1`` (default) or ``0`` for 64 KiB deep-read cap
                                when a store exceeds the whole-read threshold
+                               (requires ``SHILU_COVERAGE_FIRST=1``)
     SHILU_MAX_BYTES          - Optional explicit byte cap (1..65536). Leave unset
                                to preserve the 3-tier 16 KiB / 64 KiB / <=256 KiB
                                contract.
@@ -40,7 +41,9 @@ Configurable environment variables:
                                mode (default: ``4096``)
     SHILU_NAV_SIDECAR        - ``0`` (default, zero-vector) or ``1`` to mount the
                                optional external pure-coordinate semantic nav
-                               sidecar via ``Adapter(nav_port=...)``
+                               sidecar via ``Adapter(nav_port=...)`` (requires
+                               ``SHILU_READ_MODE=adapter`` and
+                               ``SHILU_COVERAGE_FIRST=1``)
     SHILU_NAV_EMBED_URL      - Embedding server base URL when ``SHILU_NAV_SIDECAR=1``
     SHILU_NAV_EMBED_MODEL    - Embedding model identifier when ``SHILU_NAV_SIDECAR=1``
     SHILU_NAV_SIDECAR_PATH   - Optional directory containing ``semantic_nav.py``
@@ -51,7 +54,6 @@ Configurable environment variables:
 
 from __future__ import annotations
 
-import atexit
 from collections import OrderedDict
 import hashlib
 import importlib
@@ -74,7 +76,10 @@ SUPPORTED_SHILU_VERSION = "0.5.0"
 _NON_SLUG_RE = re.compile(r"[^a-z0-9-]+")
 _MULTI_HYPHEN_RE = re.compile(r"-{2,}")
 _PLAN_RE = re.compile(r"plan=([a-f0-9]{64})")
+_HEX64_RE = re.compile(r"^[a-f0-9]{64}$")
+_VERIFY_LIVE_RE = re.compile(r"\blive=(\d+)\b")
 _TAG_FILENAME = ".shilu_logical_tag"
+_ERASED_FILENAME = ".shilu_erased_receipt.json"
 _SIDECAR_DIRNAME = ".nav_sidecar"
 _MAX_CACHED_CLIENTS = 4
 _DEFAULT_WINDOW_TOKENS = 131072
@@ -86,6 +91,48 @@ _FALLBACK_DATE_FORMATS = (
     "%B-%d-%Y",
     "%b-%d-%Y",
 )
+
+_LIVE_CLIENTS_LOCK = threading.Lock()
+_LIVE_CLIENTS: weakref.WeakSet[ShiluClient] = weakref.WeakSet()
+
+
+class _ReaderSlot:
+    """Reference-counted cache entry so active readers are never evicted mid-read."""
+
+    __slots__ = ("proto_client", "sidecar", "user_dir", "in_use", "evicted", "closed")
+
+    def __init__(self, proto_client: Any, sidecar: Any | None, user_dir: Path) -> None:
+        self.proto_client = proto_client
+        self.sidecar = sidecar
+        self.user_dir = user_dir
+        self.in_use = 0
+        self.evicted = False
+        self.closed = False
+
+
+def _close_slots(slots: list[_ReaderSlot]) -> None:
+    for slot in slots:
+        try:
+            slot.proto_client.close()
+        except Exception:
+            pass
+
+
+def _close_reader_registry(
+    readers: OrderedDict[str, _ReaderSlot],
+    guard: threading.Lock,
+) -> None:
+    """Finalizer callback that owns no reference to ``ShiluClient``."""
+    to_close: list[_ReaderSlot] = []
+    with guard:
+        slots = list(readers.values())
+        readers.clear()
+        for slot in slots:
+            slot.evicted = True
+            if not slot.closed:
+                slot.closed = True
+                to_close.append(slot)
+    _close_slots(to_close)
 
 
 def _require_text(value: Any, field: str) -> str:
@@ -197,10 +244,17 @@ def _load_semantic_nav(extra_path: str | None = None):
         ) from exc
 
 
-def _close_weak_client(client_ref: weakref.ReferenceType[ShiluClient]) -> None:
-    client = client_ref()
-    if client is not None:
-        client.close()
+def _atomic_write_text(path: Path, text: str) -> None:
+    tmp_path = path.parent / f"{path.name}.{os.getpid()}.{threading.get_ident()}.tmp"
+    try:
+        tmp_path.write_text(text, encoding="utf-8")
+        tmp_path.replace(path)
+    except BaseException:
+        try:
+            tmp_path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        raise
 
 
 class ShiluClient:
@@ -247,6 +301,8 @@ class ShiluClient:
         if self.nav_sidecar:
             if self.read_mode != "adapter":
                 raise ValueError("SHILU_NAV_SIDECAR=1 requires SHILU_READ_MODE=adapter")
+            if not self.coverage_first:
+                raise ValueError("SHILU_NAV_SIDECAR=1 requires SHILU_COVERAGE_FIRST=1")
             if not self.nav_embed_url or not self.nav_embed_model:
                 raise ValueError(
                     "SHILU_NAV_SIDECAR=1 requires both SHILU_NAV_EMBED_URL and SHILU_NAV_EMBED_MODEL"
@@ -256,8 +312,21 @@ class ShiluClient:
 
         self._locks_guard = threading.Lock()
         self._user_locks: dict[str, threading.Lock] = {}
-        self._cached_readers: OrderedDict[str, tuple[Any, Any | None]] = OrderedDict()
-        atexit.register(_close_weak_client, weakref.ref(self))
+        self._cached_readers: OrderedDict[str, _ReaderSlot] = OrderedDict()
+        # weakref.finalize owns only the registry + lock (no ref to self), so GC
+        # or interpreter exit deterministically closes all child `shilu serve`
+        # subprocesses even when callers never invoke close() explicitly.
+        self._finalizer = weakref.finalize(
+            self, _close_reader_registry, self._cached_readers, self._locks_guard
+        )
+        with _LIVE_CLIENTS_LOCK:
+            _LIVE_CLIENTS.add(self)
+
+    def __enter__(self) -> ShiluClient:
+        return self
+
+    def __exit__(self, *_exc: Any) -> None:
+        self.close()
 
     def _lock_for(self, user_id: str) -> threading.Lock:
         with self._locks_guard:
@@ -270,27 +339,51 @@ class ShiluClient:
     def _user_store_dir(self, user_id: str) -> Path:
         return self.store_root / _user_dir_name(user_id)
 
-    def _evict_reader(self, user_id: str) -> None:
-        entry: tuple[Any, Any | None] | None = None
+    def _collect_idle_evictions_locked(self) -> list[_ReaderSlot]:
+        to_close: list[_ReaderSlot] = []
+        if len(self._cached_readers) <= _MAX_CACHED_CLIENTS:
+            return to_close
+        for key, slot in list(self._cached_readers.items()):
+            if len(self._cached_readers) <= _MAX_CACHED_CLIENTS:
+                break
+            if slot.in_use == 0:
+                self._cached_readers.pop(key, None)
+                slot.evicted = True
+                if not slot.closed:
+                    slot.closed = True
+                    to_close.append(slot)
+        return to_close
+
+    def _evict_reader_for_dir(self, user_dir: Path) -> None:
+        to_close: list[_ReaderSlot] = []
         with self._locks_guard:
-            entry = self._cached_readers.pop(user_id, None)
-        if entry is not None:
-            proto_client, _sidecar = entry
-            try:
-                proto_client.close()
-            except Exception:
-                pass
+            for key, slot in list(self._cached_readers.items()):
+                if slot.user_dir == user_dir:
+                    self._cached_readers.pop(key, None)
+                    slot.evicted = True
+                    if slot.in_use == 0 and not slot.closed:
+                        slot.closed = True
+                        to_close.append(slot)
+        _close_slots(to_close)
+
+    def _evict_all_instances_for_dir(self, user_dir: Path) -> None:
+        with _LIVE_CLIENTS_LOCK:
+            clients = list(_LIVE_CLIENTS)
+        for client in clients:
+            client._evict_reader_for_dir(user_dir)
 
     def close(self) -> None:
         """Close all cached ``shilu serve --stdio`` protocol clients."""
+        to_close: list[_ReaderSlot] = []
         with self._locks_guard:
-            entries = list(self._cached_readers.values())
+            slots = list(self._cached_readers.values())
             self._cached_readers.clear()
-        for proto_client, _sidecar in entries:
-            try:
-                proto_client.close()
-            except Exception:
-                pass
+            for slot in slots:
+                slot.evicted = True
+                if slot.in_use == 0 and not slot.closed:
+                    slot.closed = True
+                    to_close.append(slot)
+        _close_slots(to_close)
 
     def _base_args(self, user_dir: Path) -> list[str]:
         return [
@@ -331,11 +424,12 @@ class ShiluClient:
         user_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
         self._run(user_dir, "init")
 
-    def _get_reader(self, uid: str, user_dir: Path, adapter_mod: Any) -> tuple[Any, Any | None]:
+    def _acquire_reader(self, uid: str, user_dir: Path, adapter_mod: Any) -> _ReaderSlot:
         with self._locks_guard:
             cached = self._cached_readers.get(uid)
-            if cached is not None:
+            if cached is not None and not cached.evicted and not cached.closed:
                 self._cached_readers.move_to_end(uid)
+                cached.in_use += 1
                 return cached
 
         proto_client = adapter_mod.LocalProtocolClient(
@@ -374,19 +468,34 @@ class ShiluClient:
                     pass
                 raise
 
-        evicted: list[Any] = []
+        slot = _ReaderSlot(proto_client, sidecar, user_dir)
+        slot.in_use = 1
         with self._locks_guard:
-            self._cached_readers[uid] = (proto_client, sidecar)
+            previous = self._cached_readers.pop(uid, None)
+            self._cached_readers[uid] = slot
             self._cached_readers.move_to_end(uid)
-            while len(self._cached_readers) > _MAX_CACHED_CLIENTS:
-                _, (old_proto, _old_sidecar) = self._cached_readers.popitem(last=False)
-                evicted.append(old_proto)
-        for old_proto in evicted:
-            try:
-                old_proto.close()
-            except Exception:
-                pass
-        return proto_client, sidecar
+            evicted = self._collect_idle_evictions_locked()
+            if previous is not None:
+                previous.evicted = True
+                if previous.in_use == 0 and not previous.closed:
+                    previous.closed = True
+                    evicted.append(previous)
+        _close_slots(evicted)
+        return slot
+
+    def _release_reader(self, uid: str, slot: _ReaderSlot, *, evict: bool = False) -> None:
+        to_close: list[_ReaderSlot] = []
+        with self._locks_guard:
+            slot.in_use = max(0, slot.in_use - 1)
+            if evict:
+                if self._cached_readers.get(uid) is slot:
+                    self._cached_readers.pop(uid, None)
+                slot.evicted = True
+            to_close.extend(self._collect_idle_evictions_locked())
+            if slot.evicted and slot.in_use == 0 and not slot.closed:
+                slot.closed = True
+                to_close.append(slot)
+        _close_slots(to_close)
 
     def _open_verified(self, user_dir: Path, witness_id: int, cursor: str, expected_sha256: str) -> str:
         data = bytearray()
@@ -470,12 +579,19 @@ class ShiluClient:
 
         sess = explicit_sess or f"batch-{idem_key[:12]}"
         session_thread = f"{_user_dir_name(uid)}:{sess}"
+        batch_nonce = idem_key[:12]
 
         records: list[dict[str, Any]] = []
         prev_turn_id: str | None = None
         for idx, (role, base_us, content) in enumerate(normalized_turns):
-            turn_id = f"{session_thread}:{idx}"
-            ts_us = (base_us + idx) if base_us > 0 else 0
+            # Include batch_nonce so distinct batches reusing the same session_key
+            # never cross-link S7 turn_id/prev_turn anchors across revisions, while
+            # identical retries keep identical deterministic turn IDs.
+            turn_id = f"{session_thread}:{batch_nonce}:{idx}"
+            # Keep exact base_us (no artificial +idx microsecond offset): Shilu's
+            # Adapter sorts ties by witness ID `w`, keeping same-day sessions contiguous
+            # (A0 A1 A2 B0 B1 B2) instead of interleaving them (A0 B0 A1 B1 ...).
+            ts_us = base_us if base_us > 0 else 0
             private_meta: dict[str, Any] = {
                 "speaker": role,
                 "actor": role,
@@ -510,10 +626,12 @@ class ShiluClient:
         jsonl_body = json.dumps(pack_row, ensure_ascii=False) + "\n"
 
         with self._lock_for(uid):
-            self._evict_reader(uid)
+            self._evict_all_instances_for_dir(user_dir)
             self._ensure_initialized(user_dir)
             out = self._run(user_dir, "import", "--jsonl", "-", stdin_text=jsonl_body)
             result = json.loads(out)
+            # Any new write invalidates a prior erasure completion receipt.
+            (user_dir / _ERASED_FILENAME).unlink(missing_ok=True)
             tags = result.get("logical_tags") or []
             if tags:
                 tag_value = str(tags[0]).strip()
@@ -521,10 +639,35 @@ class ShiluClient:
                     tag_file = user_dir / _TAG_FILENAME
                     existing = tag_file.read_text(encoding="utf-8").strip() if tag_file.is_file() else ""
                     if not existing:
-                        tmp_tag = user_dir / f"{_TAG_FILENAME}.tmp"
-                        tmp_tag.write_text(tag_value, encoding="utf-8")
-                        tmp_tag.replace(tag_file)
+                        _atomic_write_text(tag_file, tag_value)
             return result
+
+    def _render_packet_bounded(
+        self,
+        adapter_mod: Any,
+        evidence: list[dict[str, Any]],
+        coverage: dict[str, Any] | None,
+    ) -> str:
+        # When an explicit SHILU_MAX_BYTES cap is set, match Adapter.read's exact
+        # weekday-free header format and enforce a hard UTF-8 byte ceiling.
+        include_weekday = self.max_bytes is None
+        items = list(evidence)
+        cov = dict(coverage) if isinstance(coverage, dict) else coverage
+        while items:
+            packet = adapter_mod.format_evidence_packet(
+                items,
+                include_weekday=include_weekday,
+                coverage=cov,
+            )
+            if self.max_bytes is None or len(packet.encode("utf-8")) <= self.max_bytes:
+                return packet
+            items.pop()
+            if isinstance(cov, dict):
+                cov["exhausted"] = False
+                cov["shown_turns"] = len(items)
+                cov["shown_sources"] = len({(it.get("namespace"), it.get("source")) for it in items})
+                cov["omitted_by_budget"] = int(cov.get("omitted_by_budget", 0)) + 1
+        return ""
 
     def _search_adapter(
         self,
@@ -545,13 +688,14 @@ class ShiluClient:
             latency_budget_ms=self.timeout * 1000,
             auth_clearance=(self.namespace,),
         )
-        proto_client, sidecar = self._get_reader(uid, user_dir, adapter_mod)
+        slot = self._acquire_reader(uid, user_dir, adapter_mod)
+        failed = False
         try:
             adapter = adapter_mod.Adapter(
-                proto_client,
+                slot.proto_client,
                 cap,
-                domain_id=proto_client.capabilities["domain_id"],
-                nav_port=sidecar.suggest if sidecar is not None else None,
+                domain_id=slot.proto_client.capabilities["domain_id"],
+                nav_port=slot.sidecar.suggest if slot.sidecar is not None else None,
             )
             result = adapter.read(
                 query,
@@ -565,17 +709,15 @@ class ShiluClient:
                 now_us=now_us,
             )
         except BaseException:
-            self._evict_reader(uid)
+            failed = True
             raise
+        finally:
+            self._release_reader(uid, slot, evict=failed)
 
         evidence = result.get("evidence") or []
         if not evidence:
             return []
-        packet = adapter_mod.format_evidence_packet(
-            evidence,
-            include_weekday=True,
-            coverage=result.get("coverage_summary"),
-        )
+        packet = self._render_packet_bounded(adapter_mod, evidence, result.get("coverage_summary"))
         return [packet] if packet.strip() else []
 
     def _search_cli(self, user_dir: Path, query: str, top_k: int) -> list[str]:
@@ -621,12 +763,35 @@ class ShiluClient:
                 return self._search_adapter(uid, user_dir, q, top_k, now_us)
             return self._search_cli(user_dir, q, top_k)
 
+    def _is_verified_erased_store(self, user_dir: Path, expected_tag: str) -> bool:
+        """Confirm a prior erasure receipt against live ``shilu verify`` (``live=0``)."""
+        receipt_file = user_dir / _ERASED_FILENAME
+        if not receipt_file.is_file():
+            return False
+        try:
+            receipt = json.loads(receipt_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return False
+        if (
+            not isinstance(receipt, dict)
+            or receipt.get("logical_tag") != expected_tag
+            or not isinstance(receipt.get("plan"), str)
+            or not _HEX64_RE.match(receipt["plan"])
+        ):
+            return False
+        try:
+            verify_out = self._run(user_dir, "verify")
+        except Exception:
+            return False
+        match = _VERIFY_LIVE_RE.search(verify_out)
+        return "PASS" in verify_out and match is not None and int(match.group(1)) == 0
+
     def delete(self, user_id: str) -> None:
         """Cryptographically erase the user's witnesses and remove their isolated store."""
         uid = _require_text(user_id, "user_id")
         user_dir = self._user_store_dir(uid)
         with self._lock_for(uid):
-            self._evict_reader(uid)
+            self._evict_all_instances_for_dir(user_dir)
             if not user_dir.exists():
                 return
             if (user_dir / "canonical.db").exists():
@@ -642,19 +807,29 @@ class ShiluClient:
                         f"Refusing to remove populated Shilu store at {user_dir}: "
                         f"empty {_TAG_FILENAME}; erasure cannot be confirmed"
                     )
-                preview = self._run(user_dir, "forget", "--logical", logical_tag)
-                match = _PLAN_RE.search(preview)
-                if not match:
-                    raise RuntimeError(
-                        f"Refusing to remove populated Shilu store at {user_dir}: "
-                        f"could not parse forget plan from preview output"
+                if not self._is_verified_erased_store(user_dir, logical_tag):
+                    (user_dir / _ERASED_FILENAME).unlink(missing_ok=True)
+                    preview = self._run(user_dir, "forget", "--logical", logical_tag)
+                    match = _PLAN_RE.search(preview)
+                    if not match:
+                        raise RuntimeError(
+                            f"Refusing to remove populated Shilu store at {user_dir}: "
+                            f"could not parse forget plan from preview output"
+                        )
+                    plan = match.group(1)
+                    self._run(
+                        user_dir,
+                        "forget",
+                        "--logical",
+                        logical_tag,
+                        "--expected",
+                        plan,
                     )
-                self._run(
-                    user_dir,
-                    "forget",
-                    "--logical",
-                    logical_tag,
-                    "--expected",
-                    match.group(1),
-                )
+                    _atomic_write_text(
+                        user_dir / _ERASED_FILENAME,
+                        json.dumps({"logical_tag": logical_tag, "plan": plan}, sort_keys=True),
+                    )
+            sidecar_dir = user_dir / _SIDECAR_DIRNAME
+            if sidecar_dir.exists():
+                shutil.rmtree(sidecar_dir)
             shutil.rmtree(user_dir)

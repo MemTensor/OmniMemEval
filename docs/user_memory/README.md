@@ -8,7 +8,7 @@ This track evaluates memory backend APIs through a shared benchmark pipeline
 and adapter layer. Select a backend with `--lib` to evaluate memory products,
 self-hosted frameworks, or custom adapters under the same benchmark flow.
 
-There are 25 adapter entries covering 24 memory solutions (Zep and Graphiti
+There are 26 adapter entries covering 25 memory solutions (Zep and Graphiti
 have separate entries). Supported benchmarks are LoCoMo, LongMemEval, BEAM,
 PersonaMem v2, and HaluMem.
 

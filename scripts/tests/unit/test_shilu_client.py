@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import gc
 import hashlib
 import json
 import stat
 import subprocess
+import threading
 import types
 from datetime import datetime, timezone
 from pathlib import Path
@@ -15,6 +17,7 @@ import pytest
 from client_factory import SUPPORTED_LIBS, create_client
 from client_factory.shilu_client import (
     SUPPORTED_SHILU_VERSION,
+    _ERASED_FILENAME,
     _SIDECAR_DIRNAME,
     _TAG_FILENAME,
     ShiluClient,
@@ -107,6 +110,13 @@ def test_config_validation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     with pytest.raises(ValueError, match="SHILU_NAV_EMBED_URL"):
         ShiluClient()
 
+    monkeypatch.setenv("SHILU_NAV_EMBED_URL", "http://127.0.0.1:19351/v1")
+    monkeypatch.setenv("SHILU_NAV_EMBED_MODEL", "embeddinggemma-2-Q8_0")
+    monkeypatch.setenv("SHILU_COVERAGE_FIRST", "0")
+    with pytest.raises(ValueError, match="SHILU_COVERAGE_FIRST=1"):
+        ShiluClient()
+
+    monkeypatch.setenv("SHILU_COVERAGE_FIRST", "1")
     monkeypatch.setenv("SHILU_NAV_SIDECAR", "maybe")
     with pytest.raises(ValueError, match="boolean"):
         ShiluClient()
@@ -184,7 +194,7 @@ def test_packed_session_s7_metadata_and_undated_turns(
     assert recs[0]["text"] == "Hello"
     assert recs[1]["text"] == "Hi there!"
     assert recs[0]["occurred_from"] == 1768035600_000_000
-    assert recs[1]["occurred_from"] == 1768035600_000_001
+    assert recs[1]["occurred_from"] == 1768035600_000_000
     assert recs[0]["private_meta"]["speaker"] == "user"
     assert recs[0]["private_meta"]["actor"] == "user"
     assert "prev_turn" not in recs[0]["private_meta"]
@@ -192,9 +202,17 @@ def test_packed_session_s7_metadata_and_undated_turns(
     assert recs[1]["private_meta"]["prev_turn"] == recs[0]["private_meta"]["turn_id"]
     assert recs[0]["private_meta"]["session_thread"] == recs[1]["private_meta"]["session_thread"]
 
+    # Reusing the same session_key with different messages uses disjoint turn_ids.
+    client.add(
+        [{"role": "user", "content": "Second batch", "chat_time": "2026-01-10T09:00:00Z"}],
+        "alice",
+        session_key="sess-1",
+    )
+    assert captured[1]["records"][0]["private_meta"]["turn_id"] != recs[0]["private_meta"]["turn_id"]
+
     # Undated turns (e.g. PersonaMem v2) omit occurred_from and mark date_precision=unknown.
     client.add([{"role": "user", "content": "I prefer quiet cafes."}], "alice")
-    undated_pack = captured[1]
+    undated_pack = captured[2]
     assert undated_pack["source"].startswith("batch-")
     assert undated_pack["records"][0]["observed_us"] == 0
     assert "occurred_from" not in undated_pack["records"][0]
@@ -424,6 +442,261 @@ def test_optional_nav_sidecar_mounting_and_user_cache_isolation(
     assert callable(state["adapter_inits"][0]["nav_port"])
     client.close()
     assert state["clients"][0].closed is True
+
+
+def test_gc_finalizer_and_cross_instance_eviction_closes_clients(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_bin = _make_fake_binary(tmp_path)
+    monkeypatch.setenv("SHILU_BINARY", str(fake_bin))
+    monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
+    state = _install_fake_shilu_adapter(monkeypatch)
+
+    for idx in range(6):
+        c = ShiluClient()
+        uid = f"user_{idx}"
+        udir = c._user_store_dir(uid)
+        udir.mkdir(parents=True, exist_ok=True)
+        (udir / "canonical.db").write_text("db", encoding="utf-8")
+        (udir / "trust").mkdir(exist_ok=True)
+        c.search("hello", uid, top_k=5)
+        del c
+    gc.collect()
+    assert len(state["clients"]) == 6
+    assert all(proto.closed for proto in state["clients"])
+
+    # Cross-instance eviction: deleter client closes reader held by a separate live client.
+    reader_client = ShiluClient()
+    deleter_client = ShiluClient()
+    udir = reader_client._user_store_dir("shared_u")
+    udir.mkdir(parents=True, exist_ok=True)
+    (udir / "canonical.db").write_text("db", encoding="utf-8")
+    (udir / "trust").mkdir(exist_ok=True)
+    (udir / _TAG_FILENAME).write_text("a" * 64, encoding="utf-8")
+    reader_client.search("hello", "shared_u", top_k=5)
+    live_proto = state["clients"][-1]
+    assert live_proto.closed is False
+
+    def fake_forget(cmd, *, input=None, **_kw):
+        assert live_proto.closed is True
+        plan = "d" * 64
+        if "--expected" not in cmd:
+            return subprocess.CompletedProcess(cmd, 0, stdout=f"targets=1 plan={plan}\n", stderr="")
+        return subprocess.CompletedProcess(cmd, 0, stdout=f"targets=1 plan={plan}\nrevoked\n", stderr="")
+
+    monkeypatch.setattr(subprocess, "run", fake_forget)
+    deleter_client.delete("shared_u")
+    assert live_proto.closed is True
+    reader_client.close()
+    deleter_client.close()
+
+
+def test_concurrent_lru_never_evicts_active_reader(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_bin = _make_fake_binary(tmp_path)
+    monkeypatch.setenv("SHILU_BINARY", str(fake_bin))
+    monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
+
+    barrier = threading.Barrier(5, timeout=10)
+    clients: list[object] = []
+    closed_while_reading: list[bool] = []
+
+    class FakeCapability:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    class FakeProto:
+        def __init__(self, binary, db, trust, *, allow, mode="serve", timeout=120):
+            self.closed = False
+            self.capabilities = {"domain_id": Path(db).parent.name}
+            clients.append(self)
+
+        def close(self):
+            self.closed = True
+
+    class FakeAdapter:
+        def __init__(self, proto, cap, *, domain_id, nav_port=None):
+            self.proto = proto
+
+        def read(self, question, **kw):
+            barrier.wait()
+            closed_while_reading.append(self.proto.closed)
+            return {"evidence": [{"w": 1, "revision": 1, "namespace": "file", "source": "s", "text": "ok"}]}
+
+    mod = types.SimpleNamespace(
+        Adapter=FakeAdapter,
+        LocalProtocolClient=FakeProto,
+        ReaderCapability=FakeCapability,
+        format_evidence_packet=lambda ev, **_kw: ev[0]["text"],
+    )
+    monkeypatch.setattr("client_factory.shilu_client._load_shilu_adapter", lambda: mod)
+
+    client = ShiluClient()
+    for i in range(5):
+        udir = client._user_store_dir(f"u{i}")
+        udir.mkdir(parents=True)
+        (udir / "canonical.db").write_text("db", encoding="utf-8")
+        (udir / "trust").mkdir()
+
+    errors: list[Exception] = []
+
+    def worker(i: int) -> None:
+        try:
+            assert client.search("q", f"u{i}", top_k=5) == ["ok"]
+        except Exception as exc:
+            errors.append(exc)
+
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(5)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=15)
+
+    assert not errors
+    assert closed_while_reading == [False] * 5
+    # After all 5 finish, idle eviction trims cache down to _MAX_CACHED_CLIENTS (4).
+    assert sum(1 for c in clients if c.closed) == 1
+    client.close()
+    assert all(c.closed for c in clients)
+
+
+def test_explicit_max_bytes_enforces_hard_ceiling(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_bin = _make_fake_binary(tmp_path)
+    monkeypatch.setenv("SHILU_BINARY", str(fake_bin))
+    monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
+    monkeypatch.setenv("SHILU_MAX_BYTES", "100")
+
+    weekday_flags: list[bool] = []
+
+    class FakeCapability:
+        def __init__(self, **kw):
+            self.__dict__.update(kw)
+
+    class FakeProto:
+        def __init__(self, *args, **kw):
+            self.capabilities = {"domain_id": "d"}
+
+        def close(self):
+            pass
+
+    class FakeAdapter:
+        def __init__(self, *args, **kw):
+            pass
+
+        def read(self, question, **kw):
+            assert kw["pack_max_bytes"] == 100
+            return {
+                "evidence": [
+                    {"w": i, "namespace": "file", "source": f"s{i}", "text": "x" * 40}
+                    for i in range(1, 5)
+                ],
+                "coverage_summary": {"exhausted": True, "shown_turns": 4, "shown_sources": 4, "omitted_by_budget": 0},
+            }
+
+    def fake_fmt(items, *, include_weekday=False, coverage=None):
+        weekday_flags.append(include_weekday)
+        return "\n".join(it["text"] for it in items)
+
+    mod = types.SimpleNamespace(
+        Adapter=FakeAdapter,
+        LocalProtocolClient=FakeProto,
+        ReaderCapability=FakeCapability,
+        format_evidence_packet=fake_fmt,
+    )
+    monkeypatch.setattr("client_factory.shilu_client._load_shilu_adapter", lambda: mod)
+
+    client = ShiluClient()
+    udir = client._user_store_dir("alice")
+    udir.mkdir(parents=True)
+    (udir / "canonical.db").write_text("db", encoding="utf-8")
+    (udir / "trust").mkdir()
+
+    hits = client.search("q", "alice", top_k=10)
+    assert len(hits) == 1
+    assert len(hits[0].encode("utf-8")) <= 100
+    assert weekday_flags and all(flag is False for flag in weekday_flags)
+    client.close()
+
+
+def test_delete_retry_succeeds_after_confirmed_forget_and_rmtree_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_bin = _make_fake_binary(tmp_path)
+    monkeypatch.setenv("SHILU_BINARY", str(fake_bin))
+    monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
+    monkeypatch.setenv("SHILU_READ_MODE", "cli")
+
+    client = ShiluClient()
+    udir = client._user_store_dir("alice")
+    udir.mkdir(parents=True)
+    (udir / "canonical.db").write_text("db", encoding="utf-8")
+    (udir / "trust").mkdir()
+    (udir / _TAG_FILENAME).write_text("a" * 64, encoding="utf-8")
+    sidecar = udir / _SIDECAR_DIRNAME
+    sidecar.mkdir()
+    (sidecar / "base_e0.npz").write_bytes(b"sidecar")
+
+    erased = {"done": False, "forget_calls": 0, "verify_calls": 0}
+
+    def fake_run(cmd, *, input=None, **_kw):
+        subcmd = cmd[cmd.index("--allow") + 2]
+        if subcmd == "forget":
+            erased["forget_calls"] += 1
+            if erased["done"]:
+                return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="Error: no live target")
+            plan = "e" * 64
+            if "--expected" not in cmd:
+                return subprocess.CompletedProcess(cmd, 0, stdout=f"targets=1 plan={plan}\n", stderr="")
+            erased["done"] = True
+            return subprocess.CompletedProcess(cmd, 0, stdout=f"targets=1 plan={plan}\nrevoked\n", stderr="")
+        if subcmd == "verify":
+            erased["verify_calls"] += 1
+            live = 0 if erased["done"] else 1
+            return subprocess.CompletedProcess(cmd, 0, stdout=f"PASS seq=2 live={live} erased=1\n", stderr="")
+        raise AssertionError(subcmd)
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    real_rmtree = __import__("shutil").rmtree
+    fail_once = {"armed": True}
+
+    def flaky_rmtree(path, *args, **kw):
+        if Path(path) == udir and fail_once["armed"]:
+            fail_once["armed"] = False
+            raise OSError("simulated busy directory")
+        return real_rmtree(path, *args, **kw)
+
+    monkeypatch.setattr("shutil.rmtree", flaky_rmtree)
+
+    # First attempt: forget succeeds, sidecar purged, receipt persisted, rmtree fails.
+    with pytest.raises(OSError, match="simulated busy directory"):
+        client.delete("alice")
+    assert not sidecar.exists()
+    assert (udir / _ERASED_FILENAME).is_file()
+    assert erased["forget_calls"] == 2
+
+    # Second attempt: verified receipt + verify live=0 skips forget and finishes cleanup.
+    client.delete("alice")
+    assert not udir.exists()
+    assert erased["forget_calls"] == 2
+    assert erased["verify_calls"] == 1
+
+    # Forged receipt when store still has live=1 MUST fail closed and still run forget.
+    udir2 = client._user_store_dir("bob")
+    udir2.mkdir(parents=True)
+    (udir2 / "canonical.db").write_text("db", encoding="utf-8")
+    (udir2 / "trust").mkdir()
+    (udir2 / _TAG_FILENAME).write_text("b" * 64, encoding="utf-8")
+    (udir2 / _ERASED_FILENAME).write_text(
+        json.dumps({"logical_tag": "b" * 64, "plan": "f" * 64}), encoding="utf-8"
+    )
+    erased["done"] = False
+    client.delete("bob")
+    assert not udir2.exists()
+    assert erased["forget_calls"] == 4  # did NOT skip forget when live=1
 
 
 def test_add_search_delete_and_user_isolation_cli_mode_offline(
