@@ -32,13 +32,13 @@ Configurable environment variables:
     SHILU_READ_WHOLE_IF_FITS - ``1`` (default) or ``0`` for lossless <=256 KiB /
                                <=4,000-witness whole-store reads when eligible
     SHILU_DEEP_READ          - ``1`` (default) or ``0`` for implicit deep-read
-                               packing up to ``min(128 KiB, window * 2)`` when
+                               packing up to ``min(64 KiB, window * 2)`` when
                                a store exceeds the whole-read threshold
                                (requires ``SHILU_COVERAGE_FIRST=1``)
     SHILU_MAX_BYTES          - Optional explicit byte cap (1..65536) in
                                ``adapter`` mode (not applied in bare ``cli``
                                mode). Leave unset to preserve the default
-                               16 KiB / 128 KiB deep-read / <=256 KiB whole-read
+                               16 KiB / 64 KiB deep-read / <=256 KiB whole-read
                                budgets.
     SHILU_MAX_OPEN_LEN       - Byte window size per ``shilu open`` call in ``cli``
                                mode (default: ``4096``)
@@ -626,7 +626,10 @@ class ShiluClient:
                 "session_thread": session_thread,
                 "turn_id": turn_id,
                 "source_order": idx,
-                "date_precision": "second" if base_us > 0 else "unknown",
+                "date_precision": (
+                    "day" if (base_us > 0 and base_us % 86_400_000_000 == 0)
+                    else ("second" if base_us > 0 else "unknown")
+                ),
             }
             if prev_turn_id is not None:
                 private_meta["prev_turn"] = prev_turn_id
@@ -675,9 +678,9 @@ class ShiluClient:
         evidence: list[dict[str, Any]],
         coverage: dict[str, Any] | None,
     ) -> str:
-        # When an explicit SHILU_MAX_BYTES cap is set, match Adapter.read's exact
-        # weekday-free header format and enforce a hard UTF-8 byte ceiling.
-        include_weekday = self.max_bytes is None
+        # Always keep weekday names in formatted headers; the loop below enforces
+        # the exact hard UTF-8 byte ceiling when SHILU_MAX_BYTES is set.
+        include_weekday = True
         items = list(evidence)
         cov = dict(coverage) if isinstance(coverage, dict) else coverage
         while items:

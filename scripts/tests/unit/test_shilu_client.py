@@ -779,7 +779,7 @@ def test_explicit_max_bytes_enforces_hard_ceiling(
     hits = client.search("q", "alice", top_k=10)
     assert len(hits) == 1
     assert len(hits[0].encode("utf-8")) <= 100
-    assert weekday_flags and all(flag is False for flag in weekday_flags)
+    assert weekday_flags and all(flag is True for flag in weekday_flags)
     client.close()
 
 
