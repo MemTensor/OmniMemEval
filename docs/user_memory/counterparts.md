@@ -6,10 +6,15 @@ Counterparts does not index raw turns. In normal use the assistant it serves wri
 a sealed Claude call plays that assistant. At `add`, that writer reads each session once and writes
 memories (each dated, with its status and source session) through the product's own write path. Every
 memory is embedded by the package's local static embedding model (`potion-base-8M`). `search` is the
-product's own `recall` tool in `facts` mode, called in process with no generative model.
+product's own `recall` tool in `facts` mode, called in process with no generative model. On LongMemEval-S only, a Claude model
+also reads that result and may ask `recall` again: see [Second search](#second-search-longmemeval-s).
 
-The writer is a generative model that reads every session during the run. The reported rows used
-`claude-opus-5-5`, not the recommended memory-service model: see [Writer model](#writer-model).
+The writer is a generative model that reads every session during the run. All four rows used
+`claude-opus-5-6`, not the recommended memory-service model: see [Writer model](#writer-model). The LoCoMo and LongMemEval-S rows are also
+answered by `claude-opus-5-6`; BEAM and HaluMem are answered by the standard `gpt-4.1-mini-2025-04-14`. The current rows are described in
+[LoCoMo run, 2026-12-23](#locomo-run-2026-12-23), [BEAM 100K and HaluMem runs, 2026-12-23](#beam-100k-and-halumem-runs-2026-12-23) and
+[LongMemEval-S run, 2026-12-28](#longmemeval-s-run-2026-12-28).
+The other sections describe our earlier runs of 2026-12-10 and 12-11 unless they say otherwise.
 Questions about the adapter or the runs: open an issue on the
 [bridge repository](https://github.com/mlapeter/counterparts-omnimemeval/issues).
 
@@ -38,14 +43,17 @@ Questions about the adapter or the runs: open an issue on the
 - HaluMem (`COUNTERPARTS_WRITER=beam`, with the person lines): one store per user. Each session is one
   `add` under its own session key and time, read by the same writer (the persona with an assistant) as one
   day, in parts of 24,000 characters.
-- BEAM and HaluMem searches go through `generic_text_search` (`search_helpers.py`). LongMemEval and PersonaMem v2 were not
-  evaluated for this submission; no rows are reported for them.
+- LongMemEval-S (`COUNTERPARTS_WRITER=lme`): one store per question. Its haystack sessions go in time order (`lme_ingestion.py` and `lme_streaming.py` sort them for this
+  adapter; ties keep dataset order), each one `add` at its own date, read by BEAM's writer in one call. `search` also passes the question's date, which the
+  bridge uses as the clock.
+- Searches go through `counterparts_search` (`search_helpers.py`), which is `generic_text_search` plus the question's date; the client sends that date in
+  LongMemEval mode only. PersonaMem v2 was not evaluated; no row is reported for it.
 
 ## Writer model
 
 The [recommended memory-service model](./results.md#evaluation-setup) is `gpt-4.1-mini-2025-04-14`.
 Counterparts has no extraction model of its own: the writer is the assistant the memory serves, in our
-users' case a Claude model. The reported runs used `claude-opus-5-5`, requested through Claude Code's
+users' case a Claude model. The current rows (2026-12-23) used `claude-opus-5-6`; the earlier runs used `claude-opus-5-5`. Both were requested through Claude Code's
 print mode (`claude -p`, signed in to a Claude subscription), sealed: no tools, no settings or hooks, no MCP
 servers, no session persistence. The bridge also sets `MAX_THINKING_TOKENS=0`, but Claude Opus 5.5 does not
 run with thinking disabled: a check by the run author on 2026-12-15 with the two Claude Code versions the runs used showed
@@ -80,7 +88,8 @@ are not claimed to give identical writes.
    ```
 
    Each tag is the bridge exactly as one reported run used it: `om17-locomo`, `om19-beam-100k`,
-   `om21-halumem-medium`. Reproduce a run on its own tag.
+   `om21-halumem-medium`. Reproduce a run on its own tag. The 2026-12-23 runs have their own tags, on npm `counterparts` 0.4.12, and the
+   LongMemEval-S run has `om40-longmemeval-s`, on 0.4.13.
 3. For HaluMem, build the owner-names map (each user's name from the dataset's persona) with the bridge's
    script; see [Person lines](#person-lines-halumem).
 4. Copy the template and fill in the bridge and store paths, uncommenting the block of the benchmark you
@@ -89,6 +98,8 @@ are not claimed to give identical writes.
    ```bash
    cp env_examples/.env.counterparts .env.counterparts
    ```
+
+The table is for the 2026-12-10 and 12-11 runs. The 2026-12-23 BEAM and HaluMem runs changed only `COUNTERPARTS_WRITER_MODEL`, to `claude-opus-5-6`.
 
 | Setting | LoCoMo run | BEAM 100K run | HaluMem run | Default |
 |---|---|---|---|---|
@@ -108,14 +119,14 @@ are not claimed to give identical writes.
 sees each new memory beside its nearest stored neighbours and may mark an older memory as replaced by a
 newer one through the product's own `settleContradiction`, only between memories shown together.
 
-| Live writes | BEAM 100K run | HaluMem run |
-|---|---:|---:|
-| Parts written | 603 | 1,441 |
-| Settle passes (failed, skipped) | 602 (0, 1) | 1,441 (0, 0) |
-| Settles proposed / applied | 410 / 134 | 763 / 285 |
-| Proposed settles refused: pair not shown together | 271 | 478 |
-| Proposed settles refused by the product (`pending-date`) | 5 | 0 |
-| Memories with a due date | 450 | 9 |
+| Live writes | BEAM 100K, 12-10 | HaluMem, 12-11 | BEAM 100K, 12-23 | HaluMem, 12-23 |
+|---|---:|---:|---:|---:|
+| Parts written | 603 | 1,441 | 603 | 1,441 |
+| Settle passes (failed, skipped) | 602 (0, 1) | 1,441 (0, 0) | 603 (0, 0) | 1,441 (0, 0) |
+| Settles proposed / applied | 410 / 134 | 763 / 285 | 350 / 169 | 706 / 471 |
+| Proposed settles refused: pair not shown together | 271 | 478 | 176 | 235 |
+| Proposed settles refused by the product (`pending-date`) | 5 | 0 | 5 | 0 |
+| Memories with a due date | 450 | 9 | 511 | 11 |
 
 ### Person lines (HaluMem)
 
@@ -199,13 +210,172 @@ passed (its output is in the run records, `smoke/`).
 ./scripts/run_halumem_eval.sh --lib counterparts --env .env.counterparts --version my_run --variant medium --workers 1 --save-model-input 1
 ```
 
-with the BEAM or HaluMem block of the template uncommented for those runs. All other options were the
+with the BEAM or HaluMem block of the template uncommented for those runs. LongMemEval-S is under [its own run](#longmemeval-s-run-2026-12-28). All other options were the
 scripts' defaults; each run's `experiment_config.sh` is in the records.
+
+## LoCoMo run, 2026-12-23
+
+The LoCoMo row, **95.19 (1,466 of 1,540)**, is one full run with a fresh ingestion by Mike LaPeter (Counterparts). It replaces
+our 2026-12-10 row (90.97), whose description stays below.
+
+| | |
+|---|---|
+| Memory writing | `claude-opus-5-6` through `claude -p` (Claude Code 2.1.357 installed), same writer prompt as before (`82aefc278898`), at Claude Code's default effort (neither set nor recorded). 10 stores, 272 sessions, 3,020 memories |
+| Answers | `claude-opus-5-6` through `claude -p`, effort high, no tools, no memory. The harness's own answer prompt and code, unchanged, pointed at a small local address (`relay.py` in the records) that passes each request on with the system prompt "Answer the user's message." **`claude -p` has no temperature setting, so the harness's temperature 0 was not applied.** Every call reported `claude-opus-5-6`; no call was retried |
+| Judge | `gpt-4o-mini-2024-07-18` through the OpenAI API, the harness's own judge prompt and code |
+| Backend | npm `counterparts` 0.4.12, through the bridge at tag [`om32-locomo`](https://github.com/mlapeter/counterparts-omnimemeval/tree/om32-locomo): the code of `om17-locomo`, unchanged, with the newer package. The run used a package built from commit `e328c86e0727a881ecb0338f032c36c334d7cf89` before that release. It still carried the number 0.4.11, which the stores' `meta.json` shows; it is not the published 0.4.11; the records list every line that differs: the version, the changelog, and one fix in the step that erases a deleted memory, which the run never used (0 deletions). All 1,540 searches repeated on both packages were identical |
+| Harness | `f231d8c` with the same patch as our other runs. `TOPK=20`, `NUM_RUNS=1`, `LLM_WORKERS=6`; `--workers` 4 for the first 80 seconds, then 2, then 3 for the rest of ingestion, search and answers, and 4 for marking |
+| Coverage | 1,540 of 1,540 questions `success` at search, answer and judge; none failed, skipped or excluded |
+| Context Tokens | 6,227: 9,589,437 prompt tokens over 1,540 calls, as Claude Code reports them. That includes about 600 tokens Claude Code adds to every call (a one-line test prompt counted 621), and Claude's tokenizer differs, so it is not comparable token for token with our earlier 3,868; the prompts are about 2% longer in characters |
+
+Single-Hop 814/841 (96.79), Multi-Hop 263/282 (93.26), Temporal 298/321 (92.83), Open-Domain 91/96 (94.79).
+
+- **Where the gain comes from.** The same answer model on the saved searches of our 2026-12-10 run also scored 95.19 (gpt-4.1-mini
+  scored 92.08 on them with the dated model). So the gain is mostly the answer model, not better memories.
+- **How the answer model was chosen.** On these same questions, earlier the same day, by that replay. We also tried it on saved
+  searches of BEAM 100K and HaluMem, where it did not beat gpt-4.1-mini (BEAM 71.75 against 77.29; HaluMem about 83.1 against 86.79, estimated from a sample); those rows are answered by gpt-4.1-mini.
+- **A later experiment.** We searched and answered these same memories once more with an unreleased build, planned before this score was known. It scored 95.45 (1,470 of 1,540) and is not used for the row.
+- **Interruptions.** Two planned stops during ingestion, to change the number of workers. Sessions under way finished, new ones were
+  refused until the restart (398 "held" errors in the run log), and each session was written once, in date order.
+
+The [run records](https://github.com/mlapeter/counterparts-omnimemeval/releases/tag/omnimemeval-locomo-2026-12-23)
+(archive SHA-256 `653b8c9cb9a7b0c52f0b8d611c1ef6a1b90b696c0fe855808d497df4a9643959`) hold the harness's output, the stores' writer records, `relay.py` with a receipt per answer, and
+`recompute.py`, which recomputes these numbers. A complete rerun needs Claude for the writer and the answers.
+
+To reproduce: bridge tag `om32-locomo`, with `COUNTERPARTS_WRITER_MODEL=claude-opus-5-6`, `COUNTERPARTS_WRITER_TRANSPORT=claude-p`,
+`COUNTERPARTS_TIMEOUT=21600`, `COUNTERPARTS_REQUIRE_EXPLICIT_DIR=1`, `LLM_WORKERS=6`, `TOPK=20`, `ANSWER_MODEL=claude-opus-5-6`,
+`ANSWER_BASE_URL=http://127.0.0.1:8733/v1` and `EVAL_MODEL=gpt-4o-mini-2024-07-18` in `.env.counterparts`. Set the two paths at the top of
+`relay.py` (in the records, beside its `common.py`), then:
+
+```bash
+python3 relay.py 8733 receipts.jsonl &
+./scripts/run_locomo_eval.sh --lib counterparts --env .env.counterparts --version my_run --workers 3 --save-model-input 1
+```
+
+## BEAM 100K and HaluMem runs, 2026-12-23
+
+The BEAM 100K row, **76.67 +/- 32.43** (nugget, 400 questions), and the HaluMem Medium row, **87.91 (3,048 of 3,467)**, are one full run each,
+with a fresh ingestion, by Mike LaPeter (Counterparts). They replace our 75.93 (2026-12-10) and 86.79 (2026-12-11), whose description stays below.
+
+**How much these numbers show:**
+
+- **BEAM is first among the Reproduced Results by 0.29 (Maasv 76.38). That is inside noise:** the uncertainty of one 400-question mean is about +/- 3.2 (95%).
+  The same answer and judge models on our 2026-12-10 memories scored 77.29, so the new memories did not measurably help
+  (-0.62, 95% range -2.89 to +1.71 over questions). Against our earlier row the difference is +0.74 (-1.47 to +2.94), and that row also used another route to the answer model.
+- **HaluMem is second among the Reproduced Results, 26 answers behind EverOS (88.66).** The gain over our 86.79 is +1.12, with a 95% range of -0.21 to +2.47 over the 20 people
+  (better for 14, worse for 4), so it may be no gain. The writer model and the package (0.4.8 to 0.4.12) both changed; we can't say which one any gain comes from.
+- **With the recommended `gpt-4.1-mini-2025-04-14` as the writer, BEAM 100K scored 72.71** (2026-12-14, package 0.4.8), 4.58 below `claude-opus-5-5`'s memories with the same
+  answer and judge models. We have no full HaluMem run with that writer: only a one-user setup check on 2026-12-14, whose score we did not read.
+- **Every question had been seen** by our earlier development runs; see [Development on these questions](#development-on-these-questions).
+
+| | BEAM 100K | HaluMem Medium |
+|---|---|---|
+| Time (PST) | 12:03 to 13:29 | 14:01 to 17:08 |
+| Memory writing | `claude-opus-5-6` requested through `claude -p` (Claude Code 2.1.357 installed), at Claude Code's default effort (neither set nor recorded; nor were the model each call returned and any retries). The bridge still sets `MAX_THINKING_TOKENS=0`, but this model still thinks with it: in a check on 2026-12-23 it spent about 1,900 thinking tokens on a hard question with that setting (two of two calls). Same writer prompts as before: `07033ca143fd`, settle pass `f007fa7df96d` | the same; writer prompt `5771d091642d`, same owner-names map `5c8d8052a645` |
+| Stores | 20 stores, 90 sessions in 603 parts, 5,477 memories (3,834 before) | 20 stores, 1,387 sessions in 1,441 parts, 17,802 memories (9,941 before) |
+| Answers | `gpt-4.1-mini-2025-04-14` through the OpenAI API, the harness's own prompt and temperature | the same |
+| Judge | `gpt-4o-mini-2024-07-18` through the OpenAI API, the harness's own prompt and code | the same |
+| Adapter | bridge tag om32-beam-100k (`f18e51b`): the code of `om19-beam-100k`, unchanged, with npm `counterparts` 0.4.12 | bridge tag om32-halumem-medium (`558b748`): the code of `om21-halumem-medium`, unchanged, with npm `counterparts` 0.4.12 |
+| Harness | `f231d8c` with the same patch as our other runs. `TOPK=20`, `NUM_RUNS=1`, `LLM_WORKERS=10`, `--workers 4` at every stage (2 before) | the same (`--workers` was 1 before) |
+| Coverage | 400 of 400 `success` at search, answer and judge; none failed, skipped or excluded | 3,467 of 3,467, the same |
+| Context Tokens | 4,510: 1,804,198 prompt tokens over 1 call per question | 3,300: 11,442,320 prompt tokens over 1 call per question |
+| Interruptions | none: no pause and no restart | none: no pause and no restart |
+
+BEAM by question type (40 each): abstention 83.75, contradiction resolution 90.00, event ordering 33.75, information extraction 83.18,
+instruction following 93.12, knowledge update 72.50, multi-session reasoning 73.09, preference following 88.75, summarization 77.89, temporal reasoning 70.62.
+
+HaluMem: Basic Fact Recall 633/746 (84.85), Memory Boundary 782/828 (94.44), Memory Conflict 699/769 (90.90),
+Generalization & Application 626/746 (83.91), Multi-hop Inference 166/198 (83.84), Dynamic Update 142/180 (78.89).
+
+- **The package.** As for LoCoMo, the runs used a package built from commit `e328c86e0727a881ecb0338f032c36c334d7cf89` before the 0.4.12 release. It still
+  carried the number 0.4.11, which the stores' `meta.json` shows; it is not the published 0.4.11. The records list every line that differs: the version, the changelog, and one fix in the step that erases a deleted
+  memory, which the runs never used (0 deletions). Every search of both runs was repeated with both packages: all 400 and all 3,467 were identical. The memories were not written again with 0.4.12.
+- **How the answer model was chosen.** On these same questions, earlier the same day: `claude-opus-5-6` did not beat gpt-4.1-mini on saved searches of either board, with the
+  harness's prompt or with a short added instruction (the runs are in the lists [below](#development-on-these-questions)).
+- **A later experiment.** We searched and answered the BEAM memories once more with an unreleased build, planned before this score was known. It scored 76.28 and is not used for the row.
+
+The [run records](https://github.com/mlapeter/counterparts-omnimemeval/releases/tag/omnimemeval-beam-halumem-2026-12-23)
+(archive SHA-256 `1ea741dd31607f901d1826a01a8cd5a01fab2fd9719f7bcb4b855620aadf6511`) hold the harness's output, the stores' writer records, the marks of the earlier runs compared here, and
+`recompute.py`, which recomputes these scores, categories and comparisons. They include benchmark text: BEAM is CC BY-SA 4.0 and HaluMem CC BY-NC-ND 4.0
+(records for non-commercial use with attribution, to check these results). A complete rerun needs Claude for the writer.
+
+To reproduce: the run's bridge tag, the BEAM or HaluMem block of the template, `COUNTERPARTS_WRITER_MODEL=claude-opus-5-6`, `LLM_WORKERS=10`, `TOPK=20`, and for HaluMem the
+[owner-names map](#person-lines-halumem), then:
+
+```bash
+./scripts/run_beam_eval.sh    --lib counterparts --env .env.counterparts --version my_run --scale 100k --workers 4 --save-model-input 1
+./scripts/run_halumem_eval.sh --lib counterparts --env .env.counterparts --version my_run --variant medium --workers 4 --save-model-input 1
+```
+
+## LongMemEval-S run, 2026-12-28
+
+The LongMemEval-S row, **98.40 (492 of 500)**, is one full run by Mike LaPeter (Counterparts), our first full run on this benchmark in this harness.
+
+**How much this number shows:**
+
+- **It is not a comparison of memory systems alone.** `claude-opus-5-6` wrote the memories, made the second searches and answered. On the 273 questions we
+  tuned on, the same memories with one search scored 236, 239 and 240 when the recommended `gpt-4.1-mini-2025-04-14` answered, 259 when `claude-opus-5-6`
+  answered, and 266 (of 272), 270 and, in this run, 268 with the second search added. We have no LongMemEval-S run written by the recommended memory model.
+- **The setup was tuned on 273 of these 500 questions** (the dataset's first 273: all single-session-user, multi-session and preference questions and 40 temporal ones).
+  This run got 268 of them (98.17), and 224 of the other 227 (98.68).
+- **The other 227 are not a clean held-out set.** Their questions were not searched, answered or read in this round of tuning (December 26 to 28); one count of replaced memories
+  covered some of their stores, without the questions. But our own harness ran all 500
+  questions several times in October 2026, we read some of the misses then, and the writer prompt comes from that time.
+- One run has noise: the same setup gave 266 of 272, 270 and 268 on the same 273 questions.
+
+| | |
+|---|---|
+| Memory writing | `claude-opus-5-6` requested through `claude -p`, at Claude Code's default effort (neither set nor recorded), with BEAM's writer prompt (`3f68df3491a1`), no settle pass and no due dates. Each haystack session is one `add` at its own date, in time order. 500 stores, 23,867 sessions, 162,909 memories |
+| Search | `recall` as in our other runs (`TOPK=20`, the question's date as the clock), then the [second search](#second-search-longmemeval-s): on 208 of the 500 questions, 576 searches in all |
+| Answers | `claude-opus-5-6` through `claude -p`, effort high, no tools, no memory: the harness's own answer prompt and code, unchanged, pointed at a small local address (`relay.py` in the records), as in our [LoCoMo run](#locomo-run-2026-12-23). **`claude -p` has no temperature setting, so the harness's was not applied.** Every call reported `claude-opus-5-6`; no call was retried |
+| Judge | `gpt-4o-mini-2024-07-18` through the OpenAI API, the harness's own judge prompt and code, one mark per question |
+| Backend | Searched with npm `counterparts` 0.4.13, through the bridge at tag [`om40-longmemeval-s`](https://github.com/mlapeter/counterparts-omnimemeval/tree/om40-longmemeval-s). The memories had been written with the same package as our 2026-12-23 runs (built from commit `e328c86e0727a881ecb0338f032c36c334d7cf89`, numbered 0.4.11, one fix before 0.4.12); they were not written again with 0.4.13 |
+| Harness | `f231d8c` with the same patch as our other runs, which already carried the LongMemEval support this page's adapter now has. `TOPK=20`, `NUM_RUNS=1`, `LLM_WORKERS=6`, `--workers 6` (6, then 8, while writing) |
+| Data | `longmemeval_s_cleaned.json`, SHA-256 `d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442`, all 500 questions, answer keys unmodified |
+| Coverage | 500 of 500 `success` at search, answer and judge; none failed, skipped or excluded |
+| Context Tokens | 8,757: 4,378,442 prompt tokens over 500 answer calls, as Claude Code reports them, including about 600 tokens it adds to every call. **The second search's own call is not in that number**: on every question a model also reads the first result, about 5,400 tokens judging by the answer prompts without a second search. Its real token counts were not kept |
+
+Single-session user 69/70 (98.57), single-session assistant 56/56 (100), single-session preference 30/30 (100), temporal reasoning 130/133 (97.74),
+multi-session 130/133 (97.74), knowledge update 77/78 (98.72).
+
+- **When.** Memories were written on December 23, 26 and 27, 2026, with pauses for our Claude usage limit, a laptop off wall power and changes of worker count.
+  At each pause, sessions under way finished and new ones were refused; every session was written once. Search, answers and marks took 11 minutes on
+  December 28, without a pause or a retried step.
+- **Copies.** The run searched copies of the stores. While the later stores were still being written, copies of the first 273 were used for the development runs
+  below. Nothing about the writing changed because of them.
+- **Declared first.** The setup, the rule that this one run is the number whatever it is, and an expected range (95.5 to 98) were written down on December 27, before the
+  writing finished (in our private log, not committed beforehand).
+- **The adapter as submitted.** The LongMemEval support in this repository differs from the patch that ran only as described under
+  [Harness commit and adapter](#harness-commit-and-adapter). For all 23,867 sessions and 500 questions both send the bridge identical requests, and the submitted adapter with
+  the tagged bridge finds the same first result on all 500.
+
+The [run records](https://github.com/mlapeter/counterparts-omnimemeval/releases/tag/omnimemeval-longmemeval-s-2026-12-28)
+(archive SHA-256 `3d056d93ce12b5937864a06f8c849a0c690cbb4bf6fea574a7a813808b75d02a`) hold the harness's output, a receipt per answer, the stores' writer records, hashes of the adapter, package and harness files that ran, the marks of the development runs, and
+`recompute.py`, which recomputes these numbers. A complete rerun needs Claude for the writer, the second search and the answers.
+
+To reproduce: bridge tag `om40-longmemeval-s`, the LongMemEval block of the template, `LLM_WORKERS=6`, `TOPK=20`, `ANSWER_MODEL=claude-opus-5-6`,
+`ANSWER_BASE_URL=http://127.0.0.1:8656/v1` and `EVAL_MODEL=gpt-4o-mini-2024-07-18` in `.env.counterparts`. Set the two paths at the top of `relay.py`
+(in the records, beside its `common.py`), then:
+
+```bash
+python3 relay.py 8656 receipts.jsonl &
+./scripts/run_lme_eval.sh --lib counterparts --env .env.counterparts --version my_run --workers 6 --save-model-input 1
+```
+
+### Second search (LongMemEval-S)
+
+A live assistant that finds something missing asks its memory again. With `COUNTERPARTS_SEARCH_AGAIN=3` the bridge does the same: after the first `recall`,
+`COUNTERPARTS_SEARCH_MODEL` (`claude-opus-5-6`, through `claude -p`, effort high, no tools) reads the question, its date and that result, and may ask up to
+3 more recall questions, once. Each answer (10 results) is added below, under the question asked. The prompt is the same for every question (`src/again.ts` in the bridge); the
+model sees no question type, no answer and nothing about the benchmark. If a reply can't be read it is asked for again, twice at most, and then the search fails.
+
+This is a benchmark adapter feature, off by default. It is not part of the `counterparts` package, whose `recall` makes no model call. Our other rows were run without it. It needs Claude Code even when
+the writer uses the `api` transport.
 
 ## Result provenance
 
-The Counterparts rows under **Reproduced Results** linked from the [results overview](./results.md) were
-produced by Mike LaPeter (Counterparts): LoCoMo and BEAM 100K on 2026-12-10, HaluMem Medium on 2026-12-11.
+This section covers our earlier rows: BEAM 100K and LoCoMo (2026-12-10) and HaluMem Medium (2026-12-11), all produced by Mike LaPeter
+(Counterparts). The current rows are described above: [LoCoMo](#locomo-run-2026-12-23), [BEAM 100K and HaluMem](#beam-100k-and-halumem-runs-2026-12-23), [LongMemEval-S](#longmemeval-s-run-2026-12-28).
 Each cell is one full run with a fresh ingestion. Each run was declared in our run log before it started,
 with the rule that its number is the submitted row whatever it is; no run was repeated.
 
@@ -260,7 +430,11 @@ complete rerun also needs a Claude subscription or Anthropic API access for the 
 
 ### Harness commit and adapter
 
-`main` has one commit after `f231d8c`, a documentation change (`a019814`); no harness code differs. The
+**LongMemEval support (added 2026-12-28).** The runs' patch carried it from the start and the first submission left it out; it is now in the adapter as it ran: sessions
+in time order, the question's date passed to the bridge in LongMemEval mode, and `counterparts_search` in place of `generic_text_search`. LoCoMo, BEAM and HaluMem still send
+the query only. The rest of this section describes the first submission.
+
+When the adapter was submitted, `main` had one commit after `f231d8c`, a documentation change (`a019814`); no harness code differed. The
 adapter in this PR differs from the patch the runs used in four ways that do not change what is stored or
 searched for these ids: user ids are now validated instead of mapped (every id in the three runs was
 already its own directory name, so the store paths are unchanged); `counterparts` is listed among the
@@ -308,14 +482,14 @@ results are in the [run records](https://github.com/mlapeter/counterparts-omnime
 
 ### Development on these questions
 
-Counterparts was developed with these benchmarks. LoCoMo, BEAM and HaluMem have no development split,
-and every reported number is on questions that earlier runs had seen. After runs, missed questions were
+Counterparts was developed with these benchmarks. LoCoMo, BEAM and HaluMem have no development split, and we used
+LongMemEval-S's questions too; every reported number is on questions that earlier runs had seen. After runs, missed questions were
 read and sorted by cause; product changes released in 0.4.5 through 0.4.8 (among them time-window reading
-and whole memories in recall) and the bridge's live writes and person lines came from those reads. These
+and whole memories in recall), some recall fixes since then, and the bridge's live writes and person lines came from those reads. These
 scores are therefore not independent held-out estimates.
 
 Earlier runs in this harness ("answer-only" re-runs search, answer and judge on an earlier run's stores;
-the writer is Claude Haiku 5.5 through 0.4.3, Claude Opus 5.5 from 0.4.7):
+the writer is Claude Haiku 5.5 through 0.4.3, Claude Opus 5.5 from 0.4.7, unless the row says otherwise; answers are by gpt-4.1-mini unless the row says otherwise):
 
 **LoCoMo** (1,540 questions unless noted)
 
@@ -326,7 +500,14 @@ the writer is Claude Haiku 5.5 through 0.4.3, Claude Opus 5.5 from 0.4.7):
 | 12-01 | answer-only on those stores: rerun; two unreleased recall builds | 0.4.3; PR builds | Haiku | 87.60; 88.38, 88.51 |
 | 12-10 | full | 0.4.7 | Opus | 90.45 |
 | 12-10 | answer-only on those stores: rerun; unreleased builds (x2 each) | 0.4.7; master builds | Opus | 90.19; 90.26, 90.39; 91.75, 91.36 |
-| 12-10 | **reported row**, full | 0.4.8 | Opus | **90.97** |
+| 12-10 | reported row until 2026-12-23, full | 0.4.8 | Opus | 90.97 |
+| 12-14 | that run's answer and judge stages again, dated OpenAI models | 0.4.8 | Opus | 92.08 |
+| 12-14 | full, written by `gpt-4.1-mini-2025-04-14`, dated OpenAI models | 0.4.8 | gpt-4.1-mini | 87.40 |
+| 12-15 | answer-only on those stores: top-k 30; unreleased build | 0.4.8; master build | gpt-4.1-mini | 87.66; 87.79 |
+| 12-15 | answer-only on the 12-10 Opus stores, unreleased build, dated models | master build | Opus | 91.69 |
+| 12-23 | the 12-10 run's saved searches answered by `claude-opus-5-6` | 0.4.8 | Opus | 95.19 |
+| 12-23 | **reported row**, full, written and answered by `claude-opus-5-6` | 0.4.12 | Opus 5.6 | **95.19** |
+| 12-23 | answer-only on those stores, unreleased build, answered by `claude-opus-5-6` | master build plus one open change | Opus 5.6 | 95.45 |
 
 **BEAM 100K** (400 questions)
 
@@ -336,7 +517,15 @@ the writer is Claude Haiku 5.5 through 0.4.3, Claude Opus 5.5 from 0.4.7):
 | 12-03 | answer-only on those stores: rerun; 0.4.5 | 0.4.3; 0.4.5 | Haiku | 71.22; 72.26 |
 | 12-10 | full, live writes | 0.4.7 | Opus | 73.44 |
 | 12-10 | answer-only on those stores: rerun; unreleased build (x2) | 0.4.7; master build | Opus | 72.07; 73.82, 74.82 |
-| 12-10 | **reported row**, full, live writes | 0.4.8 | Opus | **75.93** |
+| 12-10 | reported row until 2026-12-23, full, live writes | 0.4.8 | Opus | 75.93 |
+| 12-11 | answer-only on that run's stores, 362 questions, dated OpenAI models: as they were (x3); with the settle pass's links withdrawn (x3) | 0.4.8 | Opus | 76.19, 76.36, 76.11; 76.10, 76.28, 76.26 |
+| 12-14 | answer-only on the 12-10 row's searches, dated OpenAI models | 0.4.8 | Opus | 77.29 |
+| 12-14 | full, written by `gpt-4.1-mini-2025-04-14`, dated OpenAI models | 0.4.8 | gpt-4.1-mini | 72.71 |
+| 12-15 | answer-only on the two 12-14 rows' stores, unreleased build | master build | Opus; gpt-4.1-mini | 77.35; 71.82 |
+| 12-23 | the 12-10 row's saved searches answered by `claude-opus-5-6` | 0.4.8 | Opus | 71.75 |
+| 12-23 | the same with a short added answer instruction, 200 of the questions (gpt-4.1-mini without it: 78.01 on those) | 0.4.8 | Opus | 76.16 |
+| 12-23 | **reported row**, full, live writes, dated OpenAI models | 0.4.12 | Opus 5.6 | **76.67** |
+| 12-23 | answer-only on those stores, unreleased build, dated OpenAI models | master build plus one open change | Opus 5.6 | 76.28 |
 
 **HaluMem Medium** (3,467 questions)
 
@@ -346,13 +535,39 @@ the writer is Claude Haiku 5.5 through 0.4.3, Claude Opus 5.5 from 0.4.7):
 | 12-02 | answer-only on those stores, unreleased recall build | PR build | Haiku | 81.66 |
 | 12-10 | full, live writes and person lines | 0.4.7 | Opus | 85.46 |
 | 12-11 | answer-only on those stores (x2 each) | 0.4.7; 0.4.8 | Opus | 85.72, 85.46; 86.44, 86.70 |
-| 12-11 | **reported row**, full, live writes and person lines | 0.4.8 | Opus | **86.79** |
+| 12-11 | reported row until 2026-12-23, full, live writes and person lines | 0.4.8 | Opus | 86.79 |
+| 12-23 | that run's saved searches answered by `claude-opus-5-6`: its 458 misses and 300 of its right answers | 0.4.8 | Opus | about 83.1 (estimate) |
+| 12-23 | the same with a short added answer instruction, 1,710 of the questions (gpt-4.1-mini without it: 85.61 on those) | 0.4.8 | Opus | 85.38 |
+| 12-23 | **reported row**, full, live writes and person lines | 0.4.12 | Opus 5.6 | **87.91** |
+| 12-27 | Dynamic Update questions only (180), those stores, unreleased build, answered by `claude-opus-5-6`: one search; with the second search | master build | Opus 5.6 | 76.67; 83.33 |
 
-Each reported row is the first full run on the released package it names; it was declared before it ran
-and is not the best of several. One-conversation and one-user smoke runs, used only to check a setup, are
+There is no full HaluMem run written by `gpt-4.1-mini-2025-04-14`.
+
+**LongMemEval-S**, people 0-272 only (273 questions) unless noted; all on copies of the reported run's stores, dated OpenAI models
+
+| Date | Search | Answers | Right |
+|---|---|---|---:|
+| 12-26, 12-27 | as in 0.4.12, 20 results (x3) | gpt-4.1-mini | 232, 233, 235 |
+| 12-26 | a draft search change, not released: 20 results; 50 results | gpt-4.1-mini | 239; 240 |
+| 12-26 | as in 0.4.12, 20 results | Opus 5.6 | 252 |
+| 12-26 | that draft: 20 results; 50 results | Opus 5.6 | 261; 265 |
+| 12-27 | as in 0.4.13, 20 results (x3) | gpt-4.1-mini | 236, 239, 240 |
+| 12-27 | as in 0.4.13: 20 results; 50 results | Opus 5.6 | 259; 264 |
+| 12-27 | 20 results and the second search, made by a script (x2) | Opus 5.6 | 270, 270 |
+| 12-27 | the second search built into the bridge (one search failed on a stray comma, since forgiven) | Opus 5.6 | 266 of 272 |
+| 12-27 | the reported setup, second run | Opus 5.6 | 270 |
+| 12-28 | **reported row**, all 500 questions, 0.4.13 | Opus 5.6 | **492 of 500** |
+
+After these runs we read misses among the 273; the 0.4.13 change that keeps a time word in a question from hiding its topic, the second search and the choice of answer
+model came from that. Some of the 273 (five people, then seven) were also run several times to rehearse the reported run. In October 2026 our own harness, with other
+answer models and judges, ran all 500 questions several times (scores such as 440, 447, 452 and 462 right), and we read some of the misses.
+
+Each reported row is the first full run on the code of the package it names (for 2026-12-23, built just before its release);
+it was declared before it ran
+(the 2026-12-23 declarations were not committed beforehand; their times are the run author's record) and is not the best of several. One-conversation and one-user smoke runs, used only to check a setup, are
 not listed. BEAM 1M and 10M runs, on other data, are not listed.
 
-One re-evaluation of the reported runs bears on their answer path: on 2026-12-14 the answer and judge stages
+One re-evaluation of the 2026-12-10 runs bears on their answer path: on 2026-12-14 the answer and judge stages
 of the LoCoMo and BEAM runs were replayed on their own search results through the OpenAI API with the dated
-models (LoCoMo 92.08, BEAM 77.29). It was not used for any row; the submitted rows stay the registered
-OpenRouter runs. Its records are available on request.
+models (LoCoMo 92.08, BEAM 77.29). It was not used for any row, although its BEAM score is higher than the current row's. Its per-question BEAM marks are in the
+2026-12-23 records; the rest is available on request.

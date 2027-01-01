@@ -23,8 +23,8 @@ covered, 0.5 for partially covered, and 0.0 for incorrect or missing evidence.
 [Excellent](../excellent.md#result-provenance) and
 [Counterparts](../counterparts.md#result-provenance) rows are contributor-run.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
-Counterparts has no writer model of its own; its memories were written by `claude-opus-5-5` (the deployment's assistant), not the recommended `gpt-4.1-mini-2025-04-14`.
-Counterparts requested its answer and judge models through OpenRouter, the answer as the undated `openai/gpt-4.1-mini`; its dated revision is unconfirmed.
+Counterparts has no writer model of its own; its memories were written by `claude-opus-5-6` (the deployment's assistant), not the recommended `gpt-4.1-mini-2025-04-14`
+(with that writer it scored 72.71). It used the standard dated answer and judge models through OpenAI directly.
 See [run notes and limitations](../results.md#contributor-run-notes) before
 comparing these rows.
 
@@ -43,10 +43,10 @@ comparing these rows.
 | MemOS | cloud | 66.87 +/- 37.37 | 1,636 | 56.75 +/- 39.17 | 1,558 |
 | LCM-X | local/self-hosted | 71.84 +/- 34.86 | 11,926 | 63.32 +/- 40.02 | 9,625 |
 | Maasv | local/self-hosted | 76.38 +/- 32.50 | 8,526 | 65.09 +/- 38.85 | 8,656 |
-| cachly | local/self-hosted | 73.04 +/- 34.94 | 5,189 | - | - |
+| cachly | local/self-hosted | 75.70 +/- 32.84 | 6,597 | - | - |
 | ThreadAtlas | local/self-hosted | 73.12 +/- 34.41 | 5,664 | - | - |
 | Excellent | local | 75.88 +/- 33.82 | 22,372 | 62.87 +/- 39.23 | 25,137 |
-| Counterparts | local/self-hosted | 75.93 +/- 33.63 | 4,463 | - | - |
+| Counterparts | local/self-hosted | 76.67 +/- 32.43 | 4,510 | - | - |
 | AI-Memory-Book | local | 75.90 +/- 30.55 | 13,353 | 68.29 +/- 36.22 | 26,540 |
 
 [AI-Memory-Book](../aimemorybook.md#beam-selection) reports its complete
@@ -59,17 +59,24 @@ The LCM-X 10M cell is a single contributor run (200 questions, 2026-10-22); the
 +/- figure is the per-question standard deviation printed by the harness. See
 [LCM-X BEAM 10M run](../lcmx.md#beam-10m-run-2026-10-22).
 
-The cachly 100K cell is a single contributor run (400 questions, 2026-11-13).
-cachly's four earlier BEAM 100K runs (70.28 to 72.52) are listed in
-[cachly BEAM 100K provenance](../cachly.md#beam-100k).
+The cachly 100K cell is a single contributor run (400 questions, 2026-12-28);
+the +/- figure is the per-question standard deviation printed by the harness.
+Context Tokens is 2,638,979 answer prompt tokens / 400 calls, rounded to 6,597.
+The run of 2026-11-13 (73.04, 5,189 tokens) and its four predecessors (70.28 to
+72.52) are listed in [cachly BEAM 100K provenance](../cachly.md#beam-100k); the
+settings of the 2026-12-28 run and the internal runs in between are in
+[cachly 2026-12-28 run](../cachly.md#2026-12-28-run).
 
 The ThreadAtlas 100K cell is a single contributor run (400 questions,
 2026-11-16); the +/- figure is the per-question standard deviation printed by
 the harness. See [ThreadAtlas result provenance](../threadatlas.md#result-provenance).
 
 The Counterparts 100K cell is a single contributor run (400 questions,
-2026-12-10); the +/- figure is the per-question standard deviation printed by
-the harness. Earlier BEAM 100K runs are listed in
+2026-12-23); the +/- figure is the per-question standard deviation printed by
+the harness. Its lead over Maasv (0.29) is inside the noise of a single run, and the
+same answer model on Counterparts' 2026-12-10 memories scored 77.29. It replaces an
+earlier 75.93. See [the run](../counterparts.md#beam-100k-and-halumem-runs-2026-12-23).
+Earlier BEAM 100K runs are listed in
 [Counterparts development runs](../counterparts.md#development-on-these-questions).
 
 ## Published Reference Results

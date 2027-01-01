@@ -66,7 +66,8 @@ and LLM settings.
 | `.env.counterparts` | [Counterparts setup and run configuration](../docs/user_memory/counterparts.md) |
 | `.env.aimemorybook` | [AI-Memory-Book setup and run configuration](../docs/user_memory/aimemorybook.md) |
 | `.env.loom` | [ClickHouse Loom setup and run configuration](../docs/user_memory/loom.md) |
-| `.env.shilu` | [Shilu setup and run configuration](../docs/user_memory/shilu.md) |
+| `.env.kyb` | [KYB setup and run configuration](../docs/user_memory/kyb.md) / [中文](../docs/user_memory/kyb_zh.md) |
+| `.env.shilu` | [Shilu setup and run configuration](../docs/user_memory/shilu.md) / [中文](../docs/user_memory/shilu_zh.md) |
 | `.env.agent` | Agent Memory Evaluation / AgentBench |
 | `.env.agent.loom` | ClickHouse Loom settings for Agent Memory Evaluation (pass with `--env`) |
 

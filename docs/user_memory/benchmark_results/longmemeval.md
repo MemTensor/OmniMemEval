@@ -21,8 +21,13 @@ questions; it is not the unweighted mean of the six category percentages.
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
 [cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance),
-[CPersona](../cpersona.md#result-provenance), [Excellent](../excellent.md#result-provenance) and
+[CPersona](../cpersona.md#result-provenance), [Excellent](../excellent.md#result-provenance),
+[Counterparts](../counterparts.md#longmemeval-s-run-2026-12-28) and
 [AI-Memory-Book](../aimemorybook.md#result-provenance) rows are contributor-run.
+Counterparts uses `claude-opus-5-6` to write its memories, to search a second time and to answer
+(high effort, no temperature setting), not the recommended models. It was tuned on 273 of these
+500 questions, and earlier development runs had covered all 500. Its Context Tokens leave out the
+second search's own model call.
 AI-Memory-Book uses a different answer model and prompt (gpt-6.2-sol high),
 a larger history budget and a public split used for development.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
@@ -48,11 +53,22 @@ comparing these rows.
 | MemOS | cloud | 100.00 | 100.00 | 100.00 | 89.47 | 78.95 | 84.62 | 89.20 | 4,151 |
 | LCM-X | local/self-hosted | 95.71 | 94.64 | 96.67 | 85.71 | 75.19 | 92.31 | 87.00 | 5,164 |
 | Maasv | local/self-hosted | 98.57 | 98.21 | 93.33 | 89.47 | 86.47 | 89.74 | 91.20 | 3,999 |
-| cachly | local/self-hosted | 100.00 | 98.21 | 86.67 | 87.97 | 83.46 | 88.46 | 89.60 | 4,564 |
+| cachly | local/self-hosted | 100.00 | 98.21 | 93.33 | 88.72 | 84.96 | 87.18 | 90.40 | 6,371 |
 | ThreadAtlas | local/self-hosted | 100.00 | 96.43 | 93.33 | 84.21 | 77.44 | 87.18 | 87.00 | 4,351 |
 | CPersona | local/self-hosted | 97.14 | 94.64 | 96.67 | 86.47 | 85.71 | 88.46 | 89.60 | 4,262 |
 | Excellent | local | 95.71 | 98.21 | 80.00 | 78.95 | 76.69 | 84.62 | 83.80 | 25,247 |
+| Counterparts | local/self-hosted | 98.57 | 100.00 | 100.00 | 97.74 | 97.74 | 98.72 | 98.40 | 8,757 |
 | AI-Memory-Book | local | 100.00 | 100.00 | 96.67 | 96.24 | 90.23 | 98.72 | 96.00 | 13,381 |
+
+The cachly row is a single contributor run of 2026-12-28 (500 of 500 questions,
+no failed or skipped records). Context Tokens is 3,185,547 answer prompt tokens
+/ 500 calls, rounded to 6,371. It replaces the run of 2026-11-14 (89.60, 4,564
+tokens), which stays documented in
+[cachly earlier runs](../cachly.md#earlier-runs). The service build is
+published as a versioned binary package with its run configuration (the source
+is private); see [Run the 2026-12-28 service](../cachly.md#run-the-2026-12-28-service)
+to start it and [cachly 2026-12-28 run](../cachly.md#2026-12-28-run) for the
+settings, the tuning history and the records.
 
 ## Published Reference Results
 
@@ -73,3 +89,4 @@ budgets. They are not directly comparable to the reproduced results above.
 | ThreadAtlas | 100.00 | 96.43 | 86.67 | 83.46 | 79.70 | 89.74 | 87.40 | 4,332 | [ThreadAtlas run records](https://github.com/jhffmn82/threadatlas/tree/dff7388606c3979c410195e28ce0b59cf4faa97a/omnimemeval) (contributor-run, 500 questions; `gpt-5.6-luna` memory reading and prebuilt sessions from the original dataset; [methodology](../threadatlas.md#version-deployment-and-settings-of-the-reported-runs)) |
 | Lingshu Next | 97.14 | 78.57 | 40.00 | 66.92 | 54.89 | 85.90 | 70.60 | 3,840 | [Lingshu Next run records](https://github.com/Chenyueqiao1029/OmniMemEval/tree/ed5bd2003d5a1e39989cba85de95ceeaf17b83dd/artifacts/lingshu-next-longmemeval-s-cleaned-20261204) (contributor-run, 500 cleaned questions; DeepSeek V4 Pro answers, DeepSeek Flash judge) |
 | ClickHouse Loom | 97.14 | 100.00 | 100.00 | 96.99 | 91.73 | 100.00 | 96.60 | - | [ClickHouse Loom benchmarks](https://github.com/ClickHouse/loom/blob/adacde2df5880f1ae036360a05b1e3432912a510/docs/benchmarks/results.md#longmemeval-s) (all 500 cleaned questions; end-to-end `memory.ask` with `claude-opus-5-5` strong / `gpt-6-luna` cheap, extraction `gpt-6-luna`, official `gpt-4o-2024-08-06` judge; not a fixed-reader setup; fixed `gpt-5` top-200 external reader 92.00% with 98.6% Recall@30; artifacts in `bench/results/longmemeval_s.csv`) |
+| Cortex | 100.00 | 98.21 | 100.00 | 96.99 | 97.74 | 100.00 | 98.40 | - | [Algol score records](../cortex_reference/README.md#longmemeval-s) (all 500 cleaned S questions, used for development, Claude Sonnet reader and Claude Haiku judge) |
