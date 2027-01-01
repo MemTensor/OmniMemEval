@@ -1480,6 +1480,8 @@ def test_date_precision_preserves_exact_midnight_and_distinguishes_idempotency(
 
     cases = [
         ("2026-01-01", "day"),
+        ("20260101", "day"),
+        ("2026-W01-4", "day"),
         ("2026-01-01T00:00:00Z", "second"),
         ("2026-01-01T08:00:00+08:00", "second"),
         (1767225600, "second"),
@@ -1510,9 +1512,13 @@ def test_date_precision_preserves_exact_midnight_and_distinguishes_idempotency(
     try:
         client.add([{"role": "user", "content": "same text", "timestamp": "2026-01-01"}], "alice", session_key="s1")
         client.add([{"role": "user", "content": "same text", "timestamp": "2026-01-01T00:00:00Z"}], "alice", session_key="s1")
+        client.add([{"role": "user", "content": "same text", "timestamp": "2026-01-01T08:00:00+08:00"}], "alice", session_key="s1")
     finally:
         client.close()
-    assert len(captured) == 2
+    assert len(captured) == 3
     assert captured[0]["records"][0]["private_meta"]["date_precision"] == "day"
     assert captured[1]["records"][0]["private_meta"]["date_precision"] == "second"
     assert captured[0]["idempotency_key"] != captured[1]["idempotency_key"]
+    assert captured[0]["version"] == captured[0]["idempotency_key"]
+    assert captured[1]["version"] == captured[1]["idempotency_key"]
+    assert captured[1]["version"] == captured[2]["version"]

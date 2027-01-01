@@ -183,7 +183,7 @@ def _user_dir_name(user_id: str) -> str:
 
 
 _DATE_ONLY_RE = re.compile(
-    r"^(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4})$"
+    r"^(?:\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{8}|\d{4}-?W\d{2}-?[1-7]|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]{3,9}\.?,?\s+\d{4})$"
 )
 
 
@@ -673,6 +673,7 @@ class ShiluClient:
         pack_row: dict[str, Any] = {
             "namespace": self.namespace,
             "source": sess,
+            "version": idem_key,
             "idempotency_key": idem_key,
             "records": records,
         }
