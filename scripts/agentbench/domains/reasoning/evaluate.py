@@ -110,6 +110,17 @@ def filter_verifier_input(agent_output: str) -> str:
     return "\n".join(lines).strip()
 
 
+# The reply opens with its verdict, sometimes in Markdown or after a label. Not a
+# verdict: part of a longer token (TRUE123), a question (TRUE?), or a repeat of
+# the answer options (TRUE/FALSE, TRUE or FALSE).
+_VERDICT = re.compile(
+    r"[\W_]*(?:(?:the\s+)?(?:final\s+)?(?:answer|verdict|judge?ment|result)(?:\s+is)?\b[\W_]*)?"
+    r"(TRUE|FALSE)(?!_*[^\W_])(?![\W_]*\?)(?![\W_]*or\b)"
+    r"(?![\W_]*(?:and[\W_]+)?(?!\1)(?:TRUE|FALSE)(?![^\W_]))",
+    re.IGNORECASE,
+)
+
+
 def _llm_verify(
     expected: str,
     actual: str,
@@ -136,12 +147,11 @@ def _llm_verify(
         max_tokens=512,
     )
     text = (response.choices[0].message.content or "").strip()
-    upper = text.upper()
-    if "TRUE" in upper and "FALSE" not in upper:
-        return True, text
-    if "FALSE" in upper:
-        return False, text
-    return False, f"Judge response did not contain TRUE/FALSE: {text}"
+    # Only the opening word is the verdict: the justification may use either word.
+    verdict = _VERDICT.match(text)
+    if verdict is None:
+        raise ValueError(f"Judge reply does not open with one clear verdict: {text!r}")
+    return verdict.group(1).upper() == "TRUE", text
 
 
 def verify_answer(
