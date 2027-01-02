@@ -20,8 +20,9 @@ the gold answer; repeated runs are averaged.
 ## Reproduced Results
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
-[ThreadAtlas](../threadatlas.md#result-provenance) and
-[AI-Memory-Book](../aimemorybook.md#personamem-v2) rows are contributor-run.
+[ThreadAtlas](../threadatlas.md#result-provenance),
+[AI-Memory-Book](../aimemorybook.md#personamem-v2) and
+[Shilu](../shilu.md#result-provenance) rows are contributor-run.
 AI-Memory-Book uses a supervised local option ranker. On the same 5,000
 questions it scored 81.22% without history and 83.06% with retrieval.
 Wording patterns in the choices provide a strong signal. Its context token
@@ -48,6 +49,17 @@ comparing these rows.
 | Maasv | local/self-hosted | 36.14 | 53.24 | 34.33 | 35.66 | 33.46 | 41.28 | 37.32 | 39.86 | 2,930 |
 | ThreadAtlas | local/self-hosted | 30.29 | 47.42 | 36.09 | 34.15 | 31.51 | 36.96 | 37.32 | 36.92 | 4,268 |
 | AI-Memory-Book | local | 82.34 | 74.05 | 90.32 | 83.22 | 98.83 | 78.24 | 83.57 | 83.06 | - |
+| Shilu | local/self-hosted | 69.36 | 83.59 | 50.35 | 62.12 | 71.23 | 69.98 | 71.13 | 69.42 | 14,215 |
+
+The Shilu row is a single contributor run of 2027-01-03 (`v0.5.2@631b1866`,
+harness `408cd5bd`, 3,471/5,000 correct, 0 failed/skipped, 0 write-time LLM
+calls, unmodified upstream prompts) using `gpt-6.3-astra (high)` zero-shot
+answers via Codex CLI and official deterministic option matching
+(`extract_choice_answer`), with the same unified opt-in `128 KiB` wide budget
+and local `embeddinggemma-2-Q8_0` pure-coordinate sidecar. Rendered Context
+Tokens is 71,075,048 (`o200k_base`) / 5,000 calls = 14,215 (Codex CLI billed
+144,491,586 / 5,000 = 28,898, 40.99% cached); see
+[Shilu result provenance](../shilu.md#result-provenance).
 
 ## Published Reference Results
 

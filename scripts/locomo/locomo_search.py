@@ -104,6 +104,20 @@ def shared_conv_search(
     return context, duration_ms, None, mem_text
 
 
+def shilu_locomo_search(
+    client, query, speaker_a_user_id, speaker_b_user_id, top_k, speaker_a, speaker_b
+):
+    """Single-store LoCoMo search for Shilu without duplicating conversation turns."""
+    from utils.prompts import CONTEXT_TEMPLATE
+
+    start = time()
+    memories = client.search(query, speaker_a_user_id, top_k)
+    mem_text = _memory_text(memories)
+    context = CONTEXT_TEMPLATE.format(memories=mem_text)
+    duration_ms = (time() - start) * 1000
+    return context, duration_ms, None, mem_text
+
+
 def cognee_search(
     client, query, speaker_a_user_id, speaker_b_user_id, top_k, speaker_a, speaker_b
 ):
@@ -277,6 +291,7 @@ def search_query(client, query, metadata, frame, top_k=20):
         "counterparts": shared_conv_search,
         "loom": shared_conv_search,
         "kyb": shared_conv_search,
+        "shilu": shilu_locomo_search,
     }
     search_fn = _search_dispatch.get(frame)
     if search_fn is None:

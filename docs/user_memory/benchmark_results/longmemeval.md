@@ -22,8 +22,9 @@ questions; it is not the unweighted mean of the six category percentages.
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
 [cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance),
 [CPersona](../cpersona.md#result-provenance), [Excellent](../excellent.md#result-provenance),
-[Counterparts](../counterparts.md#longmemeval-s-run-2026-12-28) and
-[AI-Memory-Book](../aimemorybook.md#result-provenance) rows are contributor-run.
+[Counterparts](../counterparts.md#longmemeval-s-run-2026-12-28),
+[AI-Memory-Book](../aimemorybook.md#result-provenance) and
+[Shilu](../shilu.md#result-provenance) rows are contributor-run.
 Counterparts uses `claude-opus-5-6` to write its memories, to search a second time and to answer
 (high effort, no temperature setting), not the recommended models. It was tuned on 273 of these
 500 questions, and earlier development runs had covered all 500. Its Context Tokens leave out the
@@ -59,6 +60,7 @@ comparing these rows.
 | Excellent | local | 95.71 | 98.21 | 80.00 | 78.95 | 76.69 | 84.62 | 83.80 | 25,247 |
 | Counterparts | local/self-hosted | 98.57 | 100.00 | 100.00 | 97.74 | 97.74 | 98.72 | 98.40 | 8,757 |
 | AI-Memory-Book | local | 100.00 | 100.00 | 96.67 | 96.24 | 90.23 | 98.72 | 96.00 | 13,381 |
+| Shilu | local/self-hosted | 100.00 | 100.00 | 100.00 | 96.24 | 90.98 | 97.44 | 96.20 | 14,720 |
 
 The cachly row is a single contributor run of 2026-12-28 (500 of 500 questions,
 no failed or skipped records). Context Tokens is 3,185,547 answer prompt tokens
@@ -69,6 +71,15 @@ published as a versioned binary package with its run configuration (the source
 is private); see [Run the 2026-12-28 service](../cachly.md#run-the-2026-12-28-service)
 to start it and [cachly 2026-12-28 run](../cachly.md#2026-12-28-run) for the
 settings, the tuning history and the records.
+
+The Shilu row is a single contributor run of 2027-01-02 (`v0.5.2@631b1866`,
+harness `408cd5bd`, 481/500 correct, 0 failed/skipped, 0 write-time LLM calls,
+unmodified upstream prompts) using `gpt-6.3-astra (high)` single-pass answers
+via Codex CLI, `Gemini Neon (Medium)` judging, opt-in `128 KiB` wide budget,
+and the local `embeddinggemma-2-Q8_0` pure-coordinate sidecar. Rendered Context
+Tokens is 7,359,795 (`o200k_base`) / 500 calls = 14,720 (Codex CLI billed
+14,624,862 / 500 = 29,250, 39.98% cached); see
+[Shilu result provenance](../shilu.md#result-provenance).
 
 ## Published Reference Results
 

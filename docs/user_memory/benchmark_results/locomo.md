@@ -18,8 +18,9 @@ adversarial questions and covers 1,540 questions.
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
 [cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance),
-[CPersona](../cpersona.md#result-provenance), [Counterparts](../counterparts.md#result-provenance) and
-[AI-Memory-Book](../aimemorybook.md#shared-dialogue-selection) rows are contributor-run.
+[CPersona](../cpersona.md#result-provenance), [Counterparts](../counterparts.md#result-provenance),
+[AI-Memory-Book](../aimemorybook.md#shared-dialogue-selection) and
+[Shilu](../shilu.md#result-provenance) rows are contributor-run.
 AI-Memory-Book uses gpt-6.2-sol high with separate reader instructions
 and speaker-aware retrieval. The first public run scored 90.84 with
 gpt-6.1-terra. The new run uses the same four categories.
@@ -55,6 +56,7 @@ comparing these rows.
 | CPersona | local/self-hosted | 88.70 | 78.01 | 83.18 | 63.54 | 84.03 | 4,441 |
 | Counterparts | local/self-hosted | 96.79 | 93.26 | 92.83 | 94.79 | 95.19 | 6,227 |
 | AI-Memory-Book | local | 96.08 | 88.65 | 90.03 | 75.00 | 92.14 | 11,060 |
+| Shilu | local/self-hosted | 96.67 | 90.43 | 91.90 | 80.21 | 93.51 | 24,937 |
 
 The MemOS row uses the 2026-12-18 cloud run: 1,396/1,540 correct, with no failed
 or skipped questions. The [cloud-search update in #37](https://github.com/MemTensor/OmniMemEval/pull/37)
@@ -73,6 +75,15 @@ published as a versioned binary package with its run configuration (the source
 is private); see [Run the 2026-12-28 service](../cachly.md#run-the-2026-12-28-service)
 to start it and [cachly 2026-12-28 run](../cachly.md#2026-12-28-run) for the
 settings, the tuning history and the records.
+
+The Shilu row is a single contributor run of 2027-01-02 (`v0.5.2@631b1866`,
+harness `408cd5bd`, 1,440/1,540 correct, 0 failed/skipped, 0 write-time LLM
+calls, unmodified upstream prompts) using `gpt-6.3-astra (high)` answers via
+Codex CLI, `Gemini Neon (Medium)` judging, opt-in `128 KiB` wide budget, and
+the local `embeddinggemma-2-Q8_0` pure-coordinate sidecar. Rendered Context
+Tokens is 38,403,361 (`o200k_base`) / 1,540 calls = 24,937 (Codex CLI billed
+61,038,403 / 1,540 = 39,635, 37.89% cached); see
+[Shilu result provenance](../shilu.md#result-provenance).
 
 ## Published Reference Results
 

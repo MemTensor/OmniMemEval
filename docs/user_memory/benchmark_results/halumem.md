@@ -19,7 +19,7 @@ multi-hop inference, and dynamic updates.
 ## Reproduced Results
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
-[ThreadAtlas](../threadatlas.md#result-provenance) and [Counterparts](../counterparts.md#result-provenance) rows are contributor-run.
+[ThreadAtlas](../threadatlas.md#result-provenance), [Counterparts](../counterparts.md#result-provenance) and [Shilu](../shilu.md#result-provenance) rows are contributor-run.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
 Counterparts has no writer model of its own; its memories were written by `claude-opus-5-6` (the deployment's assistant), not the recommended `gpt-4.1-mini-2025-04-14`.
 Its row (2026-12-23) replaces an earlier 86.79; the gain has a 95% range of -0.21 to +2.47 over the 20 users, and both the writer model and the package changed: see
@@ -46,11 +46,21 @@ comparing these rows.
 | ThreadAtlas | local/self-hosted | 75.34 | 92.63 | 88.43 | 86.06 | 78.28 | 55.56 | 83.82 | 3,052 |
 | Counterparts | local/self-hosted | 84.85 | 94.44 | 90.90 | 83.91 | 83.84 | 78.89 | 87.91 | 3,300 |
 | AI-Memory-Book | local | 77.48 | 94.69 | 82.18 | 86.46 | 81.82 | 57.22 | 83.76 | 5,603 |
+| Shilu | local/self-hosted | 97.05 | 95.17 | 96.36 | 95.31 | 95.96 | 92.22 | 95.76 | 17,433 |
 
 [AI-Memory-Book](../aimemorybook.md#halumem-medium) used gpt-6.1-terra high
 with added reader instructions and the standard judge. The first public run
 scored 81.92 with gpt-6-luna medium. The new retrieval pass looks for later
 updates. The input count includes instructions.
+
+The Shilu row is a single contributor run of 2027-01-02 (`v0.5.2@631b1866`,
+harness `408cd5bd`, 3,320/3,467 correct, 0 failed/skipped, 0 write-time LLM
+calls, unmodified upstream prompts) using `gpt-6.3-astra (high)` answers via
+Codex CLI, `Gemini Neon (Medium)` judging, opt-in `128 KiB` wide budget, and
+the local `embeddinggemma-2-Q8_0` pure-coordinate sidecar. Rendered Context
+Tokens is 60,440,906 (`o200k_base`) / 3,467 calls = 17,433 (Codex CLI billed
+110,888,650 / 3,467 = 31,984, 38.45% cached); see
+[Shilu result provenance](../shilu.md#result-provenance).
 
 ## Published Reference Results
 
