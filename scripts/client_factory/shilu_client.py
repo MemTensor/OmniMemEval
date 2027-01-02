@@ -1,4 +1,4 @@
-"""Shilu self-hosted User Memory adapter for Shilu 0.5.0.
+"""Self-hosted User Memory adapter for Shilu 0.5.2.
 
 Shilu (https://github.com/shilu-rs/shilu) is a local Rust + SQLite memory
 engine (GNU AGPL-3.0-only) that stores verbatim originals with zero write-time
@@ -6,7 +6,7 @@ LLM calls, zero plain-text vector DB, bitemporal coordinates, native session
 turn adjacency, and per-unit cryptographic erasure.
 
 Supported Shilu version:
-    Shilu 0.5.0 (``shilu`` native binary plus ``shilu-adapter`` unified read
+    Shilu 0.5.2 (``shilu`` native binary plus ``shilu-adapter`` unified read
     engine; an explicit ``SHILU_READ_MODE=cli`` fallback is also supported for
     minimal binary-only setups).
 
@@ -24,7 +24,7 @@ Configurable environment variables:
                                (default: ``./shilu_stores``)
     SHILU_NAMESPACE          - Single witness namespace grant (default: ``file``)
     SHILU_TIMEOUT            - Subprocess / RPC timeout in seconds (default: ``120``)
-    SHILU_READ_MODE          - ``adapter`` (default, full Shilu 0.5.0 unified read
+    SHILU_READ_MODE          - ``adapter`` (default, unified read
                                via ``shilu-adapter``) or ``cli`` (bare locate+open)
     SHILU_TRANSPORT_MODE     - ``serve`` (default persistent stdio MCP) or ``cli``
                                for ``shilu_adapter.LocalProtocolClient``
@@ -35,11 +35,17 @@ Configurable environment variables:
                                packing up to ``min(64 KiB, window * 2)`` when
                                a store exceeds the whole-read threshold
                                (requires ``SHILU_COVERAGE_FIRST=1``)
-    SHILU_MAX_BYTES          - Optional explicit byte cap (1..65536) in
+    SHILU_MAX_BYTES          - Optional explicit byte cap (1..65536 by default,
+                               or 1..262144 when ``SHILU_WIDE_BUDGET=1``) in
                                ``adapter`` mode (not applied in bare ``cli``
                                mode). Leave unset to preserve the default
                                16 KiB / 64 KiB deep-read / <=256 KiB whole-read
                                budgets.
+    SHILU_WIDE_BUDGET        - ``0`` (default) or ``1`` to allow explicit caps up
+                               to 256 KiB. Requires ``SHILU_READ_MODE=adapter``
+                               and ``SHILU_COVERAGE_FIRST=1``. For partial reads
+                               with a known store size, packing is also capped
+                               at ``max(64 KiB, total_bytes // 8)``.
     SHILU_MAX_OPEN_LEN       - Byte window size per ``shilu open`` call in ``cli``
                                mode (default: ``4096``)
     SHILU_NAV_SIDECAR        - ``0`` (default, zero-vector) or ``1`` to mount the
@@ -74,7 +80,7 @@ from typing import Any
 
 from .base_client import env_int, env_str
 
-SUPPORTED_SHILU_VERSION = "0.5.0"
+SUPPORTED_SHILU_VERSION = "0.5.2"
 
 _NON_SLUG_RE = re.compile(r"[^a-z0-9-]+")
 _MULTI_HYPHEN_RE = re.compile(r"-{2,}")
@@ -269,7 +275,7 @@ def _load_shilu_adapter():
         return importlib.import_module("shilu_adapter")
     except ImportError as exc:
         raise ImportError(
-            "SHILU_READ_MODE=adapter requires the `shilu-adapter` package (Shilu 0.5.0). "
+            f"SHILU_READ_MODE=adapter requires the `shilu-adapter` package (Shilu {SUPPORTED_SHILU_VERSION}). "
             "Install `shilu-adapter` or explicitly set SHILU_READ_MODE=cli for bare CLI reads."
         ) from exc
 
@@ -302,7 +308,7 @@ def _atomic_write_text(path: Path, text: str) -> None:
 
 
 class ShiluClient:
-    """Self-hosted local adapter for Shilu 0.5.0 (0 write-time LLM, 0 default vectors)."""
+    """Self-hosted local adapter for Shilu (0 write-time LLM, 0 default vectors)."""
 
     def __init__(self) -> None:
         configured_bin = env_str("SHILU_BINARY", "")
@@ -327,11 +333,19 @@ class ShiluClient:
         self.read_whole_if_fits = _env_bool("SHILU_READ_WHOLE_IF_FITS", True)
         self.deep_read = _env_bool("SHILU_DEEP_READ", True)
 
+        self.wide_budget = _env_bool("SHILU_WIDE_BUDGET", False)
+        if self.wide_budget:
+            if self.read_mode != "adapter":
+                raise ValueError("SHILU_WIDE_BUDGET requires SHILU_READ_MODE=adapter")
+            if not self.coverage_first:
+                raise ValueError("SHILU_WIDE_BUDGET requires SHILU_COVERAGE_FIRST=1")
+
         raw_max_bytes = env_str("SHILU_MAX_BYTES", "")
         if raw_max_bytes:
             self.max_bytes: int | None = env_int("SHILU_MAX_BYTES", 65536, min_value=1)
-            if self.max_bytes > 65536:
-                raise ValueError("SHILU_MAX_BYTES must be between 1 and 65536")
+            max_allowed = 262144 if self.wide_budget else 65536
+            if self.max_bytes > max_allowed:
+                raise ValueError(f"SHILU_MAX_BYTES must be between 1 and {max_allowed}")
         else:
             self.max_bytes = None
 
@@ -758,8 +772,7 @@ class ShiluClient:
                 domain_id=slot.proto_client.capabilities["domain_id"],
                 nav_port=slot.sidecar.suggest if slot.sidecar is not None else None,
             )
-            result = adapter.read(
-                query,
+            read_kwargs: dict[str, Any] = dict(
                 path="thin",
                 limit=limit,
                 pack_context=True,
@@ -769,6 +782,9 @@ class ShiluClient:
                 deep_read=self.deep_read,
                 now_us=now_us,
             )
+            if self.wide_budget:
+                read_kwargs["wide_budget"] = True
+            result = adapter.read(query, **read_kwargs)
         except BaseException:
             failed = True
             raise

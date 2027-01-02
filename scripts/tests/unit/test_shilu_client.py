@@ -1,4 +1,4 @@
-"""Offline unit tests for the Shilu 0.5.0 User Memory adapter."""
+"""Offline unit tests for the Shilu User Memory adapter."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def test_registration_and_dispatch(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     monkeypatch.setenv("SHILU_BINARY", str(fake_bin))
     monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
 
-    assert SUPPORTED_SHILU_VERSION == "0.5.0"
+    assert SUPPORTED_SHILU_VERSION == "0.5.2"
     assert "shilu" in SUPPORTED_LIBS
     assert "shilu" in DEFAULT_SEARCH_DISPATCH
     assert "shilu" in _CHAT_TIME_LIBS
@@ -73,6 +73,7 @@ def test_registration_and_dispatch(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert client.coverage_first is True
     assert client.read_whole_if_fits is True
     assert client.deep_read is True
+    assert client.wide_budget is False
     assert client.max_bytes is None
     assert client.nav_sidecar is False
 
@@ -101,11 +102,6 @@ def test_config_validation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
         ShiluClient()
 
     monkeypatch.setenv("SHILU_READ_MODE", "adapter")
-    monkeypatch.setenv("SHILU_MAX_BYTES", "70000")
-    with pytest.raises(ValueError, match="SHILU_MAX_BYTES"):
-        ShiluClient()
-
-    monkeypatch.delenv("SHILU_MAX_BYTES", raising=False)
     monkeypatch.setenv("SHILU_NAV_SIDECAR", "1")
     with pytest.raises(ValueError, match="SHILU_NAV_EMBED_URL"):
         ShiluClient()
@@ -119,6 +115,37 @@ def test_config_validation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setenv("SHILU_COVERAGE_FIRST", "1")
     monkeypatch.setenv("SHILU_NAV_SIDECAR", "maybe")
     with pytest.raises(ValueError, match="boolean"):
+        ShiluClient()
+
+
+@pytest.mark.parametrize(
+    ("wide_budget", "max_bytes"),
+    [(None, 65537), ("0", 65537), ("1", 262145), ("0", 0), ("1", 0)],
+)
+def test_max_bytes_out_of_range(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, wide_budget: str | None, max_bytes: int
+) -> None:
+    monkeypatch.setenv("SHILU_BINARY", str(_make_fake_binary(tmp_path)))
+    if wide_budget is None:
+        monkeypatch.delenv("SHILU_WIDE_BUDGET", raising=False)
+    else:
+        monkeypatch.setenv("SHILU_WIDE_BUDGET", wide_budget)
+    monkeypatch.setenv("SHILU_MAX_BYTES", str(max_bytes))
+    with pytest.raises(ValueError, match="SHILU_MAX_BYTES"):
+        ShiluClient()
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "required"),
+    [("SHILU_READ_MODE", "cli", "adapter"), ("SHILU_COVERAGE_FIRST", "0", "1")],
+)
+def test_wide_budget_requires_coverage_first_adapter(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str, value: str, required: str
+) -> None:
+    monkeypatch.setenv("SHILU_BINARY", str(_make_fake_binary(tmp_path)))
+    monkeypatch.setenv("SHILU_WIDE_BUDGET", "1")
+    monkeypatch.setenv(name, value)
+    with pytest.raises(ValueError, match=f"^SHILU_WIDE_BUDGET requires {name}={required}$"):
         ShiluClient()
 
 
@@ -290,7 +317,7 @@ def _install_fake_shilu_adapter(monkeypatch: pytest.MonkeyPatch):
     return state
 
 
-def test_adapter_mode_full_050_read_lifecycle_and_question_date(
+def test_adapter_mode_read_lifecycle_and_question_date(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     fake_bin = _make_fake_binary(tmp_path)
@@ -325,6 +352,7 @@ def test_adapter_mode_full_050_read_lifecycle_and_question_date(
     assert call["read_whole_if_fits"] is True
     assert call["deep_read"] is True
     assert call["pack_max_bytes"] is None
+    assert "wide_budget" not in call
     assert call["now_us"] == _parse_epoch_us("2023/05/20 (Sat) 02:21")
     assert state["format_calls"][0]["include_weekday"] is True
 
@@ -721,6 +749,34 @@ def test_cross_instance_delete_waits_for_inflight_search(
     assert not udir.exists()
     reader.close()
     deleter.close()
+
+
+@pytest.mark.parametrize(
+    ("wide_budget", "max_bytes"),
+    [("0", 1), ("0", 65536), ("1", 131072), ("1", 262144), ("1", None)],
+)
+def test_adapter_read_budget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, wide_budget: str, max_bytes: int | None
+) -> None:
+    monkeypatch.setenv("SHILU_BINARY", str(_make_fake_binary(tmp_path)))
+    monkeypatch.setenv("SHILU_STORE_DIR", str(tmp_path / "stores"))
+    monkeypatch.setenv("SHILU_WIDE_BUDGET", wide_budget)
+    monkeypatch.setenv("SHILU_MAX_BYTES", "" if max_bytes is None else str(max_bytes))
+    state = _install_fake_shilu_adapter(monkeypatch)
+
+    with ShiluClient() as client:
+        user_dir = client._user_store_dir("alice")
+        user_dir.mkdir(parents=True)
+        (user_dir / "canonical.db").touch()
+        (user_dir / "trust").mkdir()
+        client.search("coffee", "alice")
+
+    (call,) = state["read_calls"]
+    assert call["pack_max_bytes"] == max_bytes
+    if wide_budget == "1":
+        assert call["wide_budget"] is True
+    else:
+        assert "wide_budget" not in call
 
 
 def test_explicit_max_bytes_enforces_hard_ceiling(
