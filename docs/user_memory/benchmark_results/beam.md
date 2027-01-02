@@ -20,8 +20,9 @@ covered, 0.5 for partially covered, and 0.0 for incorrect or missing evidence.
 
 [LCM-X](../lcmx.md#result-provenance), [Maasv](../maasv.md#result-provenance),
 [cachly](../cachly.md#result-provenance), [ThreadAtlas](../threadatlas.md#result-provenance),
-[Excellent](../excellent.md#result-provenance) and
-[Counterparts](../counterparts.md#result-provenance) rows are contributor-run.
+[Excellent](../excellent.md#result-provenance),
+[Counterparts](../counterparts.md#result-provenance) and
+[Shilu](../shilu.md#result-provenance) rows are contributor-run.
 LCM-X used OpenRouter; its exact dated answer-model revision is unconfirmed.
 Counterparts has no writer model of its own; its memories were written by `claude-opus-5-6` (the deployment's assistant), not the recommended `gpt-4.1-mini-2025-04-14`
 (with that writer it scored 72.71). It used the standard dated answer and judge models through OpenAI directly.
@@ -48,6 +49,7 @@ comparing these rows.
 | Excellent | local | 75.88 +/- 33.82 | 22,372 | 62.87 +/- 39.23 | 25,137 |
 | Counterparts | local/self-hosted | 76.67 +/- 32.43 | 4,510 | - | - |
 | AI-Memory-Book | local | 75.90 +/- 30.55 | 13,353 | 68.29 +/- 36.22 | 26,540 |
+| Shilu | local/self-hosted | 77.02 +/- 31.59 | 17,406 | 69.71 +/- 36.23 | 30,492 |
 
 [AI-Memory-Book](../aimemorybook.md#beam-selection) reports its complete
 paired 100K run with gpt-6.1-terra high and its new 10M run with
@@ -78,6 +80,17 @@ same answer model on Counterparts' 2026-12-10 memories scored 77.29. It replaces
 earlier 75.93. See [the run](../counterparts.md#beam-100k-and-halumem-runs-2026-12-23).
 Earlier BEAM 100K runs are listed in
 [Counterparts development runs](../counterparts.md#development-on-these-questions).
+
+The Shilu 100K (400q) and 10M (200q) cells are single contributor runs of
+2027-01-02 (`v0.5.2@631b1866`, harness `408cd5bd`, 0 failed/skipped, 0
+write-time LLM calls, unmodified upstream prompts) using `gpt-6.3-astra (high)`
+answers via Codex CLI, `Gemini Neon (Medium)` judging, opt-in `128 KiB` wide
+budget, and the local `embeddinggemma-2-Q8_0` pure-coordinate sidecar; the +/-
+figure is the per-question population standard deviation (`np.std`) matching
+`beam_metric.py`. Rendered Context Tokens (`o200k_base`) are 6,962,462 / 400 =
+17,406 (100K) and 6,098,435 / 200 = 30,492 (10M); Codex CLI billed prompt
+tokens are 27,287,389 / 400 = 68,218 (66.31% cached) and 21,792,672 / 200 =
+108,963 (68.15% cached). See [Shilu result provenance](../shilu.md#result-provenance).
 
 ## Published Reference Results
 

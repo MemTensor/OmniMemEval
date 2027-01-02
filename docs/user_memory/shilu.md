@@ -53,7 +53,7 @@ cp env_examples/.env.shilu .env.shilu
 | `SHILU_NAV_EMBED_URL` | If sidecar=1 | - | Local server base URL, e.g. `http://127.0.0.1:19351`. The sidecar appends `/v1/embeddings`. |
 | `SHILU_NAV_EMBED_MODEL` | If sidecar=1 | - | Embedding model identifier bound to sidecar cache epochs |
 | `SHILU_NAV_SIDECAR_PATH` | No | - | Optional path to `extras/semantic-nav-sidecar` if not on `PYTHONPATH` |
-| `SHILU_NAV_TOP_K` / `SHILU_NAV_BATCH_SIZE` / `SHILU_NAV_WORKERS` | No | `32` / `4` / `4` | Coordinate budget and micro-batch settings for the optional sidecar |
+| `SHILU_NAV_TOP_K` / `SHILU_NAV_BATCH_SIZE` / `SHILU_NAV_WORKERS` | No | `32` / `4` / `4` | Coordinate budget and micro-batch settings for the optional sidecar (`64` used in the 6-board run below) |
 | `ANSWER_MODEL` / `ANSWER_BASE_URL` / `ANSWER_API_KEY` | Yes | - | Answer generation LLM settings read by OmniMemEval runners |
 | `EVAL_MODEL` / `EVAL_BASE_URL` / `EVAL_API_KEY` | Yes | - | LLM-as-judge scoring settings read by OmniMemEval runners |
 
@@ -87,7 +87,7 @@ SHILU_NAV_SIDECAR=1
 SHILU_NAV_EMBED_URL=http://127.0.0.1:19351
 SHILU_NAV_EMBED_MODEL=embeddinggemma-2-Q8_0
 SHILU_NAV_SIDECAR_PATH=../shilu/extras/semantic-nav-sidecar
-SHILU_NAV_TOP_K=32
+SHILU_NAV_TOP_K=64
 SHILU_NAV_BATCH_SIZE=4
 SHILU_NAV_WORKERS=4
 ```
@@ -121,3 +121,22 @@ Verified locally with `shilu 0.5.2` and `shilu-adapter 0.5.2`, without answer or
 
 - **Default budgets, sidecar disabled.** Under `ulimit -n 64`, `run_lme_eval.sh --lib shilu --streaming 1 --to-step 2` returned the expected context for 40/40 synthetic conversations. No user directories or test `shilu serve` processes remained.
 - **128 KiB wide budget, local sidecar enabled.** With whole-store reads disabled, two synthetic users each retrieved their own preference without the other user's data. Deletion removed both user directories and their sidecar caches.
+
+## Result Provenance
+
+- **Run author & dates:** Shilu maintainers, 2027-01-02 to 2027-01-03 (CST).
+- **Versions:** Shilu `v0.5.2` (`shilu-v7@631b1866d4b112ffcb7f17232035a26ef8b0f34d`, release binary `SHA-256: f7d22cb46c694e2dd7d2893eed0d29fd2ab76925be6098adedf8ea1f0d8aa2a0`, `GNU AGPL-3.0-only`); OmniMemEval harness `feat/shilu-self-hosted` (`408cd5bdb4011302183191a880df38f7ea033c30`, `scripts/utils/prompts.py` unmodified).
+- **Public verification artifacts:** Per-question responses, judge verdicts, sanitized `OFFICIAL_REPORT.json` files, and standalone `verify_all6.py` recomputation script are published on the [Shilu `v0.5.2` GitHub Release](https://github.com/shilu-rs/shilu/releases/tag/v0.5.2) (`shilu-v0.5.2-omnimemeval-all6-artifacts.tar.gz`).
+- **Unified configuration (all 6 tracks, zero per-benchmark switches, zero write-time LLM calls):** `SHILU_READ_MODE=adapter`, `SHILU_TRANSPORT_MODE=serve`, `SHILU_COVERAGE_FIRST=1`, `SHILU_DEEP_READ=1`, `SHILU_READ_WHOLE_IF_FITS=1`, `SHILU_WIDE_BUDGET=1`, `SHILU_MAX_BYTES=131072`, `SHILU_NAV_SIDECAR=1`, `SHILU_NAV_EMBED_MODEL=embeddinggemma-2-Q8_0`, `SHILU_NAV_TOP_K=64` (`derived_bytes_to_reader == 0`). Production defaults stay thin (`16 KiB` primary / `64 KiB` deep read); the full run explicitly enabled the `128 KiB` wide budget.
+- **Models & comparability:** Answer generation used `gpt-6.3-astra` (`reasoning_effort=high`, single pass via Codex CLI, unmodified upstream `ANSWER_PROMPT`). Judging used `Gemini Neon (Medium)` with unmodified upstream judge prompts across the 5 LLM-judged tracks (6,107 questions) and official deterministic `extract_choice_answer` on PersonaMem v2 (5,000 questions, independently re-verified with 0 mismatches). Because these models differ from the recommended `gpt-4.1-mini-2025-04-14` / `gpt-4o-mini-2024-07-18` baseline, scores are not directly comparable to `gpt-4.1-mini` rows.
+- **Coverage & erasure hygiene:** `11,107 / 11,107` questions completed (`0` failed, `0` skipped, `0` speaker/role conflicts); every user/conversation store passed two-phase cryptographic erasure (`delete` + `shilu verify` `live=0`, `0` leftover store directories).
+- **Context Tokens accounting:** Table `Context Tokens` values report exact `tiktoken` (`o200k_base`) counts of the rendered official answer prompt plus Shilu-retrieved context (`190,340,007` tokens / `11,107` calls = `17,137` mean). Codex CLI harness-billed `prompt_tokens` (which include CLI system wrapper overhead) are disclosed alongside each track below (`380,123,562` total, `43.09%` cached, `902,308` output tokens).
+
+| Track | Questions (`ok/total`) | Overall | Rendered Context Tok *(total / calls)* | Codex-Billed Prompt Tok *(cached %)* | Dataset SHA-256 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| LoCoMo (Cat 1–4) | 1,540 / 1,540 | 93.51 *(1,440/1,540)* | 24,937 *(38,403,361 / 1,540)* | 39,635 *(37.89%)* | `79fa87e90f04081343b8c8debecb80a9a6842b76a7aa537dc9fdf651ea698ff4` |
+| LongMemEval-S | 500 / 500 | 96.20 *(481/500)* | 14,720 *(7,359,795 / 500)* | 29,250 *(39.98%)* | `d6f21ea9d60a0d56f34a05b609c79c88a451d2ae03597821ea3d5a9678c3a442` |
+| BEAM 100K | 400 / 400 | 77.02 +/- 31.59 | 17,406 *(6,962,462 / 400)* | 68,218 *(66.31%)* | `c0519be25907005ba873c927c50877471d550873039d96c041554d0075a78ace` |
+| BEAM 10M | 200 / 200 | 69.71 +/- 36.23 | 30,492 *(6,098,435 / 200)* | 108,963 *(68.15%)* | `shard0: 31d96fd47ec56221...`, `shard1: a4f13fe25af51d57...` |
+| PersonaMem v2 | 5,000 / 5,000 | 69.42 *(3,471/5,000)* | 14,215 *(71,075,048 / 5,000)* | 28,898 *(40.99%)* | `95f2a8a324aab7baf2af937feae12731369e2abf7cad5ab3e170594cb25a3e52` |
+| HaluMem-Medium | 3,467 / 3,467 | 95.76 *(3,320/3,467)* | 17,433 *(60,440,906 / 3,467)* | 31,984 *(38.45%)* | `486fbc130a5c8781a2af27ffa508a1d7855245137aa449c193ac4d29c45634e7` |

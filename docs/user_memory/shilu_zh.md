@@ -67,7 +67,7 @@ SHILU_NAV_SIDECAR=1
 SHILU_NAV_EMBED_URL=http://127.0.0.1:19351
 SHILU_NAV_EMBED_MODEL=embeddinggemma-2-Q8_0
 SHILU_NAV_SIDECAR_PATH=../shilu/extras/semantic-nav-sidecar
-SHILU_NAV_TOP_K=32
+SHILU_NAV_TOP_K=64
 SHILU_NAV_BATCH_SIZE=4
 SHILU_NAV_WORKERS=4
 ```
@@ -101,3 +101,7 @@ python -m pytest -q scripts/tests/unit/test_shilu_client.py
 
 - **使用默认预算，关闭侧车。** 在 `ulimit -n 64` 下通过 `run_lme_eval.sh --lib shilu --streaming 1 --to-step 2` 运行 40 条合成会话。40/40 均检索到预期内容，结束后未残留用户目录或测试用 `shilu serve` 进程。
 - **启用 128 KiB 宽预算和本地侧车。** 关闭全读后，两名合成用户分别检索到各自的偏好，未混入另一人的内容。删除后两个用户目录及侧车缓存均已清理。
+
+## 评测结果溯源
+
+2027-01-02 至 2027-01-03（CST），Shilu 维护者在固定构建 `v0.5.2`（`shilu-v7@631b1866`，Release 二进制 `SHA-256: f7d22cb46c694e2dd7d2893eed0d29fd2ab76925be6098adedf8ea1f0d8aa2a0`）与 `OmniMemEval@408cd5bd`（官方 `scripts/utils/prompts.py` 零改动）上，使用同一份 `.env.shilu`（`SHILU_WIDE_BUDGET=1`、`SHILU_MAX_BYTES=131072`、本地 `embeddinggemma-2-Q8_0` 纯坐标侧车 `SHILU_NAV_TOP_K=64`，写期零 LLM 调用，零按榜开关）完成了全部 6 个榜单 `11,107 / 11,107` 题（`0` 失败、`0` 跳过、`0` 角色冲突、全部通过两阶段密码学硬擦除）。作答模型为 `gpt-6.3-astra (high)`（经 Codex CLI 单轮作答），5 项 LLM 评分榜裁判为 `Gemini Neon (Medium)`，`PersonaMem v2` 为官方确定性规则匹配。由于模型不同于推荐的 `gpt-4.1-mini` / `gpt-4o-mini` 基线，请结合披露配置对照阅读。完整数字表、数据集 SHA-256 与渲染/计费双口径 Token 明细见 [英文结果溯源](./shilu.md#result-provenance)，逐题公开核验包发布于 [Shilu `v0.5.2` GitHub Release](https://github.com/shilu-rs/shilu/releases/tag/v0.5.2)。
